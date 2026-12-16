@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '../components/Icon';
 import { useAuth } from '../helpers/auth';
-import { colors, font } from '../styles/theme';
+import { colors } from '../styles/theme';
 import { common } from '../styles/common';
 import { READ as NOTIFICATION_READ } from '../modules/notification/services/rbac';
 import { useNotifications } from '../modules/notification/stores/notification-context';
@@ -34,7 +34,9 @@ export default function TabsLayout() {
       screenOptions={{
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.faint,
-        tabBarLabelStyle: { fontSize: font.caption },
+        tabBarLabelStyle: { fontSize: 10 },
+        // 8 of space above the icons on top of the default 49; a set height has to include the bottom inset.
+        tabBarStyle: { paddingTop: 8, paddingHorizontal: 12, height: 57 + insets.bottom },
         headerTitle: '',
         headerLeft: () => (
           <Pressable accessibilityRole="button" accessibilityLabel="Halaman utama insell.id" onPress={() => router.navigate('/landing')}>
@@ -82,7 +84,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Dashboard',
+          title: 'Dashbor',
           tabBarIcon: icon('dashboard'),
           href: outlet.permissions.includes(REPORT_READ) ? undefined : null,
         }}
