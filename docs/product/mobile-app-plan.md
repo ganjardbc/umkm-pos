@@ -33,10 +33,11 @@
 
 ## Susunan `apps/mobile`
 
+- Modul per fitur di `src/modules/`, seperti `apps/merchant`; `src/app/` hanya berisi route. Detail di `apps/mobile/AGENTS.md`.
 - Development build (BLE tidak jalan di Expo Go). Expo Router dipasang mulai tahap 2; tahap 0 cukup satu layar.
 - `expo-secure-store` sebagai pengganti localStorage.
 - Modul printer: `react-native-ble-manager` (bukan `react-native-ble-plx`, yang punya laporan crash iOS release di New Architecture: issue #1278 masih terbuka) dan encoder dari `apps/merchant/src/modules/transaction/utils/bluetoothPrinter.ts`.
-- Aturan keranjang meniru `apps/merchant/src/modules/cashier/stores/actions.ts`.
+- Aturan keranjang (`src/modules/cashier/helpers/cart.ts`) meniru `apps/merchant/src/modules/cashier/stores/actions.ts`.
 - Tipe transaksi dan shift ditulis di aplikasi; `@umkm-pos/shared-types` belum punya.
 - Kirim `is_offline: false`; jangan meniru default web (`true`).
 - Tes untuk hitungan keranjang, diskon, dan encoder struk.

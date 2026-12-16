@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
-import { api, ApiError, type RequestOptions } from './api';
+import { api, ApiError, type RequestOptions } from '../services/api';
 import { toOutlets, type Outlet, type RbacEntry } from './session';
 
 // The token is secret (Keychain/Keystore). The rest is not, and can outgrow SecureStore.

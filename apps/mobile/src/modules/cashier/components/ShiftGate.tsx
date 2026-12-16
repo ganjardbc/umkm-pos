@@ -2,10 +2,14 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Text, View } from 'react-native';
 
-import { useAuth } from './lib/auth';
-import { rupiah } from './lib/cart';
-import { useCart } from './lib/cart-context';
-import { Button, Field, styles, toNumber } from './ui';
+import { useAuth } from '../../../helpers/auth';
+import { rupiah } from '../helpers/cart';
+import { useCart } from '../stores/cart-context';
+import { Button } from '../../../components/Button';
+import { Field } from '../../../components/Field';
+import { common } from '../../../styles/common';
+import { toNumber } from '../../../helpers/number';
+import { SHIFT_OPEN } from '../services/rbac';
 
 type Shift = { id: string; status: string; closing_cash?: string | number | null };
 type Participant = { user_id: string; participant_removed_at?: string | null };
@@ -55,7 +59,7 @@ export function ShiftGate({ children }: { children: ReactNode }) {
           ? allow(shift.id)
           : deny({ kind: 'blocked', message: 'Kasir sudah dibuka orang lain. Minta pemiliknya menambahkan kamu.' });
       }
-      if (!can('shift.create')) {
+      if (!can(SHIFT_OPEN)) {
         return deny({ kind: 'blocked', message: 'Kasir belum dibuka, dan akunmu tidak boleh membukanya.' });
       }
       const recent = await request<Page<Shift>>(`/shifts?outlet_id=${outlet.id}&page=1&limit=3`).catch(() => null);
@@ -87,28 +91,28 @@ export function ShiftGate({ children }: { children: ReactNode }) {
     }
   };
 
-  if (state.kind === 'loading') return <ActivityIndicator style={[styles.screen, styles.center]} />;
+  if (state.kind === 'loading') return <ActivityIndicator style={[common.screen, common.center]} />;
   if (state.kind === 'ready') return <>{children}</>;
   if (state.kind === 'blocked') {
     return (
-      <View style={[styles.appScreen, styles.center]}>
-        <View style={[styles.card, styles.productCard]}>
-          <Text style={styles.message}>{state.message}</Text>
+      <View style={[common.appScreen, common.center]}>
+        <View style={[common.card, common.productCard]}>
+          <Text style={common.message}>{state.message}</Text>
           <Button title="Muat ulang" onPress={load} />
         </View>
       </View>
     );
   }
   return (
-    <View style={[styles.appScreen, styles.center]}>
-      <View style={[styles.card, styles.productCard]}>
-        <Text accessibilityRole="header" style={[styles.title, { textAlign: 'center' }]}>Kasir Belum Dibuka</Text>
-        <Text style={[styles.muted, { textAlign: 'center' }]}>
+    <View style={[common.appScreen, common.center]}>
+      <View style={[common.card, common.productCard]}>
+        <Text accessibilityRole="header" style={[common.title, { textAlign: 'center' }]}>Kasir Belum Dibuka</Text>
+        <Text style={[common.muted, { textAlign: 'center' }]}>
           Buka kasir terlebih dahulu untuk mulai membuat transaksi di {outlet?.name}.
         </Text>
-        {!!state.suggested && <Text style={styles.muted}>Kas akhir sebelumnya: {rupiah(state.suggested)}</Text>}
+        {!!state.suggested && <Text style={common.muted}>Kas akhir sebelumnya: {rupiah(state.suggested)}</Text>}
         <Field label="Kas awal (Rp)" keyboardType="number-pad" onChangeText={setOpening} value={opening} />
-        {!!error && <Text style={styles.error}>{error}</Text>}
+        {!!error && <Text style={common.error}>{error}</Text>}
         <Button title={busy ? 'Membuka...' : 'Buka Kasir'} disabled={busy || opening === ''} onPress={openShift} />
       </View>
     </View>

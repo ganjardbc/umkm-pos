@@ -1,7 +1,7 @@
 // Run: pnpm --filter @umkm-pos/mobile check
 import assert from 'node:assert/strict';
 import { testReceipt } from './escpos.ts';
-import { receiptBytes, receiptText } from './receipt.ts';
+import { receiptBytes, receiptText } from '../../transaction/utils/receipt.ts';
 
 const bytes = testReceipt('16/12/2026 Café ☕');
 const text = String.fromCharCode(...bytes);

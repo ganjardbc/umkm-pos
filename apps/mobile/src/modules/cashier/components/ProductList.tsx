@@ -2,12 +2,15 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
-import { useAuth } from './lib/auth';
-import * as cart from './lib/cart';
-import { useCart } from './lib/cart-context';
+import { useAuth } from '../../../helpers/auth';
+import * as cart from '../helpers/cart';
+import { useCart } from '../stores/cart-context';
 import { OptionDialog } from './OptionDialog';
-import { colors } from './theme';
-import { Button, styles, Tag } from './ui';
+import { colors } from '../../../styles/theme';
+import { Button } from '../../../components/Button';
+import { common } from '../../../styles/common';
+import { Tag } from '../../../components/Tag';
+import { CATEGORY_READ } from '../services/rbac';
 
 type Category = { id: string; name: string };
 const PAGE_SIZE = 20;
@@ -57,7 +60,7 @@ export function ProductList() {
   );
 
   useEffect(() => {
-    if (!outlet?.permissions.includes('category.read')) return;
+    if (!outlet?.permissions.includes(CATEGORY_READ)) return;
     request<Category[]>('/products/categories/active/list')
       .then(setCategories)
       .catch(() => {});
@@ -72,12 +75,12 @@ export function ProductList() {
   };
 
   return (
-    <View style={styles.appScreen}>
+    <View style={common.appScreen}>
       <TextInput
         accessibilityLabel="Cari produk"
         onChangeText={setSearch}
         placeholder="Cari produk..."
-        style={[styles.input, { backgroundColor: colors.white }]}
+        style={[common.input, { backgroundColor: colors.white }]}
         value={search}
       />
       {categories.length > 0 && (
@@ -97,11 +100,11 @@ export function ProductList() {
       )}
       {!!error && (
         <View>
-          <Text style={styles.error}>Produk gagal dimuat. {error}</Text>
+          <Text style={common.error}>Produk gagal dimuat. {error}</Text>
           <Button title="Coba Lagi" variant="text" onPress={() => load(1)} />
         </View>
       )}
-      {!!pending && <Text style={styles.error}>Ada pembayaran yang belum pasti. Buka keranjang.</Text>}
+      {!!pending && <Text style={common.error}>Ada pembayaran yang belum pasti. Buka keranjang.</Text>}
       <FlatList
         data={products.filter((p) => p.is_active !== false)}
         keyExtractor={(p) => p.id}
@@ -109,7 +112,7 @@ export function ProductList() {
         numColumns={2}
         columnWrapperStyle={{ gap: 12 }}
         contentContainerStyle={{ gap: 12, padding: 4 }}
-        ListEmptyComponent={error ? undefined : <Text style={[styles.muted, { textAlign: 'center' }]}>Produk tidak ditemukan.</Text>}
+        ListEmptyComponent={error ? undefined : <Text style={[common.muted, { textAlign: 'center' }]}>Produk tidak ditemukan.</Text>}
         onEndReached={() => paging.current.more && load(paging.current.page + 1)}
         renderItem={({ item }) => {
           const inCart = cart.qtyInCart(lines, item.id);
@@ -121,13 +124,13 @@ export function ProductList() {
               accessibilityState={{ disabled: soldOut || !!pending }}
               disabled={soldOut || !!pending}
               onPress={() => press(item)}
-              style={[styles.card, styles.gridCard, soldOut && styles.disabled]}
+              style={[common.card, common.gridCard, soldOut && common.disabled]}
             >
               <View>
                 {item.thumbnail ? (
-                  <Image source={{ uri: item.thumbnail }} style={styles.productImage} />
+                  <Image source={{ uri: item.thumbnail }} style={common.productImage} />
                 ) : (
-                  <View style={styles.productImage} />
+                  <View style={common.productImage} />
                 )}
                 {(soldOut || low) && (
                   <View style={{ position: 'absolute', top: 0, right: 0 }}>
@@ -140,13 +143,13 @@ export function ProductList() {
                   </View>
                 )}
               </View>
-              <Text numberOfLines={1} style={styles.productName}>{item.name}</Text>
-              <View style={styles.between}>
-                <Text numberOfLines={1} style={[styles.muted, { flex: 1 }]}>{item.product_categories?.name ?? '-'}</Text>
+              <Text numberOfLines={1} style={common.productName}>{item.name}</Text>
+              <View style={common.between}>
+                <Text numberOfLines={1} style={[common.muted, { flex: 1 }]}>{item.product_categories?.name ?? '-'}</Text>
                 </View>
-              <Text style={styles.muted}>Stok: {item.stock_qty}</Text>
-              <View style={styles.between}>
-                <Text style={styles.price}>{cart.rupiah(item.price)}</Text>
+              <Text style={common.muted}>Stok: {item.stock_qty}</Text>
+              <View style={common.between}>
+                <Text style={common.price}>{cart.rupiah(item.price)}</Text>
                 {inCart > 0 && <Tag label={`${inCart}×`} severity="success" />}
               </View>
             </Pressable>
@@ -159,16 +162,16 @@ export function ProductList() {
         accessibilityState={{ disabled: !count && !pending }}
         disabled={!count && !pending}
         onPress={() => router.push('/cart')}
-        style={[styles.card, styles.cartBar]}
+        style={[common.card, common.cartBar]}
       >
         <View style={{ gap: 4 }}>
-          <Text style={styles.muted}>Keranjang Outlet</Text>
-          <Text style={styles.productName}>
+          <Text style={common.muted}>Keranjang Outlet</Text>
+          <Text style={common.productName}>
             {count} Item  |  <Text style={!!total && { color: colors.primary }}>{cart.rupiah(total)}</Text>
           </Text>
         </View>
-        <View style={styles.round}>
-          <Text style={styles.roundText}>→</Text>
+        <View style={common.round}>
+          <Text style={common.roundText}>→</Text>
         </View>
       </Pressable>
       {configuring && (

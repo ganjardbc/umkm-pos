@@ -29,6 +29,30 @@ Run lint and typecheck before declaring any task done.
 - Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
 - Docs: https://docs.expo.dev/router/introduction.md
 
+## Module layout
+
+Mirrors `apps/merchant`. `src/app/` holds routes only: each screen file is a one-line re-export of a module page, each `_layout.tsx` of a file in `layouts/`.
+
+```
+src/
+├── app/                 # routes and _layout files
+├── components/          # shared UI, one component per file: Button, Field, Tag, Icon
+├── styles/              # theme.ts (design tokens), common.ts (styles shared across screens)
+├── layouts/             # RootLayout (providers, stack), TabsLayout (header, bottom tabs)
+├── helpers/             # auth provider, session rules, number parsing
+├── services/            # api client
+└── modules/<feature>/
+    ├── pages/           # screens
+    ├── components/      # feature-only components
+    ├── stores/          # feature state (React context)
+    ├── services/        # rbac.ts (permission codes), labels, API calls
+    ├── helpers/ utils/  # pure logic and its *.check.ts
+```
+
+- Create only the folders a module needs.
+- Permission codes come from `modules/<feature>/services/rbac.ts`, never string literals.
+- Files run by `pnpm check` use relative imports, so plain Node can resolve them.
+
 ## Building with EAS
 
 Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.

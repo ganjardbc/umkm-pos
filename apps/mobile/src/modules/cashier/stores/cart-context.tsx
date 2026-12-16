@@ -1,10 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 
-import type { Sale } from '../printer/receipt';
-import { ApiError } from './api';
-import { useAuth } from './auth';
-import * as cart from './cart';
+import type { Sale } from '../../transaction/utils/receipt';
+import { ApiError } from '../../../services/api';
+import { useAuth } from '../../../helpers/auth';
+import * as cart from '../helpers/cart';
+import { DISCOUNT } from '../services/rbac';
 
 type Stored = { lines: cart.Line[]; discount: cart.Discount; pending: cart.CheckoutPayload | null };
 const EMPTY: Stored = { lines: [], discount: null, pending: null };
@@ -85,7 +86,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           deviceId: await deviceId(),
           clientRef: cart.uuid(),
           lines: current.lines,
-          discount: outlet.permissions.includes('transaction.discount') ? current.discount : null,
+          discount: outlet.permissions.includes(DISCOUNT) ? current.discount : null,
           method,
           cashReceived,
         });

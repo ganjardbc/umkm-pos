@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 
-import * as cart from './lib/cart';
-import { colors, radius } from './theme';
-import { Button, styles } from './ui';
+import * as cart from '../helpers/cart';
+import { colors, radius } from '../../../styles/theme';
+import { Button } from '../../../components/Button';
+import { common } from '../../../styles/common';
 
 /** Mount only while a product is being configured, so choices start fresh each time. */
 export function OptionDialog(props: {
@@ -18,13 +19,13 @@ export function OptionDialog(props: {
 
   return (
     <Modal animationType="slide" presentationStyle="pageSheet" onRequestClose={props.onClose}>
-      <ScrollView contentContainerStyle={[styles.screen, { flex: 0 }]}>
-        <Text accessibilityRole="header" style={styles.title}>{props.product.name}</Text>
+      <ScrollView contentContainerStyle={[common.screen, { flex: 0 }]}>
+        <Text accessibilityRole="header" style={common.title}>{props.product.name}</Text>
         {groups.map((group) => (
           <View key={group.id} style={{ gap: 4 }}>
-            <View style={styles.between}>
-              <Text style={styles.productName}>{group.name}</Text>
-              <Text style={styles.muted}>
+            <View style={common.between}>
+              <Text style={common.productName}>{group.name}</Text>
+              <Text style={common.muted}>
                 {group.is_required ? 'Wajib' : 'Opsional'}{group.allow_multiple ? ', boleh banyak' : ''}
               </Text>
             </View>
@@ -38,11 +39,11 @@ export function OptionDialog(props: {
                   onPress={() =>
                     setChosen((all) => ({ ...all, [group.id]: cart.toggleChoice(group, all[group.id] ?? [], option.id) }))
                   }
-                  style={[styles.between, { minHeight: 44 }]}
+                  style={[common.between, { minHeight: 44 }]}
                 >
-                  <Text style={[styles.message, { flex: 1 }]}>
+                  <Text style={[common.message, { flex: 1 }]}>
                     {option.name}
-                    {Number(option.price_delta) > 0 && <Text style={styles.muted}>  +{cart.rupiah(option.price_delta)}</Text>}
+                    {Number(option.price_delta) > 0 && <Text style={common.muted}>  +{cart.rupiah(option.price_delta)}</Text>}
                   </Text>
                   <View
                     style={{
@@ -63,7 +64,7 @@ export function OptionDialog(props: {
             })}
           </View>
         ))}
-        <Text style={styles.price}>{cart.rupiah(price)}</Text>
+        <Text style={common.price}>{cart.rupiah(price)}</Text>
         <Button
           title="Tambah ke Keranjang"
           disabled={!cart.choicesComplete(groups, chosen)}
