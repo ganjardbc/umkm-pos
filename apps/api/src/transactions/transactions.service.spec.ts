@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import * as bcrypt from 'bcrypt';
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   NotFoundException,
 } from '@nestjs/common';
@@ -226,6 +227,61 @@ describe('TransactionsService', () => {
 
       expect(result).toBeDefined();
       expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('create idempotency (client_ref)', () => {
+    const dto = {
+      outlet_id: 'outlet-1',
+      payment_method: 'cash',
+      client_ref: '550e8400-e29b-41d4-a716-446655440099',
+      items: [{ product_id: 'product-1', qty: 1 }],
+    };
+    const existing = { id: 'tx-1', transaction_items: [] };
+    const create = () => service.create(dto, 'merchant-1', 'user-1');
+
+    beforeEach(() => {
+      mockPrisma.transactions.findFirst.mockReset();
+      mockShiftsService.isShiftRequired.mockResolvedValue(false);
+    });
+
+    it('returns the existing transaction on a resend, without selling again', async () => {
+      mockPrisma.transactions.findFirst.mockResolvedValue(existing);
+      await expect(create()).resolves.toBe(existing);
+      expect(mockPrisma.transactions.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            client_ref: dto.client_ref,
+            outlet_id: 'outlet-1',
+            user_id: 'user-1',
+          },
+        }),
+      );
+      expect(mockPrisma.products.findMany).not.toHaveBeenCalled();
+      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+    });
+
+    const failCreate = (error: unknown) =>
+      mockShiftsService.isShiftRequired.mockRejectedValue(error);
+
+    it('returns the winner when a concurrent request committed first', async () => {
+      failCreate({ code: 'P2002' });
+      mockPrisma.transactions.findFirst
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(existing);
+      await expect(create()).resolves.toBe(existing);
+    });
+
+    it('answers 409 when the ref is taken by someone else', async () => {
+      failCreate({ code: 'P2002' });
+      mockPrisma.transactions.findFirst.mockResolvedValue(null);
+      await expect(create()).rejects.toThrow(ConflictException);
+    });
+
+    it('keeps other errors as they are', async () => {
+      failCreate(new BadRequestException('nope'));
+      mockPrisma.transactions.findFirst.mockResolvedValue(null);
+      await expect(create()).rejects.toThrow(BadRequestException);
     });
   });
 
@@ -587,7 +643,7 @@ describe('TransactionsService', () => {
       });
       mockPrisma.$transaction.mockImplementation(async (cb: any) =>
         cb({
-          transactions: { update: jest.fn(async () => ({ id: 'tx-1' })) },
+          transactions: { updateMany: jest.fn(async () => ({ count: 1 })) },
           outlet_product_inventory: { update: jest.fn() },
           inventory_movements: { create: jest.fn() },
         }),
@@ -954,9 +1010,9 @@ describe('TransactionsService', () => {
               created.push(data);
               return { id: 'tx-1' };
             }),
-            update: jest.fn(async ({ data }) => {
+            updateMany: jest.fn(async ({ data }) => {
               updated.push(data);
-              return { id: 'tx-1' };
+              return { count: 1 };
             }),
           },
           transaction_items: { createMany: jest.fn() },
@@ -1035,6 +1091,21 @@ describe('TransactionsService', () => {
       );
       expect(updated[0].payment_method).toBe('qris');
       expect(updated[0].paid_shift_id).toBeNull();
+    });
+
+    it('a concurrent second pay gets 409 and does not touch stock', async () => {
+      setup();
+      const inventory = jest.fn();
+      mockPrisma.$transaction.mockImplementation(async (cb: any) =>
+        cb({
+          transactions: { updateMany: jest.fn(async () => ({ count: 0 })) },
+          outlet_product_inventory: { update: inventory },
+        }),
+      );
+      await expect(pay({ payment_method: 'qris' })).rejects.toThrow(
+        ConflictException,
+      );
+      expect(inventory).not.toHaveBeenCalled();
     });
 
     // AC-9

@@ -82,7 +82,7 @@ export class ProductsController {
 ```
 
 #### `PermissionGuard`
-Checks if user has required permission.
+Checks if user has required permission. If the request targets an outlet, the permission must come from a role at that outlet (`owner` covers every outlet of the merchant). By-id routes on outlet-owned records need `@OutletFrom`.
 
 ```typescript
 @Controller('products')

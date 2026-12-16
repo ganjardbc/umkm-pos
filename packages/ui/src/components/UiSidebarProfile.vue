@@ -92,7 +92,8 @@
 import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 
-import { clearSession, getMerchant, getPermissions, getRole, getUser } from '../auth';
+import { getMerchant, getPermissions, getRole, getUser } from '../auth';
+import { logout } from '../http';
 import { showConfirm, showToast } from '../helpers/toast';
 import { getUploadSignedUrl } from '../services/uploads';
 
@@ -149,7 +150,7 @@ const handleLogout = () => {
     acceptLabel: 'Ok, Lanjutkan',
     type: 'warn',
     accept: () => {
-      clearSession();
+      logout();
 
       showToast({
         type: 'success',

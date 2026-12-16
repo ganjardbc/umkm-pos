@@ -30,6 +30,7 @@ export interface RegisterPayload {
 
 export interface AuthResponse {
   access_token: string;
+  refresh_token: string;
   token_type: string;
   user: AuthUser;
   rbac: any[];

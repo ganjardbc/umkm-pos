@@ -4,6 +4,7 @@ import {
   BadRequestException,
   ConflictException,
 } from '@nestjs/common';
+import { revokeUserTokens } from '../auth/refresh-tokens';
 import { PrismaService } from '../database/prisma.service';
 import { UpdateProfileDto } from './dto/update-profile.dto';
 import { ChangePasswordDto } from './dto/change-password.dto';
@@ -135,6 +136,8 @@ export class SettingsService {
 
     const hashedPassword = await bcrypt.hash(dto.newPassword, 10);
 
+    await revokeUserTokens(this.prisma, userId);
+
     return this.prisma.users.update({
       where: { id: userId },
       data: {
@@ -248,6 +251,8 @@ export class SettingsService {
     if (!isPasswordValid) {
       throw new BadRequestException('Password is incorrect');
     }
+
+    await revokeUserTokens(this.prisma, userId);
 
     return this.prisma.users.update({
       where: { id: userId },

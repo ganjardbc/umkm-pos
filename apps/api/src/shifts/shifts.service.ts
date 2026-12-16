@@ -586,6 +586,28 @@ export class ShiftsService {
         throw new BadRequestException('Shift is already closed');
       }
 
+      // The system closes on a timer; a person must be on duty, own the shift,
+      // or be an outlet owner (the way out when a cashier left without closing).
+      if (!bySystem && shift.shift_owner_id !== userId) {
+        const onDuty = await tx.shift_participants.findFirst({
+          where: {
+            shift_id: shiftId,
+            user_id: userId,
+            participant_removed_at: null,
+          },
+        });
+        const isOwner =
+          !onDuty &&
+          (await tx.user_roles.count({
+            where: { user_id: userId, roles: { name: 'owner' } },
+          })) > 0;
+        if (!onDuty && !isOwner) {
+          throw new ForbiddenException(
+            'Hanya kasir bertugas, penanggung jawab shift, atau owner yang dapat menutup kasir',
+          );
+        }
+      }
+
       // Close first so no new transactions land in this shift while summing
       await tx.shifts.update({
         where: { id: shiftId },
