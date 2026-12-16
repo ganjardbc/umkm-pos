@@ -26,35 +26,37 @@ export default function Home() {
 
   return (
     <Screen>
-      <Image
-        accessibilityLabel="insell.id"
-        resizeMode="contain"
-        source={require('../../../../assets/insell-logo.png')}
-        style={common.logoSmall}
-      />
-      <Text style={[common.muted, { textAlign: 'center', marginBottom: 12 }]}>The simple point of sale for UMKM.</Text>
-      {steps.length > 0 && <Text style={[common.productName, { textAlign: 'center' }]}>Langkah awal</Text>}
-      {steps.map((step, i) => (
-        <View key={step.title} style={[common.card, common.stepCard, { alignItems: 'center' }]}>
-          <View style={common.stepNumber}>
-            <Text style={common.avatarText}>{i + 1}</Text>
-          </View>
-          <View style={{ flex: 1, gap: 6 }}>
-            <Text style={common.productName}>{step.title}</Text>
-            <Text style={common.muted}>{step.description}</Text>
-          </View>
-          {step.action ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="Buka Kasir" onPress={step.action} style={common.round}>
-              <Icon name="arrowRight" size={18} color={colors.primary} />
-            </Pressable>
-          ) : (
-            // Not a button: this step can only be done on the web.
-            <View accessible accessibilityRole="image" accessibilityLabel="Lewat web" style={[common.round, { borderColor: colors.divider }]}>
-              <Icon name="globe" size={18} color={colors.faint} />
+      <View style={[common.fill, common.center, { gap: 12 }]}>
+        <Image
+          accessibilityLabel="insell.id"
+          resizeMode="contain"
+          source={require('../../../../assets/insell-logo.png')}
+          style={common.logoSmall}
+        />
+        <Text style={[common.muted, { textAlign: 'center', marginBottom: 12 }]}>The simple point of sale for UMKM.</Text>
+        {steps.length > 0 && <Text style={[common.productName, { textAlign: 'center' }]}>Langkah awal</Text>}
+        {steps.map((step, i) => (
+          <View key={step.title} style={[common.card, common.stepCard, { alignItems: 'center' }]}>
+            <View style={common.stepNumber}>
+              <Text style={common.avatarText}>{i + 1}</Text>
             </View>
-          )}
-        </View>
-      ))}
+            <View style={{ flex: 1, gap: 6 }}>
+              <Text style={common.productName}>{step.title}</Text>
+              <Text style={common.muted}>{step.description}</Text>
+            </View>
+            {step.action ? (
+              <Pressable accessibilityRole="button" accessibilityLabel="Buka Kasir" onPress={step.action} style={common.round}>
+                <Icon name="arrowRight" size={18} color={colors.primary} />
+              </Pressable>
+            ) : (
+              // Not a button: this step can only be done on the web.
+              <View accessible accessibilityRole="image" accessibilityLabel="Lewat web" style={[common.round, { borderColor: colors.divider }]}>
+                <Icon name="globe" size={18} color={colors.faint} />
+              </View>
+            )}
+          </View>
+        ))}
+      </View>
     </Screen>
   );
 }
