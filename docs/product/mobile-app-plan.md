@@ -26,9 +26,10 @@
 
 ## Perubahan API
 
-1. Idempotency di `POST /api/v1/transactions`: kolom referensi dari aplikasi, unik per merchant. Perlu migrasi.
-2. Cek versi minimum aplikasi.
-3. Sesi: JWT tetap 7 hari. Saat 401, login ulang tanpa menghilangkan keranjang. Refresh token menyusul.
+1. Idempotency di `POST /api/v1/transactions`: aplikasi mengirim `client_ref` (UUID, satu per checkout). Unik per outlet. Kirim ulang mengembalikan transaksi yang sama. Migrasi `20261216000000_add_client_ref_to_transactions`.
+2. Cek versi minimum aplikasi: `GET /api/v1/app/mobile-config` mengembalikan `min_version`, diatur lewat env `MOBILE_MIN_VERSION` (default `1.0.0`).
+3. `PATCH /:id/pay` dan `POST /:id/cancel` belum aman diulang: kirim ulang setelah berhasil mendapat error (400 atau 409). Di tahap 4, saat error itu muncul, aplikasi membaca ulang `GET /api/v1/transactions/:id` dan memakai statusnya. Bayar ganda yang bersamaan kini dijawab 409, tidak lagi memotong stok dua kali.
+4. Sesi: JWT tetap 7 hari. Saat 401, login ulang tanpa menghilangkan keranjang. Refresh token menyusul.
 
 ## Susunan `apps/mobile`
 

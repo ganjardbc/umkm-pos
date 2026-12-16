@@ -439,6 +439,7 @@ model transactions {
   completed_at      DateTime?           @db.Timestamp(0)
   is_offline        Boolean             @default(false)
   device_id         String?             @db.VarChar(120)
+  client_ref        String?             @db.Char(36)
   created_at        DateTime            @default(now()) @db.Timestamp(0)
   updated_at        DateTime            @default(now()) @db.Timestamp(0)
   created_by        String?             @db.Char(36)
@@ -469,6 +470,7 @@ model transactions {
   @@index([order_source], map: "idx_tx_order_source")
   @@index([table_id], map: "idx_tx_table")
   @@index([customer_session_id], map: "idx_tx_customer_session")
+  @@unique([outlet_id, client_ref], map: "uq_tx_outlet_client_ref")
   @@index([customer_id], map: "idx_tx_customer")
 }
 
