@@ -31,6 +31,7 @@ Urutan fase 2 ke atas mengikuti masukan dari outlet percobaan.
 - Tekan notifikasi: ditandai dibaca, lalu membuka detail transaksi.
 - "Tandai semua dibaca".
 - Cek berkala tiap 30 detik (sama seperti web), hanya saat aplikasi terbuka.
+- Ponsel bergetar saat ada pesanan baru, selama aplikasi terbuka.
 
 ### Permission
 
@@ -48,7 +49,7 @@ Urutan fase 2 ke atas mengikuti masukan dari outlet percobaan.
 
 ### Tidak termasuk
 
-Push notification, suara atau getar, notifikasi stok dan shift.
+Push notification, suara, notifikasi stok dan shift.
 
 ## Tetap di web
 
