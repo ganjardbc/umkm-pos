@@ -1,6 +1,6 @@
 # Aplikasi Mobile Kasir: Fitur Lanjutan
 
-**Status:** fase 1 sudah ditulis, belum diuji di perangkat dengan API berjalan.
+**Status:** fase 1 dan 4 sudah ditulis, belum diuji di perangkat dengan API berjalan.
 
 Lanjutan dari [rencana v1](mobile-app-plan.md). "Fase" di sini terpisah dari "tahap" di rencana v1.
 
@@ -50,6 +50,34 @@ Urutan fase 2 ke atas mengikuti masukan dari outlet percobaan.
 ### Tidak termasuk
 
 Push notification, suara, notifikasi stok dan shift.
+
+## Fase 4: Stok cepat
+
+Dikerjakan sebelum fase 2 dan 3 karena tidak butuh perubahan API atau build native baru.
+
+### Cakupan
+
+- Layar Stok (Lainnya): cari produk, stok outlet aktif, tanda Habis dan Stok Menipis, 20 per halaman.
+- Tekan produk: tambah atau kurangi stok, dengan alasan dan catatan, lalu konfirmasi.
+- Alasan dan batasnya sama dengan web. Stok tidak bisa di bawah 0.
+- `POST /stock/adjust` tidak punya idempotency. Kalau jawaban server tidak diterima, aplikasi membaca ulang stok produk dan tidak mengirim ulang sendiri.
+
+### Permission
+
+| Aksi | Permission |
+|---|---|
+| Layar Stok | `stock.read` dan `product.read` |
+| Sesuaikan stok | `stock.adjust` |
+
+### API (sudah ada)
+
+- `GET /api/v1/products?outlet_id&search&page&limit` mengembalikan `stock_qty` dan `min_stock` per outlet.
+- `GET /api/v1/products/:id?outlet_id` untuk membaca ulang.
+- `POST /api/v1/stock/adjust`.
+
+### Tidak termasuk
+
+Filter stok menipis, riwayat pergerakan stok, stock opname.
 
 ## Tetap di web
 

@@ -12,6 +12,8 @@ import { common } from '../../../styles/common';
 import { colors, stats } from '../../../styles/theme';
 import { READ as MERCHANT_READ } from '../../merchants/services/rbac';
 import { SHIFT_READ } from '../../shift/services/rbac';
+import { PRODUCT_READ } from '../../cashier/services/rbac';
+import { READ as STOCK_READ } from '../../stock/services/rbac';
 
 type Profile = {
   name: string;
@@ -48,6 +50,8 @@ export default function Menu() {
       items: [
         { show: outlet.permissions.includes(MERCHANT_READ), label: 'Merchant', description: 'Informasi usaha', icon: 'building', color: stats.blue, route: '/merchant' },
         { show: outlet.permissions.includes(SHIFT_READ), label: 'Shift', description: 'Catat kas, peserta, dan tutup kasir', icon: 'desktop', color: stats.orange, route: '/shift' },
+        // The list comes from the products endpoint, so it needs both.
+        { show: outlet.permissions.includes(STOCK_READ) && outlet.permissions.includes(PRODUCT_READ), label: 'Stok', description: 'Cek dan sesuaikan stok', icon: 'box', color: stats.blue, route: '/stock' },
       ],
     },
     {
