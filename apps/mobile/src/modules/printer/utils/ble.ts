@@ -2,7 +2,7 @@ import { PermissionsAndroid, Platform } from 'react-native';
 import BleManager, { type Peripheral } from 'react-native-ble-manager';
 
 export type Printer = { id: string; name: string };
-type Target = { id: string; service: string; characteristic: string; noResponse: boolean };
+type Target = { printer: Printer; id: string; service: string; characteristic: string; noResponse: boolean };
 
 let target: Target | null = null;
 
@@ -53,7 +53,8 @@ export async function scanPrinters(onFound: (printer: Printer) => void): Promise
   }
 }
 
-export async function connectPrinter(id: string): Promise<void> {
+export async function connectPrinter(printer: Printer): Promise<void> {
+  const { id } = printer;
   target = null;
   await BleManager.connect(id);
   const info = await BleManager.retrieveServices(id);
@@ -72,6 +73,7 @@ export async function connectPrinter(id: string): Promise<void> {
     throw new Error('Perangkat ini tidak bisa ditulisi. Mungkin bukan printer.');
   }
   target = {
+    printer,
     id,
     service: writable.service,
     characteristic: writable.characteristic,
@@ -80,6 +82,7 @@ export async function connectPrinter(id: string): Promise<void> {
 }
 
 export const isPrinterConnected = () => target !== null;
+export const connectedPrinter = () => target?.printer ?? null;
 
 export async function print(bytes: number[]): Promise<void> {
   if (!target) throw new Error('Printer tidak terhubung.');
