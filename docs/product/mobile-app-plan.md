@@ -98,7 +98,7 @@ Riwayat (bertahap per 20), detail, cetak ulang, batal dengan alasan (PIN manajer
 
 ## Status tahap 5
 
-**Belum dimulai: tahap 4 belum lolos uji satu hari kerja di perangkat.** Yang ada baru konfigurasi: profil `production` dan submit (Play track `internal`) di `eas.json`.
+**Tertunda.** Uji di perangkat sudah dilakukan dengan hasil cukup (menurut pemilik proyek); akun store dilewati dulu. Yang ada baru konfigurasi: profil `production` dan submit (Play track `internal`) di `eas.json`.
 
 Urutan sebelum rilis:
 
