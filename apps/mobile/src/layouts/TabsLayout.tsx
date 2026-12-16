@@ -14,13 +14,18 @@ import { REPORT_READ } from '../modules/dashboard/services/rbac';
 import { READ } from '../modules/transaction/services/rbac';
 
 export default function TabsLayout() {
-  const { session, outlet, request } = useAuth();
+  const { session, outlet, request, takeFreshLogin } = useAuth();
   const insets = useSafeAreaInsets();
   const { unread } = useNotifications();
 
   // Catches an expired or deactivated session at launch: request() signs out on 401.
   useEffect(() => {
     request('/auth/profile').catch(() => {});
+  }, []);
+
+  // A sign-in lands on the landing page, as on the web. A parent effect runs after the dashboard's own redirect, so this wins.
+  useEffect(() => {
+    if (takeFreshLogin()) router.navigate('/landing');
   }, []);
 
   if (!session || !outlet) return null;
