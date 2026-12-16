@@ -24,7 +24,10 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "react-native-ble-manager"
-    ]
+      "react-native-ble-manager",
+      "expo-router",
+      "expo-secure-store"
+    ],
+    "scheme": "insellkasir"
   }
 }

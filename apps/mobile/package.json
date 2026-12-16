@@ -1,14 +1,21 @@
 {
   "name": "@umkm-pos/mobile",
   "version": "1.0.0",
-  "main": "index.ts",
+  "main": "expo-router/entry",
   "dependencies": {
+    "@react-native-async-storage/async-storage": "2.2.0",
     "expo": "~58.1.3",
+    "expo-constants": "~58.0.16",
     "expo-dev-client": "~58.0.23",
+    "expo-linking": "~58.0.17",
+    "expo-router": "~58.1.0",
+    "expo-secure-store": "~58.0.4",
     "expo-status-bar": "~58.0.6",
     "react": "19.3.0",
     "react-native": "0.88.2",
-    "react-native-ble-manager": "^14.1.0"
+    "react-native-ble-manager": "^14.1.0",
+    "react-native-safe-area-context": "~5.11.1",
+    "react-native-screens": "~4.31.0"
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
@@ -19,7 +26,7 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "check": "node --experimental-strip-types src/printer/escpos.check.ts",
+    "check": "node --experimental-strip-types src/printer/escpos.check.ts && node --experimental-strip-types src/lib/session.check.ts",
     "typecheck": "tsc --noEmit"
   },
   "private": true

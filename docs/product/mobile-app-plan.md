@@ -64,7 +64,23 @@ Offline, push notification, laporan, kelola produk dan stok, admin, layout table
 - Tahap 0: kode, typecheck, dan bundle Android/iOS sudah lolos. Build native dan cetak di perangkat asli belum diuji.
 - Bundle ID `id.insell.kasir` masih usulan; pastikan sebelum mendaftar di store.
 
+## Status tahap 2
+
+Login, pilih outlet, permission per outlet, header `X-Outlet-Id`, sesi habis, dan cek versi minimum sudah ditulis. Lolos typecheck, tes aturan sesi, dan bundle Android/iOS; belum dicoba di perangkat.
+
+Alamat API diambil dari `EXPO_PUBLIC_API_URL`. Ponsel tidak bisa memakai `localhost`, jadi pakai IP komputer di jaringan yang sama:
+
+```bash
+EXPO_PUBLIC_API_URL=http://<ip-komputer>:3000 pnpm start
+```
+
+Build rilis (tahap 5) perlu URL API production di `eas.json`.
+
+Syarat tahap 3: isi keranjang disimpan di atas navigator yang dijaga (context di `_layout` atau disimpan ke penyimpanan), supaya tidak hilang saat sesi habis dan kasir login ulang.
+
 ## Menjalankan tahap 0
+
+Setelah app terbuka, tekan "Uji printer" di layar masuk; uji cetak tidak perlu login atau API.
 
 Dari `apps/mobile`, dengan akun Expo (build di cloud, tanpa Xcode atau Android Studio):
 

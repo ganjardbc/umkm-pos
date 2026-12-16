@@ -1,12 +1,11 @@
-import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
 
-import { connectPrinter, print, scanPrinters, type Printer } from './src/printer/ble';
-import { testReceipt } from './src/printer/escpos';
+import { connectPrinter, print, scanPrinters, type Printer } from '../printer/ble';
+import { testReceipt } from '../printer/escpos';
+import { Button, styles } from '../ui';
 
-// Tahap 0: proves BLE printing on real phones. Replaced by the cashier screens in tahap 2.
-export default function App() {
+export default function PrinterTest() {
   const [printers, setPrinters] = useState<Printer[]>([]);
   const [connected, setConnected] = useState<Printer | null>(null);
   const [busy, setBusy] = useState(false);
@@ -49,8 +48,7 @@ export default function App() {
     });
 
   return (
-    <View style={styles.container}>
-      <Text accessibilityRole="header" style={styles.title}>Uji Printer</Text>
+    <View style={styles.screen}>
       <Text accessibilityLiveRegion="polite" style={styles.message}>{message}</Text>
       {busy && <ActivityIndicator />}
       <FlatList
@@ -62,28 +60,8 @@ export default function App() {
           </Pressable>
         )}
       />
-      <Pressable accessibilityRole="button" disabled={busy} onPress={scan} style={styles.button}>
-        <Text style={styles.buttonText}>Cari printer</Text>
-      </Pressable>
-      <Pressable
-        accessibilityRole="button"
-        disabled={busy || !connected}
-        onPress={testPrint}
-        style={[styles.button, !connected && styles.disabled]}
-      >
-        <Text style={styles.buttonText}>Cetak struk uji</Text>
-      </Pressable>
-      <StatusBar style="dark" />
+      <Button title="Cari printer" disabled={busy} onPress={scan} />
+      <Button title="Cetak struk uji" disabled={busy || !connected} onPress={testPrint} />
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fff', padding: 24, paddingTop: 72, gap: 12 },
-  title: { fontSize: 24, fontWeight: '700' },
-  message: { fontSize: 16 },
-  row: { paddingVertical: 16, borderBottomWidth: 1, borderColor: '#ddd' },
-  button: { backgroundColor: '#111', borderRadius: 8, padding: 16, alignItems: 'center' },
-  buttonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
-  disabled: { opacity: 0.4 },
-});
