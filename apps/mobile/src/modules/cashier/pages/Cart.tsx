@@ -1,14 +1,13 @@
 import { router, Stack } from 'expo-router';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, Text } from 'react-native';
 
 import { Button } from '../../../components/Button';
-import { Icon } from '../../../components/Icon';
+import { EmptyState } from '../../../components/EmptyState';
 import { InfoRow } from '../../../components/InfoRow';
 import { Screen } from '../../../components/Screen';
 import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { useAuth } from '../../../helpers/auth';
 import { common } from '../../../styles/common';
-import { colors, radius } from '../../../styles/theme';
 import { CartLineCard } from '../components/CartLineCard';
 import { OrderFields } from '../components/OrderFields';
 import { PendingSale } from '../components/PendingSale';
@@ -91,14 +90,12 @@ export default function Cart() {
           </>
         )}
         {!lines.length && (
-          <View style={styles.empty}>
-            <View style={styles.emptyIcon}>
-              <Icon name="cart" size={32} color={colors.primary} />
-            </View>
-            <Text style={common.bold}>Keranjang masih kosong</Text>
-            <Text style={[common.muted, styles.emptyText]}>Tambahkan produk dari halaman kasir.</Text>
-            <Button title="Pilih Produk" onPress={() => router.dismissTo('/cashier')} />
-          </View>
+          <EmptyState
+            icon="cart"
+            title="Keranjang masih kosong"
+            description="Tambahkan produk dari halaman kasir."
+            action={{ title: 'Pilih Produk', onPress: () => router.dismissTo('/cashier') }}
+          />
         )}
         {lines.map((l) => (
           <CartLineCard
@@ -121,9 +118,3 @@ export default function Cart() {
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
-  emptyIcon: { width: 80, height: 80, borderRadius: radius.full, backgroundColor: colors.primary50, alignItems: 'center', justifyContent: 'center' },
-  emptyText: { textAlign: 'center', marginBottom: 4 },
-});

@@ -12,7 +12,6 @@ import { useCart } from '../stores/cart-context';
 import { Button } from '../../../components/Button';
 import { Field } from '../../../components/Field';
 import { Card } from '../../../components/Card';
-import { EmptyText } from '../../../components/EmptyText';
 import { Screen } from '../../../components/Screen';
 import { common } from '../../../styles/common';
 import { toNumber } from '../../../helpers/number';
@@ -131,7 +130,7 @@ export function ShiftGate({ children }: { children: ReactNode }) {
       <Card>
         <LoadingOverlay visible={busy} label="Membuka kasir..." />
         <Text accessibilityRole="header" style={[common.title, { textAlign: 'center' }]}>Kasir Belum Dibuka</Text>
-        <EmptyText>Buka kasir terlebih dahulu untuk mulai membuat transaksi di {outlet?.name}.</EmptyText>
+        <Text style={[common.muted, { textAlign: 'center' }]}>Buka kasir terlebih dahulu untuk mulai membuat transaksi di {outlet?.name}.</Text>
         {!!state.suggested && <Text style={common.muted}>Kas akhir sebelumnya: {rupiah(state.suggested)}</Text>}
         <Field label="Kas awal (Rp)" keyboardType="number-pad" onChangeText={setOpening} value={opening} />
         {!!error && <Text style={common.error}>{error}</Text>}

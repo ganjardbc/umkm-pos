@@ -4,7 +4,7 @@ import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { common } from '../styles/common';
 import { Button } from './Button';
 import { ChoiceMark } from './ChoiceMark';
-import { EmptyText } from './EmptyText';
+import { EmptyState } from './EmptyState';
 import { ErrorRetry } from './ErrorRetry';
 import { Loading } from './Loading';
 
@@ -30,7 +30,7 @@ export function PickerModal(props: {
         {props.header}
         {!props.items && !props.error && <Loading />}
         {props.error && <ErrorRetry {...props.error} />}
-        {props.items?.length === 0 && <EmptyText>Tidak ada data.</EmptyText>}
+        {props.items?.length === 0 && <EmptyState icon="list" title="Tidak ada data" />}
         <View style={{ gap: 4 }}>
           {props.items?.map((item) => (
             <Pressable

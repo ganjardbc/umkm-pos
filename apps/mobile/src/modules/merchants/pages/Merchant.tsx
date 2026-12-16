@@ -5,6 +5,7 @@ import { Image, StyleSheet, Text, View } from 'react-native';
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
 import { ImageEditBadge } from '../../../components/ImageEditBadge';
+import { EmptyState } from '../../../components/EmptyState';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { InfoRow } from '../../../components/InfoRow';
 import { Tag } from '../../../components/Tag';
@@ -108,7 +109,7 @@ export default function MerchantDetail() {
           <Text accessibilityRole="header" style={common.bold}>Outlet{outlets ? ` (${outlets.length})` : ''}</Text>
           {!!outletsError && <ErrorRetry message={`Gagal memuat outlet. ${outletsError}`} onRetry={loadOutlets} />}
           {!outlets && !outletsError && <Loading />}
-          {outlets?.length === 0 && <Text style={common.muted}>Belum ada outlet.</Text>}
+          {outlets?.length === 0 && <EmptyState icon="building" title="Belum ada outlet" />}
           {outlets?.map((item) => (
             <Card key={item.id}>
               <View style={common.between}>

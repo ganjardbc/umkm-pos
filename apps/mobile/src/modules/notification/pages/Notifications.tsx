@@ -4,7 +4,7 @@ import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '../../../components/Button';
-import { EmptyText } from '../../../components/EmptyText';
+import { EmptyState } from '../../../components/EmptyState';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { FilterChips } from '../../../components/FilterChips';
 import { PageTitle } from '../../../components/PageTitle';
@@ -125,7 +125,7 @@ export default function Notifications() {
       ListFooterComponent={fetching > 1 ? <Loading /> : undefined}
       ListEmptyComponent={
         error ? undefined : (
-          rows && !fetching ? <EmptyText>{filter === 'unread' ? 'Semua sudah dibaca.' : 'Belum ada notifikasi.'}</EmptyText> : <Loading />
+          rows && !fetching ? <EmptyState icon="bell" title={filter === 'unread' ? 'Semua sudah dibaca' : 'Belum ada notifikasi'} /> : <Loading />
         )
       }
       renderItem={({ item }) => (

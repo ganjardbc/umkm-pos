@@ -8,7 +8,7 @@ import * as cart from '../helpers/cart';
 import { useCart } from '../stores/cart-context';
 import { OptionDialog } from './OptionDialog';
 import { colors } from '../../../styles/theme';
-import { EmptyText } from '../../../components/EmptyText';
+import { EmptyState } from '../../../components/EmptyState';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { FilterChips } from '../../../components/FilterChips';
 import { PageTitle } from '../../../components/PageTitle';
@@ -120,7 +120,7 @@ export function ProductList() {
           </View>
         }
         ListFooterComponent={fetching > 1 ? <Loading /> : undefined}
-        ListEmptyComponent={error ? undefined : products && !fetching ? <EmptyText>Produk tidak ditemukan.</EmptyText> : <Loading />}
+        ListEmptyComponent={error ? undefined : products && !fetching ? <EmptyState icon="box" title={search || category ? 'Produk tidak ditemukan' : 'Belum ada produk'} description={search || category ? 'Coba kata kunci atau kategori lain.' : 'Tambahkan produk lewat web.'} /> : <Loading />}
         onEndReached={() => paging.current.more && load(paging.current.page + 1)}
         renderItem={({ item }) => (
           <ProductCard item={item} inCart={cart.qtyInCart(lines, item.id)} locked={!!pending} onPress={() => press(item)} />

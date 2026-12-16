@@ -1,4 +1,4 @@
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Share, Text, View } from 'react-native';
 
@@ -8,7 +8,7 @@ import { useAuth } from '../../../helpers/auth';
 import { toNumber } from '../../../helpers/number';
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
-import { EmptyText } from '../../../components/EmptyText';
+import { EmptyState } from '../../../components/EmptyState';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { Field } from '../../../components/Field';
 import { InfoRow } from '../../../components/InfoRow';
@@ -137,7 +137,7 @@ export default function ShiftPage() {
       {!!error && <ErrorRetry message={error} onRetry={load} />}
       {shift === undefined && !error && <Loading />}
       <LoadingOverlay visible={busy} />
-      {shift === null && <EmptyText>Tidak ada kasir yang sedang dibuka. Buka kasir dari tab Kasir.</EmptyText>}
+      {shift === null && <EmptyState icon="desktop" title="Kasir belum dibuka" description="Buka kasir dari tab Kasir." action={{ title: 'Ke Kasir', onPress: () => router.dismissTo('/cashier') }} />}
       {!!actionError && <Text accessibilityLiveRegion="assertive" style={common.error}>{actionError}</Text>}
       {shift && (
         <>

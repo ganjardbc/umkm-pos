@@ -7,7 +7,7 @@ import { useAuth } from '../../../helpers/auth';
 import { rupiah } from '../../cashier/helpers/cart';
 import { stats } from '../../../styles/theme';
 import { Card } from '../../../components/Card';
-import { EmptyText } from '../../../components/EmptyText';
+import { EmptyState } from '../../../components/EmptyState';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { FilterChips } from '../../../components/FilterChips';
 import { Screen } from '../../../components/Screen';
@@ -86,7 +86,7 @@ export default function Dashboard() {
   const section = (title: string, rows: { key: string; label: string; value: number }[]) => (
     <Card>
       <Text style={common.productName}>{title}</Text>
-      {!rows.length && <EmptyText>Belum ada data.</EmptyText>}
+      {!rows.length && <EmptyState icon="dashboard" title="Belum ada data" />}
       {rows.map(({ key, ...row }) => (
         <Bar key={key} {...row} max={Math.max(...rows.map((r) => r.value))} />
       ))}

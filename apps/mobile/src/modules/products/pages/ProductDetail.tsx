@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
-import { EmptyText } from '../../../components/EmptyText';
+import { EmptyState } from '../../../components/EmptyState';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { InfoRow } from '../../../components/InfoRow';
 import { PageTitle } from '../../../components/PageTitle';
@@ -171,7 +171,7 @@ export default function ProductDetail() {
           </View>
         }
         ListFooterComponent={fetching > 1 ? <Loading /> : undefined}
-        ListEmptyComponent={!canSeeLogs || logsError ? undefined : logs && !fetching ? <EmptyText>Belum ada riwayat stok.</EmptyText> : <Loading />}
+        ListEmptyComponent={!canSeeLogs || logsError ? undefined : logs && !fetching ? <EmptyState icon="list" title="Belum ada riwayat stok" /> : <Loading />}
         renderItem={({ item }) => (
           <View style={[common.card, styles.log]}>
             <View style={{ flex: 1, gap: 4 }}>

@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
 
 import { Card } from '../../../components/Card';
-import { EmptyText } from '../../../components/EmptyText';
+import { EmptyState } from '../../../components/EmptyState';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { InfoRow } from '../../../components/InfoRow';
 import { Screen } from '../../../components/Screen';
@@ -62,7 +62,7 @@ export default function CustomerDetail() {
             </View>
           </Card>
           <Text accessibilityRole="header" style={common.bold}>Riwayat terakhir</Text>
-          {!customer.recent_transactions.length && <EmptyText>Belum ada transaksi.</EmptyText>}
+          {!customer.recent_transactions.length && <EmptyState icon="list" title="Belum ada transaksi" description="Belanja pelanggan ini akan tampil di sini." />}
           {customer.recent_transactions.map((sale) => (
             <Card key={sale.id}>
               <View style={common.between}>

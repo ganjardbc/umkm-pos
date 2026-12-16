@@ -4,7 +4,7 @@ import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '../../../components/Button';
-import { EmptyText } from '../../../components/EmptyText';
+import { EmptyState } from '../../../components/EmptyState';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { PageTitle } from '../../../components/PageTitle';
 import { Loading } from '../../../components/Loading';
@@ -98,7 +98,7 @@ export default function Customers() {
           </View>
         }
         ListFooterComponent={fetching > 1 ? <Loading /> : undefined}
-        ListEmptyComponent={error ? undefined : customers && !fetching ? <EmptyText>Pelanggan tidak ditemukan.</EmptyText> : <Loading />}
+        ListEmptyComponent={error ? undefined : customers && !fetching ? <EmptyState icon="users" title={search ? 'Pelanggan tidak ditemukan' : 'Belum ada pelanggan'} description={search ? 'Coba kata kunci lain.' : undefined} /> : <Loading />}
         renderItem={({ item }) => (
           <Pressable accessibilityRole="button" onPress={() => router.push(`/customers/${item.id}`)} style={[common.card, styles.item]}>
             <Text style={common.productName}>{item.name}</Text>

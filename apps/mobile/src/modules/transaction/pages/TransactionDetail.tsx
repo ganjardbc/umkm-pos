@@ -8,7 +8,7 @@ import { useAuth } from '../../../helpers/auth';
 import { toNumber } from '../../../helpers/number';
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
-import { EmptyText } from '../../../components/EmptyText';
+import { EmptyState } from '../../../components/EmptyState';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { InfoRow } from '../../../components/InfoRow';
 import { Screen } from '../../../components/Screen';
@@ -86,7 +86,7 @@ export default function TransactionDetail() {
   }
   if (!sale) return <Screen title="Transaksi"><Loading /></Screen>;
   // Another outlet's order would be acted on with this outlet's permissions.
-  if (sale.outlet_id !== outlet?.id) return <Screen title="Transaksi"><EmptyText>Transaksi milik outlet lain.</EmptyText></Screen>;
+  if (sale.outlet_id !== outlet?.id) return <Screen title="Transaksi"><EmptyState icon="list" title="Transaksi milik outlet lain" description="Ganti outlet untuk membukanya." /></Screen>;
 
   // A form whose action already happened (lost response) gives way to the buttons again.
   const open = panel === 'pay' ? canPay(sale) : panel === 'cancel' ? !sale.is_cancelled : false;

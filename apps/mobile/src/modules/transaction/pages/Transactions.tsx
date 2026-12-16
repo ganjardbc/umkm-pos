@@ -4,7 +4,7 @@ import { FlatList, View } from 'react-native';
 
 import { Loading } from '../../../components/Loading';
 import { useAuth } from '../../../helpers/auth';
-import { EmptyText } from '../../../components/EmptyText';
+import { EmptyState } from '../../../components/EmptyState';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { PageTitle } from '../../../components/PageTitle';
 import { common } from '../../../styles/common';
@@ -63,7 +63,7 @@ export default function Transactions() {
         </View>
       }
       ListFooterComponent={fetching > 1 ? <Loading /> : undefined}
-      ListEmptyComponent={error ? undefined : rows && !fetching ? <EmptyText>Belum ada transaksi.</EmptyText> : <Loading />}
+      ListEmptyComponent={error ? undefined : rows && !fetching ? <EmptyState icon="list" title="Belum ada transaksi" description="Transaksi dari kasir akan tampil di sini." /> : <Loading />}
       renderItem={({ item, index }) => <TransactionCard item={item} number={index + 1} />}
     />
   );
