@@ -26,7 +26,7 @@ export default function TabsLayout() {
   const many = session.outlets.length > 1;
 
   const icon = (name: 'dashboard' | 'desktop' | 'list' | 'ellipsis') =>
-    ({ color }: { color: React.ComponentProps<typeof Icon>['color'] }) => <Icon name={name} color={color} />;
+    ({ color }: { color: React.ComponentProps<typeof Icon>['color'] }) => <Icon name={name} color={color} size={18} />;
 
   return (
     <Tabs
