@@ -13,6 +13,8 @@ export const common = StyleSheet.create({
   center: { justifyContent: 'center' },
   title: { fontSize: font.title, fontWeight: '700', color: colors.text },
   message: { fontSize: font.body, color: colors.text },
+  // The same size as a TextInput's placeholder, for fields that only look like one.
+  placeholder: { fontSize: font.body, color: colors.faint },
   error: { fontSize: font.body, color: colors.danger },
   input: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 14, fontSize: font.body, color: colors.text },
   disabled: { opacity: 0.6 },

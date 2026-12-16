@@ -1,11 +1,10 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
+import { FlatList, Text, TextInput, View } from 'react-native';
 
 import { FilterChips } from '../../../components/FilterChips';
-import { Icon } from '../../../components/Icon';
 import { LoadingOverlay } from '../../../components/LoadingOverlay';
-import { PickerModal } from '../../../components/PickerModal';
+import { SelectField } from '../../../components/SelectField';
 import { Loading } from '../../../components/Loading';
 import { useAuth } from '../../../helpers/auth';
 import { EmptyState } from '../../../components/EmptyState';
@@ -41,7 +40,6 @@ export default function Transactions() {
   const [search, setSearch] = useState('');
   const [cancelled, setCancelled] = useState('all');
   const [orderStatus, setOrderStatus] = useState('');
-  const [picking, setPicking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
   const paging = useRef({ page: 1, more: false, request: 0 });
@@ -101,7 +99,6 @@ export default function Transactions() {
   };
 
   const filtered = !!search.trim() || cancelled !== 'all' || !!orderStatus;
-  const cancelLabel = CANCEL_FILTERS.find((f) => f.id === cancelled)?.label;
 
   return (
     <FlatList
@@ -123,31 +120,10 @@ export default function Transactions() {
             style={[common.input, { backgroundColor: colors.white }]}
             value={search}
           />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Filter status: ${cancelLabel}`}
-            onPress={() => setPicking(true)}
-            style={[common.input, common.between, { backgroundColor: colors.white }]}
-          >
-            <Text style={common.message}>{cancelLabel}</Text>
-            <Icon name="chevronDown" size={12} color={colors.muted} />
-          </Pressable>
+          <SelectField title="Status" hideLabel items={CANCEL_FILTERS} value={cancelled} onChange={setCancelled} />
           <FilterChips items={ORDER_FILTERS} selected={orderStatus} onSelect={setOrderStatus} />
           {!!actionError && <Text accessibilityLiveRegion="assertive" style={common.error}>{actionError}</Text>}
           <LoadingOverlay visible={busy} />
-          {picking && (
-            <PickerModal
-              title="Status"
-              items={CANCEL_FILTERS}
-              selected={cancelled}
-              confirmTitle="Terapkan"
-              onClose={() => setPicking(false)}
-              onPick={(id) => {
-                setCancelled(id);
-                setPicking(false);
-              }}
-            />
-          )}
           {!!error && <ErrorRetry message={error} onRetry={() => load(1)} />}
           {fetching === 1 && !!rows?.length && <Loading />}
         </View>

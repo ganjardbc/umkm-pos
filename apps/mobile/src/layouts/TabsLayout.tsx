@@ -9,6 +9,7 @@ import { colors, font } from '../styles/theme';
 import { common } from '../styles/common';
 import { READ as NOTIFICATION_READ } from '../modules/notification/services/rbac';
 import { useNotifications } from '../modules/notification/stores/notification-context';
+import { SHIFT_READ } from '../modules/shift/services/rbac';
 import { REPORT_READ } from '../modules/dashboard/services/rbac';
 import { READ } from '../modules/transaction/services/rbac';
 
@@ -25,7 +26,7 @@ export default function TabsLayout() {
   if (!session || !outlet) return null;
   const many = session.outlets.length > 1;
 
-  const icon = (name: 'dashboard' | 'desktop' | 'list' | 'ellipsis') =>
+  const icon = (name: 'dashboard' | 'desktop' | 'list' | 'clock' | 'ellipsis') =>
     ({ color }: { color: React.ComponentProps<typeof Icon>['color'] }) => <Icon name={name} color={color} size={18} />;
 
   return (
@@ -93,6 +94,14 @@ export default function TabsLayout() {
           title: 'Transaksi',
           tabBarIcon: icon('list'),
           href: outlet.permissions.includes(READ) ? undefined : null,
+        }}
+      />
+      <Tabs.Screen
+        name="shift"
+        options={{
+          title: 'Shift',
+          tabBarIcon: icon('clock'),
+          href: outlet.permissions.includes(SHIFT_READ) ? undefined : null,
         }}
       />
       {/* Landing: reached from the logo only. */}

@@ -1,17 +1,18 @@
 import { useState } from 'react';
+import { View } from 'react-native';
 
 import { Button } from '../../../components/Button';
-import { Card } from '../../../components/Card';
 import { Field } from '../../../components/Field';
-import { FilterChips } from '../../../components/FilterChips';
+import { SelectField } from '../../../components/SelectField';
+import { Tabs } from '../../../components/Tabs';
 import { toNumber } from '../../../helpers/number';
 import { cashReason, REASON_CODES } from '../helpers/summary';
 
 export type CashEntry = { type: 'in' | 'out'; amount: number; reason: string; reason_code?: string };
 
 /** `onSubmit` resolves true when recorded, which clears the form. */
-export function CashEntryForm({ busy, onSubmit }: { busy: boolean; onSubmit: (entry: CashEntry) => Promise<boolean> }) {
-  const [type, setType] = useState<'in' | 'out'>('in');
+export function CashEntryForm({ busy, initialType = 'in', onSubmit }: { busy: boolean; initialType?: 'in' | 'out'; onSubmit: (entry: CashEntry) => Promise<boolean> }) {
+  const [type, setType] = useState<'in' | 'out'>(initialType);
   const [code, setCode] = useState('');
   const [amount, setAmount] = useState('');
   const [typed, setTyped] = useState('');
@@ -26,19 +27,26 @@ export function CashEntryForm({ busy, onSubmit }: { busy: boolean; onSubmit: (en
   };
 
   return (
-    <Card>
-      <FilterChips
+    <View style={{ gap: 12 }}>
+      <Tabs
         items={[{ value: 'in', label: 'Kas Masuk' }, { value: 'out', label: 'Kas Keluar' }]}
         selected={type}
         onSelect={(next) => {
-          setType(next as 'in' | 'out');
+          setType(next);
           setCode('');
         }}
       />
-      <FilterChips items={REASON_CODES[type]} selected={code} onSelect={setCode} />
-      <Field label="Jumlah (Rp)" keyboardType="number-pad" onChangeText={setAmount} value={amount} />
-      <Field label="Keterangan" maxLength={255} onChangeText={setTyped} value={typed} />
+      <SelectField
+        title="Kategori"
+        placeholder="Pilih kategori (opsional)"
+        // "none" clears the choice; the picker cannot confirm an empty id.
+        items={[{ id: 'none', label: 'Tanpa kategori' }, ...REASON_CODES[type].map((o) => ({ id: o.value, label: o.label }))]}
+        value={code || 'none'}
+        onChange={(id) => setCode(id === 'none' ? '' : id)}
+      />
+      <Field label="Nominal (Rp)" keyboardType="number-pad" onChangeText={setAmount} value={amount} />
+      <Field label="Alasan" maxLength={255} onChangeText={setTyped} value={typed} />
       <Button title={busy ? 'Menyimpan...' : 'Catat kas'} disabled={busy || !toNumber(amount) || !reason} onPress={submit} />
-    </Card>
+    </View>
   );
 }

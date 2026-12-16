@@ -8,6 +8,7 @@ import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { useAuth } from '../../../helpers/auth';
 import { rupiah } from '../helpers/cart';
 import { lostAnswer } from '../../../services/api';
+import { lastClosingCash } from '../../shift/services/api';
 import { useCart } from '../stores/cart-context';
 import { Button } from '../../../components/Button';
 import { Field } from '../../../components/Field';
@@ -17,7 +18,7 @@ import { common } from '../../../styles/common';
 import { toNumber } from '../../../helpers/number';
 import { SHIFT_OPEN } from '../services/rbac';
 
-type Shift = { id: string; status: string; closing_cash?: string | number | null };
+type Shift = { id: string };
 type Participant = { user_id: string; participant_removed_at?: string | null };
 type Page<T> = { data: T[] };
 
@@ -69,11 +70,10 @@ export function ShiftGate({ children }: { children: ReactNode }) {
       if (!can(SHIFT_OPEN)) {
         return deny({ kind: 'blocked', message: 'Kasir belum dibuka, dan akunmu tidak boleh membukanya.' });
       }
-      const recent = await request<Page<Shift>>(`/shifts?outlet_id=${outlet.id}&page=1&limit=3`).catch(() => null);
-      const last = recent?.data.find((s) => s.status === 'closed' && s.closing_cash != null);
+      const last = await lastClosingCash(request, outlet.id);
       // A re-check must not replace what the cashier already typed.
-      setOpening((typed) => typed || (last ? String(Math.round(Number(last.closing_cash))) : ''));
-      deny({ kind: 'open', suggested: Number(last?.closing_cash ?? 0) });
+      setOpening((typed) => typed || (last === null ? '' : String(Math.round(last))));
+      deny({ kind: 'open', suggested: last ?? 0 });
     } catch (e) {
       deny({ kind: 'error', message: e instanceof Error ? e.message : String(e) });
     }
