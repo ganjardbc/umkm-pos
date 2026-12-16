@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, Share, Text } from 'react-native';
+import { Share, Text } from 'react-native';
 
 import { useAuth } from '../../../helpers/auth';
 import { rupiah } from '../../cashier/helpers/cart';
@@ -8,6 +8,8 @@ import { useCart } from '../../cashier/stores/cart-context';
 import { isPrinterConnected, print } from '../../printer/utils/ble';
 import { receiptBytes, receiptText } from '../utils/receipt';
 import { Button } from '../../../components/Button';
+import { Card } from '../../../components/Card';
+import { Screen } from '../../../components/Screen';
 import { common } from '../../../styles/common';
 import { PRINT } from '../services/rbac';
 
@@ -36,8 +38,7 @@ export default function Receipt() {
   };
 
   return (
-    <ScrollView contentContainerStyle={[common.screen, { flex: 0, flexGrow: 1 }]}>
-      <Text accessibilityRole="header" style={common.title}>Transaksi berhasil</Text>
+    <Screen title="Transaksi berhasil">
       <Text style={common.title}>{rupiah(lastSale.total_amount)}</Text>
       {expectedTotal !== null && (
         <Text accessibilityLiveRegion="assertive" style={common.error}>
@@ -47,13 +48,15 @@ export default function Receipt() {
       {lastSale.payment_method === 'cash' && (
         <Text style={common.title}>Kembalian {rupiah(lastSale.change_amount ?? 0)}</Text>
       )}
-      <Text style={{ fontFamily: 'Courier' }}>{text}</Text>
+      <Card>
+        <Text style={{ fontFamily: 'Courier' }}>{text}</Text>
+      </Card>
       {!!status && <Text accessibilityLiveRegion="polite" style={common.message}>{status}</Text>}
       {outlet.permissions.includes(PRINT) && (
         <Button title="Cetak struk" disabled={busy} onPress={printReceipt} />
       )}
-      <Button title="Bagikan" onPress={() => Share.share({ message: text })} />
+      <Button title="Bagikan" variant="outline" onPress={() => Share.share({ message: text })} />
       <Button title="Transaksi baru" onPress={() => router.dismissTo('/cashier')} />
-    </ScrollView>
+    </Screen>
   );
 }

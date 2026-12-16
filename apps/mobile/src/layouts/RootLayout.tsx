@@ -9,7 +9,7 @@ import { api } from '../services/api';
 import { AuthProvider, useAuth } from '../helpers/auth';
 import { CartProvider } from '../modules/cashier/stores/cart-context';
 import { isOlder } from '../helpers/session';
-import { colors, font } from '../styles/theme';
+import { colors } from '../styles/theme';
 import { common } from '../styles/common';
 
 export default function RootLayout() {
@@ -51,7 +51,7 @@ function Screens() {
 
   // Order matters: when a guard closes, the first screen still allowed is shown.
   return (
-    <Stack screenOptions={{ headerTintColor: colors.primary, headerTitleStyle: { color: colors.text, fontSize: font.lead } }}>
+    <Stack screenOptions={{ headerTitle: '', headerBackTitle: 'Kembali', headerShadowVisible: false, headerStyle: { backgroundColor: colors.appBg }, headerTintColor: colors.primary }}>
       <Stack.Protected guard={!!outlet}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Kembali' }} />
         <Stack.Screen name="cart" options={{ title: 'Keranjang' }} />

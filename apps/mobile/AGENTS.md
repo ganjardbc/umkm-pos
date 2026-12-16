@@ -36,7 +36,7 @@ Mirrors `apps/merchant`. `src/app/` holds routes only: each screen file is a one
 ```
 src/
 ├── app/                 # routes and _layout files
-├── components/          # shared UI, one component per file: Button, Field, Tag, Icon
+├── components/          # shared UI, one component per file: Screen, Card, Button, Field, ...
 ├── styles/              # theme.ts (design tokens), common.ts (styles shared across screens)
 ├── layouts/             # RootLayout (providers, stack), TabsLayout (header, bottom tabs)
 ├── helpers/             # auth provider, session rules, number parsing
@@ -49,6 +49,7 @@ src/
     ├── helpers/ utils/  # pure logic and its *.check.ts
 ```
 
+- Pages render in `Screen` (large title, whole page scrolls); list pages put `PageTitle` in `ListHeaderComponent` and use `common.page`.
 - Create only the folders a module needs.
 - Permission codes come from `modules/<feature>/services/rbac.ts`, never string literals.
 - Files run by `pnpm check` use relative imports, so plain Node can resolve them.

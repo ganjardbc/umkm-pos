@@ -1,15 +1,19 @@
-import { router, useFocusEffect } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { FlatList, Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { FlatList, Text, TextInput, View } from 'react-native';
 
 import { useAuth } from '../../../helpers/auth';
 import * as cart from '../helpers/cart';
 import { useCart } from '../stores/cart-context';
 import { OptionDialog } from './OptionDialog';
 import { colors } from '../../../styles/theme';
-import { Button } from '../../../components/Button';
+import { EmptyText } from '../../../components/EmptyText';
+import { ErrorRetry } from '../../../components/ErrorRetry';
+import { FilterChips } from '../../../components/FilterChips';
+import { PageTitle } from '../../../components/PageTitle';
+import { CartBar } from './CartBar';
+import { ProductCard } from './ProductCard';
 import { common } from '../../../styles/common';
-import { Tag } from '../../../components/Tag';
 import { CATEGORY_READ } from '../services/rbac';
 
 type Category = { id: string; name: string };
@@ -75,105 +79,43 @@ export function ProductList() {
   };
 
   return (
-    <View style={common.appScreen}>
-      <TextInput
-        accessibilityLabel="Cari produk"
-        onChangeText={setSearch}
-        placeholder="Cari produk..."
-        style={[common.input, { backgroundColor: colors.white }]}
-        value={search}
-      />
-      {categories.length > 0 && (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ gap: 8 }}>
-          {[{ id: '', name: 'Semua Kategori' }, ...categories].map((c) => (
-            <Pressable
-              key={c.id}
-              accessibilityRole="button"
-              accessibilityState={{ selected: category === c.id }}
-              hitSlop={8}
-              onPress={() => setCategory(c.id)}
-            >
-              <Tag label={c.name} severity={category === c.id ? 'success' : 'secondary'} />
-            </Pressable>
-          ))}
-        </ScrollView>
-      )}
-      {!!error && (
-        <View>
-          <Text style={common.error}>Produk gagal dimuat. {error}</Text>
-          <Button title="Coba Lagi" variant="text" onPress={() => load(1)} />
-        </View>
-      )}
-      {!!pending && <Text style={common.error}>Ada pembayaran yang belum pasti. Buka keranjang.</Text>}
+    <View style={common.fill}>
       <FlatList
         data={products.filter((p) => p.is_active !== false)}
         keyExtractor={(p) => p.id}
         keyboardShouldPersistTaps="handled"
         numColumns={2}
         columnWrapperStyle={{ gap: 12 }}
-        contentContainerStyle={{ gap: 12, padding: 4 }}
-        ListEmptyComponent={error ? undefined : <Text style={[common.muted, { textAlign: 'center' }]}>Produk tidak ditemukan.</Text>}
+        contentContainerStyle={common.page}
+        // An element, not a component, so the search box keeps focus across renders.
+        ListHeaderComponent={
+          <View style={{ gap: 12 }}>
+            <PageTitle title="Kasir" />
+            <TextInput
+              accessibilityLabel="Cari produk"
+              onChangeText={setSearch}
+              placeholder="Cari produk..."
+              style={[common.input, { backgroundColor: colors.white }]}
+              value={search}
+            />
+            {categories.length > 0 && (
+              <FilterChips
+                items={[{ id: '', name: 'Semua Kategori' }, ...categories].map((c) => ({ value: c.id, label: c.name }))}
+                selected={category}
+                onSelect={setCategory}
+              />
+            )}
+            {!!error && <ErrorRetry message={`Produk gagal dimuat. ${error}`} onRetry={() => load(1)} />}
+            {!!pending && <Text style={common.error}>Ada pembayaran yang belum pasti. Buka keranjang.</Text>}
+          </View>
+        }
+        ListEmptyComponent={error ? undefined : <EmptyText>Produk tidak ditemukan.</EmptyText>}
         onEndReached={() => paging.current.more && load(paging.current.page + 1)}
-        renderItem={({ item }) => {
-          const inCart = cart.qtyInCart(lines, item.id);
-          const soldOut = item.stock_qty - inCart <= 0;
-          const low = !soldOut && item.stock_qty <= (item.min_stock ?? 0);
-          return (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ disabled: soldOut || !!pending }}
-              disabled={soldOut || !!pending}
-              onPress={() => press(item)}
-              style={[common.card, common.gridCard, soldOut && common.disabled]}
-            >
-              <View>
-                {item.thumbnail ? (
-                  <Image source={{ uri: item.thumbnail }} style={common.productImage} />
-                ) : (
-                  <View style={common.productImage} />
-                )}
-                {(soldOut || low) && (
-                  <View style={{ position: 'absolute', top: 0, right: 0 }}>
-                    <Tag label={soldOut ? 'Habis' : 'Stok Menipis'} severity={soldOut ? 'danger' : 'warn'} />
-                  </View>
-                )}
-                {!!item.product_option_groups?.length && (
-                  <View style={{ position: 'absolute', bottom: 8, left: 8 }}>
-                    <Tag label="Ada pilihan" severity="info" />
-                  </View>
-                )}
-              </View>
-              <Text numberOfLines={1} style={common.productName}>{item.name}</Text>
-              <View style={common.between}>
-                <Text numberOfLines={1} style={[common.muted, { flex: 1 }]}>{item.product_categories?.name ?? '-'}</Text>
-                </View>
-              <Text style={common.muted}>Stok: {item.stock_qty}</Text>
-              <View style={common.between}>
-                <Text style={common.price}>{cart.rupiah(item.price)}</Text>
-                {inCart > 0 && <Tag label={`${inCart}×`} severity="success" />}
-              </View>
-            </Pressable>
-          );
-        }}
+        renderItem={({ item }) => (
+          <ProductCard item={item} inCart={cart.qtyInCart(lines, item.id)} locked={!!pending} onPress={() => press(item)} />
+        )}
       />
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Buka keranjang, ${count} item, ${cart.rupiah(total)}`}
-        accessibilityState={{ disabled: !count && !pending }}
-        disabled={!count && !pending}
-        onPress={() => router.push('/cart')}
-        style={[common.card, common.cartBar]}
-      >
-        <View style={{ gap: 4 }}>
-          <Text style={common.muted}>Keranjang Outlet</Text>
-          <Text style={common.productName}>
-            {count} Item  |  <Text style={!!total && { color: colors.primary }}>{cart.rupiah(total)}</Text>
-          </Text>
-        </View>
-        <View style={common.round}>
-          <Text style={common.roundText}>→</Text>
-        </View>
-      </Pressable>
+      <CartBar count={count} total={total} disabled={!count && !pending} />
       {configuring && (
         <OptionDialog
           product={configuring}

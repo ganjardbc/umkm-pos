@@ -1,12 +1,15 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { ActivityIndicator, Text } from 'react-native';
 
 import { useAuth } from '../../../helpers/auth';
 import { rupiah } from '../helpers/cart';
 import { useCart } from '../stores/cart-context';
 import { Button } from '../../../components/Button';
 import { Field } from '../../../components/Field';
+import { Card } from '../../../components/Card';
+import { EmptyText } from '../../../components/EmptyText';
+import { Screen } from '../../../components/Screen';
 import { common } from '../../../styles/common';
 import { toNumber } from '../../../helpers/number';
 import { SHIFT_OPEN } from '../services/rbac';
@@ -95,26 +98,24 @@ export function ShiftGate({ children }: { children: ReactNode }) {
   if (state.kind === 'ready') return <>{children}</>;
   if (state.kind === 'blocked') {
     return (
-      <View style={[common.appScreen, common.center]}>
-        <View style={[common.card, common.productCard]}>
+      <Screen title="Kasir">
+        <Card>
           <Text style={common.message}>{state.message}</Text>
           <Button title="Muat ulang" onPress={load} />
-        </View>
-      </View>
+        </Card>
+      </Screen>
     );
   }
   return (
-    <View style={[common.appScreen, common.center]}>
-      <View style={[common.card, common.productCard]}>
+    <Screen title="Kasir">
+      <Card>
         <Text accessibilityRole="header" style={[common.title, { textAlign: 'center' }]}>Kasir Belum Dibuka</Text>
-        <Text style={[common.muted, { textAlign: 'center' }]}>
-          Buka kasir terlebih dahulu untuk mulai membuat transaksi di {outlet?.name}.
-        </Text>
+        <EmptyText>Buka kasir terlebih dahulu untuk mulai membuat transaksi di {outlet?.name}.</EmptyText>
         {!!state.suggested && <Text style={common.muted}>Kas akhir sebelumnya: {rupiah(state.suggested)}</Text>}
         <Field label="Kas awal (Rp)" keyboardType="number-pad" onChangeText={setOpening} value={opening} />
         {!!error && <Text style={common.error}>{error}</Text>}
         <Button title={busy ? 'Membuka...' : 'Buka Kasir'} disabled={busy || opening === ''} onPress={openShift} />
-      </View>
-    </View>
+      </Card>
+    </Screen>
   );
 }

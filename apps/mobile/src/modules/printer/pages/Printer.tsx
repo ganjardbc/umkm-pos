@@ -1,9 +1,12 @@
 import { useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, View } from 'react-native';
 
 import { connectPrinter, print, scanPrinters, type Printer } from '../utils/ble';
 import { testReceipt } from '../utils/escpos';
 import { Button } from '../../../components/Button';
+import { Card } from '../../../components/Card';
+import { Screen } from '../../../components/Screen';
+import { Tag } from '../../../components/Tag';
 import { common } from '../../../styles/common';
 
 export default function PrinterTest() {
@@ -49,20 +52,21 @@ export default function PrinterTest() {
     });
 
   return (
-    <View style={common.screen}>
+    <Screen title="Printer">
       <Text accessibilityLiveRegion="polite" style={common.message}>{message}</Text>
       {busy && <ActivityIndicator />}
-      <FlatList
-        data={printers}
-        keyExtractor={(p) => p.id}
-        renderItem={({ item }) => (
-          <Pressable accessibilityRole="button" disabled={busy} onPress={() => connect(item)} style={common.row}>
-            <Text>{item.name}{connected?.id === item.id ? ' (terhubung)' : ''}</Text>
-          </Pressable>
-        )}
-      />
+      {printers.map((item) => (
+        <Pressable key={item.id} accessibilityRole="button" disabled={busy} onPress={() => connect(item)}>
+          <Card>
+            <View style={common.between}>
+              <Text style={common.productName}>{item.name}</Text>
+              {connected?.id === item.id && <Tag label="Terhubung" severity="success" />}
+            </View>
+          </Card>
+        </Pressable>
+      ))}
       <Button title="Cari printer" disabled={busy} onPress={scan} />
-      <Button title="Cetak struk uji" disabled={busy || !connected} onPress={testPrint} />
-    </View>
+      <Button title="Cetak struk uji" variant="outline" disabled={busy || !connected} onPress={testPrint} />
+    </Screen>
   );
 }

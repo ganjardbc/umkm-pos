@@ -12,6 +12,7 @@ export const colors = {
   border: '#cbd5e1',
   divider: '#e2e8f0',
   danger: '#ef4444',
+  success: '#059669',
   appBg: '#FDFBFF',
   imageBg: '#f9fafb',
 };
@@ -28,7 +29,7 @@ export const tags = {
 export const radius = { md: 6, xl: 12, full: 999 };
 
 /** Compact phone scale: Material 3 body/label sizes, never below the 11pt minimum of Apple HIG. */
-export const font = { caption: 12, label: 13, body: 14, lead: 16, title: 20 };
+export const font = { caption: 12, label: 13, body: 14, lead: 16, title: 20, heading: 28 };
 
 /** Dashboard figures, the web's Tailwind *-600 colors. */
 export const stats = { blue: '#2563eb', green: '#16a34a', red: '#dc2626', orange: '#ea580c', purple: '#9333ea' };

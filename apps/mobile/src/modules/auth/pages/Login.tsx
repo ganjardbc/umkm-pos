@@ -7,6 +7,7 @@ import { ApiError } from '../../../services/api';
 import { useAuth } from '../../../helpers/auth';
 import { Button } from '../../../components/Button';
 import { Field } from '../../../components/Field';
+import { PageTitle } from '../../../components/PageTitle';
 import { common } from '../../../styles/common';
 
 export default function Login() {
@@ -38,6 +39,7 @@ export default function Login() {
             source={require('../../../../assets/insell-logo.png')}
             style={common.logo}
           />
+          <PageTitle title="Masuk" />
           {!!notice && <Text accessibilityLiveRegion="polite" style={common.message}>{notice}</Text>}
           <Field
             label="Email"

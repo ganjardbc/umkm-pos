@@ -1,13 +1,18 @@
 import { Redirect, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { useAuth } from '../../../helpers/auth';
 import { rupiah } from '../../cashier/helpers/cart';
-import { colors, stats } from '../../../styles/theme';
-import { Button } from '../../../components/Button';
+import { stats } from '../../../styles/theme';
+import { Card } from '../../../components/Card';
+import { EmptyText } from '../../../components/EmptyText';
+import { ErrorRetry } from '../../../components/ErrorRetry';
+import { FilterChips } from '../../../components/FilterChips';
+import { Screen } from '../../../components/Screen';
+import { Bar } from '../components/Bar';
+import { Stat } from '../components/Stat';
 import { common } from '../../../styles/common';
-import { Tag } from '../../../components/Tag';
 import { REPORT_READ, STOCK_READ } from '../services/rbac';
 
 type Report = {
@@ -26,29 +31,6 @@ const PERIODS = [
 
 // Local calendar date: toISOString() would shift to UTC.
 const ymd = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-
-function Bar({ label, value, max }: { label: string; value: number; max: number }) {
-  return (
-    <View style={{ gap: 4 }}>
-      <View style={common.between}>
-        <Text numberOfLines={1} style={[common.muted, { flex: 1 }]}>{label}</Text>
-        <Text style={common.switcherName}>{rupiah(value)}</Text>
-      </View>
-      <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.primary50 }}>
-        <View style={{ height: 8, borderRadius: 4, backgroundColor: colors.primary, width: `${max ? (value / max) * 100 : 0}%` }} />
-      </View>
-    </View>
-  );
-}
-
-function Stat({ label, value, color }: { label: string; value: string | number; color: string }) {
-  return (
-    <View style={[common.card, common.gridCard, { minWidth: '45%', maxWidth: '100%' }]}>
-      <Text style={common.muted}>{label}</Text>
-      <Text style={[common.bold, { color }]}>{value}</Text>
-    </View>
-  );
-}
 
 export default function Dashboard() {
   const { outlet, request } = useAuth();
@@ -101,31 +83,20 @@ export default function Dashboard() {
   if (!allowed) return <Redirect href="/cashier" />;
 
   const section = (title: string, rows: { key: string; label: string; value: number }[]) => (
-    <View style={[common.card, common.productCard]}>
+    <Card>
       <Text style={common.productName}>{title}</Text>
-      {!rows.length && <Text style={common.muted}>Belum ada data.</Text>}
+      {!rows.length && <EmptyText>Belum ada data.</EmptyText>}
       {rows.map(({ key, ...row }) => (
         <Bar key={key} {...row} max={Math.max(...rows.map((r) => r.value))} />
       ))}
-    </View>
+    </Card>
   );
 
   return (
-    <ScrollView style={{ backgroundColor: colors.appBg }} contentContainerStyle={{ padding: 16, gap: 12 }}>
-      <View style={common.chips}>
-        {PERIODS.map((p) => (
-          <Pressable key={p.days} accessibilityRole="button" accessibilityState={{ selected: days === p.days }} hitSlop={8} onPress={() => setDays(p.days)}>
-            <Tag label={p.label} severity={days === p.days ? 'success' : 'secondary'} />
-          </Pressable>
-        ))}
-      </View>
-      {!!error && (
-        <View>
-          <Text style={common.error}>{error}</Text>
-          <Button title="Coba Lagi" variant="text" onPress={load} />
-        </View>
-      )}
-      {!data && !error && <Text style={[common.muted, { textAlign: 'center' }]}>Memuat...</Text>}
+    <Screen title="Dashboard">
+      <FilterChips items={PERIODS.map((p) => ({ value: p.days, label: p.label }))} selected={days} onSelect={setDays} />
+      {!!error && <ErrorRetry message={error} onRetry={load} />}
+      {!data && !error && <EmptyText>Memuat...</EmptyText>}
       {data && (
         <>
           <View style={common.chips}>
@@ -151,6 +122,6 @@ export default function Dashboard() {
           })))}
         </>
       )}
-    </ScrollView>
+    </Screen>
   );
 }

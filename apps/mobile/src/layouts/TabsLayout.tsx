@@ -39,7 +39,7 @@ export default function TabsLayout() {
         ),
         headerShadowVisible: false,
         // Height includes the status bar; the extra over the default 44 is the top and bottom breathing room.
-        headerStyle: [common.header, { height: insets.top + 64 }],
+        headerStyle: [common.header, { height: insets.top + 54 }],
         headerRight: () => (
           <Pressable
             accessibilityRole="button"

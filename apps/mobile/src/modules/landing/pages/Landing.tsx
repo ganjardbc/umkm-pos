@@ -1,11 +1,11 @@
 import { router } from 'expo-router';
-import { Image, ScrollView, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 
 import { useAuth } from '../../../helpers/auth';
-import { colors } from '../../../styles/theme';
-import { Button } from '../../../components/Button';
+import { Icon } from '../../../components/Icon';
+import { Screen } from '../../../components/Screen';
 import { common } from '../../../styles/common';
-import { Tag } from '../../../components/Tag';
+import { colors } from '../../../styles/theme';
 import { PRODUCT_CREATE, USER_CREATE } from '../services/rbac';
 import { PRODUCT_READ, SELL } from '../../cashier/services/rbac';
 
@@ -25,7 +25,7 @@ export default function Home() {
   ].filter((step) => step.show);
 
   return (
-    <ScrollView style={{ backgroundColor: colors.appBg }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: 16, gap: 10 }}>
+    <Screen>
       <Image
         accessibilityLabel="insell.id"
         resizeMode="contain"
@@ -35,17 +35,26 @@ export default function Home() {
       <Text style={[common.muted, { textAlign: 'center', marginBottom: 12 }]}>The simple point of sale for UMKM.</Text>
       {steps.length > 0 && <Text style={[common.productName, { textAlign: 'center' }]}>Langkah awal</Text>}
       {steps.map((step, i) => (
-        <View key={step.title} style={[common.card, common.stepCard]}>
+        <View key={step.title} style={[common.card, common.stepCard, { alignItems: 'center' }]}>
           <View style={common.stepNumber}>
             <Text style={common.avatarText}>{i + 1}</Text>
           </View>
           <View style={{ flex: 1, gap: 6 }}>
             <Text style={common.productName}>{step.title}</Text>
             <Text style={common.muted}>{step.description}</Text>
-            {step.action ? <Button small title="Buka Kasir" onPress={step.action} /> : <Tag label="Lewat web" severity="secondary" />}
           </View>
+          {step.action ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Buka Kasir" onPress={step.action} style={common.round}>
+              <Icon name="arrowRight" size={18} color={colors.primary} />
+            </Pressable>
+          ) : (
+            // Not a button: this step can only be done on the web.
+            <View accessible accessibilityRole="image" accessibilityLabel="Lewat web" style={[common.round, { borderColor: colors.divider }]}>
+              <Icon name="globe" size={18} color={colors.faint} />
+            </View>
+          )}
         </View>
       ))}
-    </ScrollView>
+    </Screen>
   );
 }
