@@ -36,7 +36,7 @@ Typecheck dan `pnpm check` lolos. Aplikasi mobile belum punya lint.
 ### Rencana berikutnya (usulan)
 
 1. **Uji di perangkat** (Android dan iPhone, API berjalan): satu hari kerja penuh, cetak struk, popup di atas sheet, ganti foto, pemilih outlet.
-2. **Siapkan server:** jalankan migrasi `20261216000000_add_client_ref_to_transactions` dan `20261217000000_add_refresh_tokens`, lalu deploy API dan web bersamaan. Gabungkan `feat/mobile-kasir` ke `main` setelah memeriksa pemicu deploy.
+2. **Rilis server:** gabungkan `feat/mobile-kasir` ke `main`. CI men-deploy API dan web otomatis, dan `deploy.sh` menjalankan migrasi `client_ref` dan `refresh_tokens`. Migrasi jalan setelah container API baru menyala, jadi pilih jam sepi dan cek login setelahnya.
 3. **Rilis internal:** pastikan bundle ID `id.insell.kasir`, siapkan akun store, build production, TestFlight dan Play internal testing.
 4. **Uji coba di satu outlet**, kumpulkan masukan.
 5. **Push notification**, lalu rencana **offline**. Urutan bisa berubah sesuai masukan outlet.
