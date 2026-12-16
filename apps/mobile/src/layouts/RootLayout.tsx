@@ -66,7 +66,7 @@ function Screens() {
         <Stack.Screen name="merchant/edit" options={{ title: 'Edit' }} />
       </Stack.Protected>
       <Stack.Protected guard={!!session}>
-        <Stack.Screen name="outlets" options={{ title: 'Pilih outlet' }} />
+        <Stack.Screen name="outlets" options={{ presentation: 'modal', headerShown: false }} />
       </Stack.Protected>
       <Stack.Protected guard={!session}>
         <Stack.Screen name="login" options={{ title: 'Masuk', headerShown: false }} />

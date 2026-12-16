@@ -50,7 +50,6 @@ export const common = StyleSheet.create({
   switcherAvatar: { width: 22, height: 22, borderRadius: radius.full, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   switcherInitial: { fontSize: font.caption, fontWeight: '700', color: colors.white },
   switcherName: { fontSize: font.label, fontWeight: '600', color: colors.text },
-  outletCard: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 12, borderWidth: 1.5, borderColor: 'transparent' },
   outletOn: { borderColor: colors.primary },
   avatar: { width: 44, height: 44, borderRadius: radius.xl, backgroundColor: colors.primary50, alignItems: 'center', justifyContent: 'center' },
   avatarText: { fontSize: font.lead, fontWeight: '700', color: colors.primary },

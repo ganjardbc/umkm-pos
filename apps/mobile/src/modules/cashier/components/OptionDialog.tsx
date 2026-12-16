@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 
 import * as cart from '../helpers/cart';
-import { colors, radius } from '../../../styles/theme';
 import { Button } from '../../../components/Button';
+import { ChoiceMark } from '../../../components/ChoiceMark';
 import { common } from '../../../styles/common';
 
 /** Mount only while a product is being configured, so choices start fresh each time. */
@@ -45,20 +45,7 @@ export function OptionDialog(props: {
                     {option.name}
                     {Number(option.price_delta) > 0 && <Text style={common.muted}>  +{cart.rupiah(option.price_delta)}</Text>}
                   </Text>
-                  <View
-                    style={{
-                      width: 20,
-                      height: 20,
-                      borderRadius: group.allow_multiple ? radius.md - 2 : radius.full,
-                      borderWidth: on && !group.allow_multiple ? 6 : 1,
-                      borderColor: on ? colors.primary : colors.border,
-                      backgroundColor: on && group.allow_multiple ? colors.primary : colors.white,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    {on && group.allow_multiple && <Text style={{ color: colors.white, fontSize: 12 }}>✓</Text>}
-                  </View>
+                  <ChoiceMark on={on} multiple={group.allow_multiple} />
                 </Pressable>
               );
             })}

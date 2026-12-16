@@ -1,17 +1,19 @@
 import { router } from 'expo-router';
-import { useEffect, useRef } from 'react';
-import { FlatList, Pressable, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Icon } from '../../../components/Icon';
+import { Button } from '../../../components/Button';
+import { ChoiceMark } from '../../../components/ChoiceMark';
 import { useAuth } from '../../../helpers/auth';
-import { colors } from '../../../styles/theme';
-import { PageTitle } from '../../../components/PageTitle';
 import { common } from '../../../styles/common';
+import { colors } from '../../../styles/theme';
 
+/** Looks like the product option sheet: pick one, then confirm. */
 export default function Outlets() {
   const { session, outlet, selectOutlet } = useAuth();
   const insets = useSafeAreaInsets();
+  const [chosen, setChosen] = useState(outlet?.id);
   const picked = useRef('');
   // Back to whichever tab opened the switcher.
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
@@ -21,45 +23,41 @@ export default function Outlets() {
     if (picked.current && outlet?.id === picked.current) leave();
   }, [outlet?.id]);
 
-  const choose = async (id: string) => {
+  const confirm = async () => {
+    if (!chosen) return;
     // Re-picking the active outlet changes nothing for the effect to react to.
-    if (id === outlet?.id) return leave();
-    picked.current = id;
-    await selectOutlet(id);
+    if (chosen === outlet?.id) return leave();
+    picked.current = chosen;
+    await selectOutlet(chosen);
   };
 
   return (
-    <FlatList
-      style={common.fill}
-      data={session?.outlets}
-      keyExtractor={(o) => o.id}
-      contentContainerStyle={[common.page, { paddingBottom: Math.max(insets.bottom, 16) }]}
-      ListHeaderComponent={
-        <View style={{ gap: 4 }}>
-          <PageTitle title="Pilih Outlet" />
-          <Text style={common.muted}>{session?.merchantName} · {session?.outlets.length} outlet</Text>
-        </View>
-      }
-      renderItem={({ item }) => {
-        const current = item.id === outlet?.id;
-        return (
+    <ScrollView
+      style={{ backgroundColor: colors.white }}
+      // Android shows a modal full screen, under the status bar; the iOS sheet already sits below it.
+      contentContainerStyle={[common.screen, { flex: 0 }, Platform.OS === 'android' && { paddingTop: insets.top + 24 }]}
+    >
+      <Text accessibilityRole="header" style={common.title}>Pilih Outlet</Text>
+      <Text style={common.muted}>{session?.merchantName} · {session?.outlets.length} outlet</Text>
+      <View style={{ gap: 4 }}>
+        {session?.outlets.map((item) => (
           <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ selected: current }}
-            onPress={() => choose(item.id)}
-            style={({ pressed }) => [common.card, common.outletCard, (current || pressed) && common.outletOn]}
+            key={item.id}
+            accessibilityRole="radio"
+            accessibilityState={{ checked: item.id === chosen }}
+            onPress={() => setChosen(item.id)}
+            style={[common.between, { minHeight: 44 }]}
           >
-            <View style={[common.avatar, current && { backgroundColor: colors.primary }]}>
-              <Text style={[common.avatarText, current && { color: colors.white }]}>{item.name.charAt(0).toUpperCase()}</Text>
+            <View style={{ flex: 1 }}>
+              <Text style={common.message}>{item.name}</Text>
+              <Text style={[common.muted, { textTransform: 'capitalize' }]}>{item.role}</Text>
             </View>
-            <View style={{ flex: 1, gap: 4 }}>
-              <Text numberOfLines={1} style={common.productName}>{item.name}</Text>
-              <Text numberOfLines={1} style={[common.muted, { textTransform: 'capitalize' }]}>{item.role}</Text>
-            </View>
-            {current && <Icon name="check" color={colors.primary} />}
+            <ChoiceMark on={item.id === chosen} />
           </Pressable>
-        );
-      }}
-    />
+        ))}
+      </View>
+      <Button title="Pakai Outlet Ini" disabled={!chosen} onPress={confirm} />
+      {router.canGoBack() && <Button title="Batal" variant="text" onPress={leave} />}
+    </ScrollView>
   );
 }
