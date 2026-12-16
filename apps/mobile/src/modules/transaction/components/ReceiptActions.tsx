@@ -9,8 +9,8 @@ import { isPrinterConnected, print } from '../../printer/utils/ble';
 import { PRINT } from '../services/rbac';
 import { receiptBytes, receiptText, type Header, type Sale } from '../utils/receipt';
 
-/** `printOnly`: the small print button of a list card. */
-export function ReceiptActions({ sale, header, printOnly }: { sale: Sale; header: Header; printOnly?: boolean }) {
+/** `printOnly`: just the print button, for a list card. */
+export function ReceiptActions({ sale, header, printOnly, disabled }: { sale: Sale; header: Header; printOnly?: boolean; disabled?: boolean }) {
   const { outlet } = useAuth();
   const [status, setStatus] = useState('');
   const [busy, setBusy] = useState(false);
@@ -32,7 +32,7 @@ export function ReceiptActions({ sale, header, printOnly }: { sale: Sale; header
   return (
     <>
       {!!status && <Text accessibilityLiveRegion="polite" style={common.message}>{status}</Text>}
-      {outlet?.permissions.includes(PRINT) && <Button small={printOnly} title={busy ? 'Mencetak...' : 'Cetak struk'} disabled={busy} onPress={printReceipt} />}
+      {outlet?.permissions.includes(PRINT) && <Button title={busy ? 'Mencetak...' : 'Cetak struk'} disabled={busy || disabled} onPress={printReceipt} />}
       {!printOnly && <Button title="Bagikan" variant="outline" onPress={() => Share.share({ message: receiptText(sale, header) })} />}
     </>
   );

@@ -35,15 +35,14 @@ type Detail = Sale & {
 };
 
 export default function TransactionDetail() {
-  // `panel=pay`: the list's "Bayar" button opens straight on the payment form.
-  const { id, panel: initial } = useLocalSearchParams<{ id: string; panel?: string }>();
+  const { id } = useLocalSearchParams<{ id: string }>();
   const { session, outlet, request } = useAuth();
   const { lines, pending, addTo, setAddTo } = useCart();
   const [sale, setSale] = useState<Detail | null>(null);
   const [error, setError] = useState('');
   const [actionError, setActionError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [panel, setPanel] = useState<'pay' | 'cancel' | null>(initial === 'pay' ? 'pay' : null);
+  const [panel, setPanel] = useState<'pay' | 'cancel' | null>(null);
   const [method, setMethod] = useState<PaymentMethod>('cash');
   const [cash, setCash] = useState('');
   const can = (code: string) => !!outlet?.permissions.includes(code);
