@@ -20,7 +20,7 @@ import { useCart } from '../../cashier/stores/cart-context';
 import { CancelForm } from '../components/CancelForm';
 import { ReceiptActions } from '../components/ReceiptActions';
 import { canAddItems, canPay, nextStatus } from '../helpers/order';
-import { CANCEL, UPDATE_STATUS } from '../services/rbac';
+import { CANCEL, PRINT, UPDATE_STATUS } from '../services/rbac';
 import { STATUS } from '../services/status-labels';
 import { PAYMENT_LABELS, type Sale } from '../utils/receipt';
 
@@ -124,7 +124,11 @@ export default function TransactionDetail() {
   };
 
   return (
-    <Screen title={`#${sale.id.slice(0, 8).toUpperCase()}`}>
+    <Screen
+      title={`#${sale.id.slice(0, 8).toUpperCase()}`}
+      // Hidden while paying or cancelling, so the form's own button is the only main one.
+      footer={!open && !sale.is_cancelled && can(PRINT) ? <ReceiptActions printOnly sale={sale} header={header} /> : undefined}
+    >
       <LoadingOverlay visible={busy} />
       <Card>
         <InfoRow label="Status" value={sale.is_cancelled ? 'Batal' : (STATUS[sale.order_status ?? ''] ?? '-')} />
@@ -180,7 +184,6 @@ export default function TransactionDetail() {
           {canPay(sale) && can(SELL) && <Button title="Bayar" disabled={busy} onPress={() => setPanel('pay')} />}
           {next && can(UPDATE_STATUS) && <Button title={next.label} variant="outline" disabled={busy} onPress={advance} />}
           {canAddItems(sale) && can(SELL) && <Button title="Tambah item" variant="outline" disabled={busy} onPress={addItems} />}
-          {!sale.is_cancelled && <ReceiptActions sale={sale} header={header} />}
           {!sale.is_cancelled && can(CANCEL) && <Button title="Batalkan transaksi" variant="danger" disabled={busy} onPress={() => setPanel('cancel')} />}
         </>
       )}
