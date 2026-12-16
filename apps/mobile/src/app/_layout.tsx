@@ -6,6 +6,7 @@ import { ActivityIndicator, Text, View } from 'react-native';
 
 import { api } from '../lib/api';
 import { AuthProvider, useAuth } from '../lib/auth';
+import { CartProvider } from '../lib/cart-context';
 import { isOlder } from '../lib/session';
 import { styles } from '../ui';
 
@@ -32,7 +33,9 @@ export default function RootLayout() {
 
   return (
     <AuthProvider>
-      <Screens />
+      <CartProvider>
+        <Screens />
+      </CartProvider>
       <StatusBar style="dark" />
     </AuthProvider>
   );
@@ -47,6 +50,9 @@ function Screens() {
     <Stack>
       <Stack.Protected guard={!!outlet}>
         <Stack.Screen name="index" options={{ title: 'Kasir' }} />
+        <Stack.Screen name="cart" options={{ title: 'Keranjang' }} />
+        <Stack.Screen name="receipt" options={{ title: 'Struk' }} />
+        <Stack.Screen name="menu" options={{ title: 'Menu' }} />
       </Stack.Protected>
       <Stack.Protected guard={!!session}>
         <Stack.Screen name="outlets" options={{ title: 'Pilih outlet' }} />
@@ -55,7 +61,7 @@ function Screens() {
         <Stack.Screen name="login" options={{ title: 'Masuk' }} />
       </Stack.Protected>
       {/* Open without login so printing can be tested without a reachable API. */}
-      <Stack.Screen name="printer" options={{ title: 'Uji printer' }} />
+      <Stack.Screen name="printer" options={{ title: 'Printer' }} />
     </Stack>
   );
 }

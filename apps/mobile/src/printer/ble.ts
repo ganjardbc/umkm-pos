@@ -79,6 +79,8 @@ export async function connectPrinter(id: string): Promise<void> {
   };
 }
 
+export const isPrinterConnected = () => target !== null;
+
 export async function print(bytes: number[]): Promise<void> {
   if (!target) throw new Error('Printer tidak terhubung.');
   const { id, service, characteristic, noResponse } = target;

@@ -78,6 +78,16 @@ Build rilis (tahap 5) perlu URL API production di `eas.json`.
 
 Syarat tahap 3: isi keranjang disimpan di atas navigator yang dijaga (context di `_layout` atau disimpan ke penyimpanan), supaya tidak hilang saat sesi habis dan kasir login ulang.
 
+## Status tahap 3
+
+Buka kasir, daftar produk (cari, kategori, opsi, batas stok), keranjang, diskon, bayar (tunai, debit, e-wallet, QRIS), dan struk (cetak BLE, bagikan teks) sudah ditulis.
+
+Ditunda ke tahap 4: meja, pelanggan, "Buat Pesanan", bergabung ke shift milik kasir lain, catat kas.
+
+Kalau jawaban server tidak diterima saat membayar, keranjang dikunci dan "Coba lagi" mengirim ulang isi yang sama dengan `client_ref` yang sama.
+
+Perlu migrasi `20261216000000_add_client_ref_to_transactions` di database.
+
 ## Menjalankan tahap 0
 
 Setelah app terbuka, tekan "Uji printer" di layar masuk; uji cetak tidak perlu login atau API.

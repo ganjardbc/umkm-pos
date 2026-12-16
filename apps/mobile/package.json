@@ -26,7 +26,7 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "check": "node --experimental-strip-types src/printer/escpos.check.ts && node --experimental-strip-types src/lib/session.check.ts",
+    "check": "node --experimental-strip-types src/printer/escpos.check.ts && node --experimental-strip-types src/lib/session.check.ts && node --experimental-strip-types src/lib/cart.check.ts",
     "typecheck": "tsc --noEmit"
   },
   "private": true

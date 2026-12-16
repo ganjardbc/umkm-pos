@@ -9,12 +9,12 @@ import { toOutlets, type Outlet, type RbacEntry } from './session';
 const TOKEN_KEY = 'APP_TOKEN';
 const SESSION_KEY = 'APP_SESSION';
 
-type Profile = { userName: string; merchantName: string; outlets: Outlet[]; outletId: string | null };
+type Profile = { userId: string; userName: string; merchantName: string; outlets: Outlet[]; outletId: string | null };
 type Session = Profile & { token: string };
 
 type LoginResponse = {
   access_token: string;
-  user: { name: string; merchant?: { name?: string } };
+  user: { id: string; name: string; merchant?: { name?: string } };
   rbac: RbacEntry[];
 };
 
@@ -41,11 +41,11 @@ const saveProfile = ({ token: _token, ...profile }: Session) =>
   AsyncStorage.setItem(SESSION_KEY, JSON.stringify(profile));
 
 /** Outlet kept from an expired session, if this login may still use it. */
-async function previousOutletId(userName: string, outlets: Outlet[]) {
+async function previousOutletId(userId: string, outlets: Outlet[]) {
   const stored = await AsyncStorage.getItem(SESSION_KEY).catch(() => null);
   if (!stored) return null;
   const previous = JSON.parse(stored) as Profile;
-  const usable = previous.userName === userName && outlets.some((o) => o.id === previous.outletId);
+  const usable = previous.userId === userId && outlets.some((o) => o.id === previous.outletId);
   return usable ? previous.outletId : null;
 }
 
@@ -59,7 +59,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const token = await SecureStore.getItemAsync(TOKEN_KEY);
         const profile = await AsyncStorage.getItem(SESSION_KEY);
-        if (token && profile) setSession({ token, ...(JSON.parse(profile) as Profile) });
+        const stored = profile ? (JSON.parse(profile) as Profile) : null;
+        if (token && stored?.userId) setSession({ token, ...stored });
       } catch {
         // Unreadable storage: start signed out.
       }
@@ -84,10 +85,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!outlets.length) throw new Error('Akun ini belum punya akses ke outlet mana pun.');
     const next: Session = {
       token: data.access_token,
+      userId: data.user.id,
       userName: data.user.name,
       merchantName: data.user.merchant?.name ?? '',
       outlets,
-      outletId: outlets.length === 1 ? outlets[0].id : await previousOutletId(data.user.name, outlets),
+      outletId: outlets.length === 1 ? outlets[0].id : await previousOutletId(data.user.id, outlets),
     };
     await SecureStore.setItemAsync(TOKEN_KEY, next.token);
     await saveProfile(next);

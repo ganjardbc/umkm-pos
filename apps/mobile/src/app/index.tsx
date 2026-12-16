@@ -1,43 +1,44 @@
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useEffect } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { useAuth } from '../lib/auth';
-import { Button, styles } from '../ui';
+import { ProductList } from '../ProductList';
+import { ShiftGate } from '../ShiftGate';
+import { styles } from '../ui';
 
-const CAPABILITIES = [
-  ['shift.create', 'Buka kasir'],
-  ['transaction.create', 'Membuat transaksi'],
-  ['transaction.discount', 'Memberi diskon'],
-  ['transaction.cancel', 'Membatalkan transaksi'],
-] as const;
-
-// Placeholder home until the cashier screens of tahap 3.
-export default function Home() {
-  const { session, outlet, signOut, request } = useAuth();
+export default function Cashier() {
+  const { outlet, request } = useAuth();
 
   // Catches an expired or deactivated session at launch: request() signs out on 401.
   useEffect(() => {
     request('/auth/profile').catch(() => {});
   }, []);
-  if (!session || !outlet) return null;
+
+  if (!outlet) return null;
+  const canSell = ['transaction.create', 'product.read'].every((code) => outlet.permissions.includes(code));
 
   return (
-    <View style={styles.screen}>
-      <Text accessibilityRole="header" style={styles.title}>{outlet.name}</Text>
-      <Text style={styles.message}>
-        {session.userName} ({outlet.role}) · {session.merchantName}
-      </Text>
-      {CAPABILITIES.map(([code, label]) => (
-        <Text key={code} style={styles.message}>
-          {label}: {outlet.permissions.includes(code) ? 'boleh' : 'tidak'}
-        </Text>
-      ))}
-      {session.outlets.length > 1 && (
-        <Button title="Ganti outlet" onPress={() => router.push('/outlets')} />
+    <>
+      <Stack.Screen
+        options={{
+          title: outlet.name,
+          headerRight: () => (
+            <Pressable accessibilityRole="button" onPress={() => router.push('/menu')} style={{ padding: 8 }}>
+              <Text style={styles.message}>Menu</Text>
+            </Pressable>
+          ),
+        }}
+      />
+      {canSell ? (
+        <ShiftGate key={outlet.id}>
+          <ProductList />
+        </ShiftGate>
+      ) : (
+        <View style={[styles.screen, styles.center]}>
+          <Text style={styles.message}>Akunmu tidak punya izin berjualan di outlet ini.</Text>
+        </View>
       )}
-      <Button title="Uji printer" onPress={() => router.push('/printer')} />
-      <Button title="Keluar" onPress={signOut} />
-    </View>
+    </>
   );
 }

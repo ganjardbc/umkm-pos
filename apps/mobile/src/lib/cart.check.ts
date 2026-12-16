@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import * as cart from './cart.ts';
+
+const size: cart.OptionGroup = {
+  id: 'g1', name: 'Ukuran', is_required: true, allow_multiple: false,
+  product_options: [{ id: 'small', name: 'Small', price_delta: '0' }, { id: 'large', name: 'Large', price_delta: '5000' }],
+};
+const extra: cart.OptionGroup = {
+  id: 'g2', name: 'Tambahan', is_required: false, allow_multiple: true,
+  product_options: [{ id: 'shot', name: 'Shot', price_delta: 3000 }, { id: 'milk', name: 'Susu', price_delta: 2000 }],
+};
+const coffee: cart.Product = { id: 'p1', name: 'Kopi', price: '15000', stock_qty: 3 };
+
+const choices = cart.defaultChoices([size, extra]);
+assert.deepEqual(choices, { g1: ['small'], g2: [] });
+assert.ok(cart.choicesComplete([size, extra], choices));
+assert.ok(!cart.choicesComplete([size], { g1: [] }));
+assert.deepEqual(cart.toggleChoice(size, ['small'], 'small'), ['small'], 'required single choice stays');
+assert.deepEqual(cart.toggleChoice(size, ['small'], 'large'), ['large']);
+assert.deepEqual(cart.toggleChoice(extra, ['shot'], 'milk'), ['shot', 'milk']);
+
+const large = cart.chosenOptions([size, extra], { g1: ['large'], g2: ['shot'] });
+let lines = cart.addLine([], coffee, large);
+lines = cart.addLine(lines, coffee, [...large].reverse());
+assert.equal(lines.length, 1, 'option order does not make a new line');
+assert.equal(lines[0].unitPrice, 23000);
+lines = cart.addLine(lines, coffee);
+assert.equal(lines.length, 2);
+assert.equal(cart.addLine(lines, coffee), lines, 'stock is shared across lines of a product');
+assert.equal(cart.setQty(lines, lines[0].key, 3), lines);
+assert.equal(cart.setQty(lines, lines[1].key, 0).length, 1);
+
+assert.deepEqual(cart.totals(lines, null), { subtotal: 61000, discount: 0, total: 61000 });
+assert.equal(cart.totals(lines, { type: 'percent', value: 10 }).total, 54900);
+assert.equal(cart.totals(lines, { type: 'percent', value: 500 }).total, 0);
+assert.equal(cart.totals(lines, { type: 'amount', value: 99999999 }).discount, 61000);
+
+const base = { outletId: 'o', deviceId: 'd', clientRef: cart.uuid(), lines, discount: { type: 'percent' as const, value: 10 } };
+const cash = cart.checkoutPayload({ ...base, method: 'cash', cashReceived: 60000 });
+assert.equal(cash.change_amount, 5100);
+assert.equal(cash.is_offline, false);
+assert.equal(cash.discount_value, 10);
+assert.deepEqual(cash.items[0].option_ids, ['large', 'shot']);
+const qris = cart.checkoutPayload({ ...base, discount: null, method: 'qris', cashReceived: 0 });
+assert.equal(qris.cash_received, undefined);
+assert.ok(!('discount_type' in qris));
+
+assert.match(cart.uuid(), /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+assert.equal(cart.rupiah('1377000.00'), 'Rp1.377.000');
+assert.equal(cart.rupiah(-1500.5), '-Rp1.500,50');
+console.log('cart ok');

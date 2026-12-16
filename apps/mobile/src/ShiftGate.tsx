@@ -1,0 +1,116 @@
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState, type ReactNode } from 'react';
+import { ActivityIndicator, Text, TextInput, View } from 'react-native';
+
+import { useAuth } from './lib/auth';
+import { rupiah } from './lib/cart';
+import { useCart } from './lib/cart-context';
+import { Button, styles, toNumber } from './ui';
+
+type Shift = { id: string; status: string; closing_cash?: string | number | null };
+type Participant = { user_id: string; participant_removed_at?: string | null };
+type Page<T> = { data: T[] };
+
+type State =
+  | { kind: 'loading' }
+  | { kind: 'ready' }
+  | { kind: 'open'; suggested: number }
+  | { kind: 'blocked'; message: string };
+
+/** Shows its children only when this cashier may sell, mirroring the web cashier page. */
+export function ShiftGate({ children }: { children: ReactNode }) {
+  const { session, outlet, request } = useAuth();
+  const { setShift } = useCart();
+  const [state, setState] = useState<State>({ kind: 'loading' });
+  const [opening, setOpening] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const can = (code: string) => !!outlet?.permissions.includes(code);
+
+  const load = async () => {
+    if (!outlet || !session) return;
+    const allow = (id?: string) => {
+      setShift({ id, canSell: true });
+      setState({ kind: 'ready' });
+    };
+    const deny = (next: State) => {
+      setShift({ canSell: false });
+      setState(next);
+    };
+    try {
+      // Unreadable setting counts as required; the API is the final guard.
+      const required = await request<{ shift_required: boolean }>(`/shifts/outlet/${outlet.id}/setting`)
+        .then((s) => s.shift_required !== false)
+        .catch(() => true);
+      if (!required) return allow();
+
+      const open = await request<Page<Shift>>(`/shifts?outlet_id=${outlet.id}&status=open&limit=1`);
+      const shift = open.data[0];
+      if (shift) {
+        const list = await request<Page<Participant> | Participant[]>(`/shifts/${shift.id}/participants`);
+        const active = (Array.isArray(list) ? list : list.data).some(
+          (p) => p.user_id === session.userId && !p.participant_removed_at,
+        );
+        return active
+          ? allow(shift.id)
+          : deny({ kind: 'blocked', message: 'Kasir sudah dibuka orang lain. Minta pemiliknya menambahkan kamu.' });
+      }
+      if (!can('shift.create')) {
+        return deny({ kind: 'blocked', message: 'Kasir belum dibuka, dan akunmu tidak boleh membukanya.' });
+      }
+      const recent = await request<Page<Shift>>(`/shifts?outlet_id=${outlet.id}&page=1&limit=3`).catch(() => null);
+      const last = recent?.data.find((s) => s.status === 'closed' && s.closing_cash != null);
+      setOpening(last ? String(Math.round(Number(last.closing_cash))) : '');
+      deny({ kind: 'open', suggested: Number(last?.closing_cash ?? 0) });
+    } catch (e) {
+      deny({ kind: 'blocked', message: e instanceof Error ? e.message : String(e) });
+    }
+  };
+
+  // Re-check on every return to the screen: a shift can be closed from the web.
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [outlet?.id]),
+  );
+
+  const openShift = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      await request('/shifts', { method: 'POST', body: { outlet_id: outlet?.id, opening_cash: toNumber(opening) } });
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (state.kind === 'loading') return <ActivityIndicator style={[styles.screen, styles.center]} />;
+  if (state.kind === 'ready') return <>{children}</>;
+  if (state.kind === 'blocked') {
+    return (
+      <View style={[styles.screen, styles.center]}>
+        <Text style={styles.message}>{state.message}</Text>
+        <Button title="Muat ulang" onPress={load} />
+      </View>
+    );
+  }
+  return (
+    <View style={[styles.screen, styles.center]}>
+      <Text accessibilityRole="header" style={styles.title}>Buka kasir</Text>
+      {!!state.suggested && <Text>Kas akhir sebelumnya: {rupiah(state.suggested)}</Text>}
+      <TextInput
+        accessibilityLabel="Kas awal"
+        keyboardType="number-pad"
+        onChangeText={setOpening}
+        placeholder="Kas awal (Rp)"
+        style={styles.input}
+        value={opening}
+      />
+      {!!error && <Text style={styles.error}>{error}</Text>}
+      <Button title={busy ? 'Membuka...' : 'Buka kasir'} disabled={busy || opening === ''} onPress={openShift} />
+    </View>
+  );
+}
