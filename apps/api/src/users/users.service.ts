@@ -4,6 +4,7 @@ import {
   BadRequestException,
   ConflictException,
 } from '@nestjs/common';
+import { revokeUserTokens } from '../auth/refresh-tokens';
 import { PrismaService } from '../database/prisma.service';
 import { UploadsService } from '../uploads/uploads.service';
 import { CreateUserDto } from './dto/create-user.dto';
@@ -182,6 +183,10 @@ export class UsersService {
       data: updateData,
     });
 
+    if (dto.password !== undefined || dto.is_active === false) {
+      await revokeUserTokens(this.prisma, id);
+    }
+
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { password_hash, ...userWithoutPassword } = user;
     return userWithoutPassword;
@@ -203,6 +208,8 @@ export class UsersService {
         updated_at: new Date(),
       },
     });
+
+    await revokeUserTokens(this.prisma, id);
 
     // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { password_hash, ...userWithoutPassword } = user;

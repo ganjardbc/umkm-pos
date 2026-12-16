@@ -1,19 +1,21 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { api, ApiError, type RequestOptions } from '../services/api';
 import { toOutlets, type Outlet, type RbacEntry } from './session';
 
-// The token is secret (Keychain/Keystore). The rest is not, and can outgrow SecureStore.
+// The tokens are secret (Keychain/Keystore). The rest is not, and can outgrow SecureStore.
 const TOKEN_KEY = 'APP_TOKEN';
+const REFRESH_KEY = 'APP_REFRESH_TOKEN';
 const SESSION_KEY = 'APP_SESSION';
 
 type Profile = { userId: string; userName: string; merchantName: string; outlets: Outlet[]; outletId: string | null };
-type Session = Profile & { token: string };
+type Session = Profile;
+type Tokens = { access: string; refresh: string };
+type TokenResponse = { access_token: string; refresh_token: string };
 
-type LoginResponse = {
-  access_token: string;
+type LoginResponse = TokenResponse & {
   user: { id: string; name: string; merchant?: { name?: string } };
   rbac: RbacEntry[];
 };
@@ -39,7 +41,7 @@ export const useAuth = () => {
   return auth;
 };
 
-const saveProfile = ({ token: _token, ...profile }: Session) =>
+const saveProfile = (profile: Session) =>
   AsyncStorage.setItem(SESSION_KEY, JSON.stringify(profile));
 
 /** Outlet kept from an expired session, if this login may still use it. */
@@ -55,14 +57,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const [session, setSession] = useState<Session | null>(null);
   const [notice, setNotice] = useState('');
+  // Refs, not state: requests already in flight must see the newest tokens.
+  const tokens = useRef<Tokens>({ access: '', refresh: '' });
+  const renewing = useRef<Promise<void> | null>(null);
+
+  const saveTokens = async (data: TokenResponse) => {
+    tokens.current = { access: data.access_token, refresh: data.refresh_token };
+    await Promise.all([
+      SecureStore.setItemAsync(TOKEN_KEY, data.access_token),
+      SecureStore.setItemAsync(REFRESH_KEY, data.refresh_token),
+    ]);
+  };
+
+  const dropTokens = () => {
+    tokens.current = { access: '', refresh: '' };
+    return Promise.all([SecureStore.deleteItemAsync(TOKEN_KEY), SecureStore.deleteItemAsync(REFRESH_KEY)]);
+  };
 
   useEffect(() => {
     (async () => {
       try {
-        const token = await SecureStore.getItemAsync(TOKEN_KEY);
+        const access = await SecureStore.getItemAsync(TOKEN_KEY);
+        const refresh = await SecureStore.getItemAsync(REFRESH_KEY);
         const profile = await AsyncStorage.getItem(SESSION_KEY);
         const stored = profile ? (JSON.parse(profile) as Profile) : null;
-        if (token && stored?.userId) setSession({ token, ...stored });
+        if (access && stored?.userId) {
+          tokens.current = { access, refresh: refresh ?? '' };
+          setSession(stored);
+        }
       } catch {
         // Unreadable storage: start signed out.
       }
@@ -70,15 +92,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     })();
   }, []);
 
-  // Session expired: drop only the token, so the next login returns to the same outlet.
+  // Session expired: drop only the tokens, so the next login returns to the same outlet.
   const expire = async () => {
     setSession(null);
-    await SecureStore.deleteItemAsync(TOKEN_KEY);
+    await dropTokens();
   };
 
   const signOut = async () => {
+    const refresh_token = tokens.current.refresh;
+    // Not awaited: signing out must work offline too.
+    if (refresh_token) api('/auth/logout', { method: 'POST', body: { refresh_token } }).catch(() => {});
     setSession(null);
-    await Promise.all([SecureStore.deleteItemAsync(TOKEN_KEY), AsyncStorage.removeItem(SESSION_KEY)]);
+    await Promise.all([dropTokens(), AsyncStorage.removeItem(SESSION_KEY)]);
   };
 
   const signIn = async (email: string, password: string) => {
@@ -86,7 +111,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const outlets = toOutlets(data.rbac);
     if (!outlets.length) throw new Error('Akun ini belum punya akses ke outlet mana pun.');
     const next: Session = {
-      token: data.access_token,
       userId: data.user.id,
       userName: data.user.name,
       merchantName: data.user.merchant?.name ?? '',
@@ -94,7 +118,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Straight to work: the first outlet, unless an expired session was on another one.
       outletId: (await previousOutletId(data.user.id, outlets)) ?? outlets[0].id,
     };
-    await SecureStore.setItemAsync(TOKEN_KEY, next.token);
+    await saveTokens(data);
     await saveProfile(next);
     setNotice('');
     setSession(next);
@@ -114,6 +138,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(next);
   };
 
+  // One refresh at a time: the token rotates, and parallel requests expire together.
+  const renew = () =>
+    (renewing.current ??= (async () => {
+      const refresh_token = tokens.current.refresh;
+      try {
+        if (!refresh_token) throw new ApiError('Sesi habis.', 401);
+        const data = await api<TokenResponse>('/auth/refresh', { method: 'POST', body: { refresh_token } });
+        // Signed out while waiting: do not bring the session back.
+        if (tokens.current.refresh === refresh_token) await saveTokens(data);
+      } catch (error) {
+        // A network failure must not sign the cashier out; only a refusal does.
+        if (error instanceof ApiError && error.status === 401) {
+          setNotice('Sesi habis. Silakan masuk lagi.');
+          await expire();
+        }
+        throw error;
+      }
+    })().finally(() => {
+      renewing.current = null;
+    }));
+
   const renameUser = async (userName: string) => {
     if (!session) return;
     const next = { ...session, userName };
@@ -122,18 +167,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const request = async <T,>(path: string, options: RequestOptions = {}) => {
+    const send = () =>
+      api<T>(path, { ...options, token: tokens.current.access, outletId: session?.outletId ?? undefined });
+    const used = tokens.current.access;
     try {
-      return await api<T>(path, {
-        ...options,
-        token: session?.token,
-        outletId: session?.outletId ?? undefined,
-      });
+      return await send();
     } catch (error) {
-      if (session && error instanceof ApiError && error.status === 401) {
-        setNotice('Sesi habis. Silakan masuk lagi.');
-        await expire();
-      }
-      throw error;
+      if (!session || !(error instanceof ApiError) || error.status !== 401) throw error;
+      // Safe to resend: the API refused the token before doing anything.
+      if (tokens.current.access === used) await renew();
+      // A second 401 is the endpoint's own answer.
+      return send();
     }
   };
 

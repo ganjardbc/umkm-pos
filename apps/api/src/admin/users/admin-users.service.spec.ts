@@ -17,6 +17,7 @@ describe('AdminUsersService', () => {
   let service: AdminUsersService;
 
   const mockPrisma = {
+    refresh_tokens: { updateMany: jest.fn() },
     users: {
       findMany: jest.fn(),
       findUnique: jest.fn(),
@@ -158,6 +159,11 @@ describe('AdminUsersService', () => {
         where: { id: 'user-1' },
         data: expect.objectContaining({ is_active: false }),
       });
+      expect(mockPrisma.refresh_tokens.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { user_id: 'user-1', revoked_at: null },
+        }),
+      );
     });
   });
 

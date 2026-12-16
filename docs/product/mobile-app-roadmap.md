@@ -1,6 +1,6 @@
 # Aplikasi Mobile Kasir: Fitur Lanjutan
 
-**Status:** fase 1, 3, 4, dan 5 sudah ditulis, belum diuji di perangkat dengan API berjalan.
+**Status:** fase 1, 3, 4, 5, dan 6 sudah ditulis, belum diuji di perangkat dengan API berjalan.
 
 Lanjutan dari [rencana v1](mobile-app-plan.md). "Fase" di sini terpisah dari "tahap" di rencana v1.
 
@@ -127,6 +127,30 @@ Filter stok menipis, riwayat pergerakan stok, stock opname.
 ### Tidak termasuk
 
 Ubah dan hapus pelanggan (tetap di web), membuka detail transaksi dari riwayat.
+
+## Fase 6: Refresh token
+
+Berlaku untuk web merchant, web admin, dan mobile.
+
+### Cara kerja
+
+- Access token (JWT) berlaku 15 menit. Refresh token berlaku 30 hari, dihitung ulang setiap dipakai.
+- Refresh token diganti setiap dipakai. Token lama masih diterima 60 detik, supaya jawaban yang hilang di jalan tidak membuat logout.
+- Database hanya menyimpan hash SHA-256.
+- Saat 401, klien meminta token baru lalu mengulang permintaan sekali. Gangguan jaringan tidak membuat logout.
+- Ganti password atau nonaktifkan akun mencabut semua sesi, termasuk yang sedang dipakai (berlaku setelah access token habis, paling lama 15 menit).
+
+### API
+
+- `POST /api/v1/auth/login` dan `/auth/register` kini juga mengembalikan `refresh_token`.
+- `POST /api/v1/auth/refresh` `{ refresh_token }`: pasangan token baru, atau 401.
+- `POST /api/v1/auth/logout` `{ refresh_token }`: mencabut token.
+
+### Sebelum deploy
+
+1. Jalankan migrasi `20261217000000_add_refresh_tokens`, baru deploy API.
+2. Deploy API dan web bersamaan. Web lama akan diminta login ulang tiap 15 menit dengan API baru.
+3. Env opsional di API: `JWT_ACCESS_EXPIRES_IN` (default `15m`), `JWT_REFRESH_EXPIRES_DAYS` (default `30`). `JWT_EXPIRES_IN` tidak dipakai.
 
 ## Tetap di web
 
