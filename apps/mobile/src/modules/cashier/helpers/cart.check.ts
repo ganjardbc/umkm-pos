@@ -66,3 +66,9 @@ const noted = cart.addLine([], { ...coffee, thumbnail: 'u', product_categories: 
 assert.deepEqual([noted[0].thumbnail, noted[0].category], ['u', 'Minuman']);
 assert.equal(cart.itemsPayload(cart.setNote(noted, 'p1', ' tanpa gula '))[0].customer_note, 'tanpa gula');
 assert.equal(cart.itemsPayload(cart.setNote(noted, 'p1', '  '))[0].customer_note, undefined);
+
+// Sold out wins over low, also when no minimum is set.
+assert.equal(cart.stockTag(0, 5)?.label, 'Habis');
+assert.equal(cart.stockTag(0)?.label, 'Habis');
+assert.equal(cart.stockTag(5, 5)?.label, 'Stok Menipis');
+assert.equal(cart.stockTag(6, 5), null);

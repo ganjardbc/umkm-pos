@@ -12,7 +12,7 @@ import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { useAuth } from '../../../helpers/auth';
 import { common } from '../../../styles/common';
 import { colors } from '../../../styles/theme';
-import type { Product } from '../../cashier/helpers/cart';
+import { stockTag, type Product } from '../../cashier/helpers/cart';
 import { AdjustSheet } from '../components/AdjustSheet';
 import { ADJUST } from '../services/rbac';
 
@@ -109,8 +109,7 @@ export default function Stock() {
         ListFooterComponent={fetching > 1 ? <Loading /> : undefined}
         ListEmptyComponent={error ? undefined : products && !fetching ? <EmptyState icon="box" title={search ? 'Produk tidak ditemukan' : 'Belum ada produk'} description={search ? 'Coba kata kunci lain.' : 'Tambahkan produk lewat web.'} /> : <Loading />}
         renderItem={({ item }) => {
-          const soldOut = item.stock_qty <= 0;
-          const low = !soldOut && item.stock_qty <= (item.min_stock ?? 0);
+          const stock = stockTag(item.stock_qty, item.min_stock);
           return (
             <Pressable
               accessibilityRole={canAdjust ? 'button' : undefined}
@@ -124,7 +123,7 @@ export default function Stock() {
               <View style={{ flex: 1, gap: 4 }}>
                 <Text style={common.productName}>{item.name}</Text>
                 <Text style={common.muted}>{item.product_categories?.name ?? '-'}</Text>
-                {(soldOut || low) && <Tag label={soldOut ? 'Habis' : 'Stok Menipis'} severity={soldOut ? 'danger' : 'warn'} />}
+                {stock && <Tag {...stock} />}
               </View>
               <Text accessibilityLabel={`Stok ${item.stock_qty}`} style={common.price}>{item.stock_qty}</Text>
             </Pressable>

@@ -168,3 +168,10 @@ export function rupiah(value: string | number): string {
   const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   return `${n < 0 ? '-' : ''}Rp${grouped}${cents ? `,${cents.padEnd(2, '0')}` : ''}`;
 }
+
+/** The stock warning to show for a product, if any. Sold out wins over low. */
+export function stockTag(stock: number, min = 0) {
+  if (stock <= 0) return { label: 'Habis', severity: 'danger' } as const;
+  if (stock <= min) return { label: 'Stok Menipis', severity: 'warn' } as const;
+  return null;
+}

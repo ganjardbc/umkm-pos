@@ -6,15 +6,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AlertInfo } from '../../../components/AlertInfo';
 import { EmptyState } from '../../../components/EmptyState';
 import { ErrorRetry } from '../../../components/ErrorRetry';
+import { InfoRow } from '../../../components/InfoRow';
 import { PageTitle } from '../../../components/PageTitle';
 import { Tag } from '../../../components/Tag';
 import { Loading } from '../../../components/Loading';
 import { useAuth } from '../../../helpers/auth';
 import { common } from '../../../styles/common';
 import { colors } from '../../../styles/theme';
-import { rupiah, type Product } from '../../cashier/helpers/cart';
+import { rupiah, stockTag, type Product } from '../../cashier/helpers/cart';
 
-type Item = Product & { is_active: boolean };
+type Item = Product & { is_active: boolean; cost: string | number };
 
 const PAGE_SIZE = 20;
 
@@ -86,32 +87,48 @@ export default function Products() {
         }
         ListFooterComponent={fetching > 1 ? <Loading /> : undefined}
         ListEmptyComponent={error ? undefined : products && !fetching ? <EmptyState icon="box" title={search ? 'Produk tidak ditemukan' : 'Belum ada produk'} description={search ? 'Coba kata kunci lain.' : 'Tambahkan produk lewat web.'} /> : <Loading />}
-        renderItem={({ item }) => (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push(`/products/${item.id}`)}
-            style={[common.card, styles.item]}
-          >
-            {item.thumbnail ? (
-              <Image source={{ uri: item.thumbnail }} style={common.avatar} />
-            ) : (
-              <View style={common.avatar}>
-                <Text style={common.avatarText}>{item.name.charAt(0).toUpperCase()}</Text>
+        renderItem={({ item }) => {
+          const stock = stockTag(item.stock_qty, item.min_stock);
+          const options = item.product_option_groups?.length ?? 0;
+          return (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push(`/products/${item.id}`)}
+              style={[common.card, styles.item]}
+            >
+              <View style={styles.head}>
+                {item.thumbnail ? (
+                  <Image source={{ uri: item.thumbnail }} style={common.avatar} />
+                ) : (
+                  <View style={common.avatar}>
+                    <Text style={common.avatarText}>{item.name.charAt(0).toUpperCase()}</Text>
+                  </View>
+                )}
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Text style={common.productName}>{item.name}</Text>
+                  <Text style={common.muted}>{item.product_categories?.name ?? '-'}</Text>
+                  <Text style={common.price}>{rupiah(item.price)}</Text>
+                </View>
+                <View style={common.chips}>
+                  <Tag label={item.is_active ? 'Aktif' : 'Tidak Aktif'} severity={item.is_active ? 'success' : 'danger'} />
+                  {stock && <Tag {...stock} />}
+                </View>
               </View>
-            )}
-            <View style={{ flex: 1, gap: 4 }}>
-              <Text style={common.productName}>{item.name}</Text>
-              <Text style={common.muted}>{item.product_categories?.name ?? '-'} · Stok {item.stock_qty}</Text>
-              <Text style={common.price}>{rupiah(item.price)}</Text>
-            </View>
-            <Tag label={item.is_active ? 'Aktif' : 'Tidak Aktif'} severity={item.is_active ? 'success' : 'danger'} />
-          </Pressable>
-        )}
+              <View style={[common.divided, { gap: 6 }]}>
+                <InfoRow label="Modal" value={rupiah(item.cost)} />
+                <InfoRow label="Stok" value={String(item.stock_qty)} />
+                <InfoRow label="Stok Minimum" value={String(item.min_stock ?? 0)} />
+                {options > 0 && <InfoRow label="Opsi Produk" value={`${options} grup`} />}
+              </View>
+            </Pressable>
+          );
+        }}
       />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  item: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
+  item: { gap: 12, paddingVertical: 14 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
 });

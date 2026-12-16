@@ -8,7 +8,8 @@ import * as cart from '../helpers/cart';
 export function ProductCard(props: { item: cart.Product; inCart: number; locked: boolean; onPress: () => void }) {
   const { item, inCart } = props;
   const soldOut = item.stock_qty - inCart <= 0;
-  const low = !soldOut && item.stock_qty <= (item.min_stock ?? 0);
+  // Everything left being in the cart counts as sold out here.
+  const stock = cart.stockTag(soldOut ? 0 : item.stock_qty, item.min_stock);
   return (
     <Pressable
       accessibilityRole="button"
@@ -23,9 +24,9 @@ export function ProductCard(props: { item: cart.Product; inCart: number; locked:
         ) : (
           <View style={styles.image} />
         )}
-        {(soldOut || low) && (
+        {stock && (
           <View style={{ position: 'absolute', top: 0, right: 0 }}>
-            <Tag label={soldOut ? 'Habis' : 'Stok Menipis'} severity={soldOut ? 'danger' : 'warn'} />
+            <Tag {...stock} />
           </View>
         )}
         {!!item.product_option_groups?.length && (

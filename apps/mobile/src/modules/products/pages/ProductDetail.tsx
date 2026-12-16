@@ -1,20 +1,21 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { FlatList, Image, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
 import { EmptyState } from '../../../components/EmptyState';
 import { ErrorRetry } from '../../../components/ErrorRetry';
+import { Icon } from '../../../components/Icon';
 import { InfoRow } from '../../../components/InfoRow';
 import { PageTitle } from '../../../components/PageTitle';
 import { Tag } from '../../../components/Tag';
 import { Loading } from '../../../components/Loading';
 import { useAuth } from '../../../helpers/auth';
 import { common } from '../../../styles/common';
-import { colors } from '../../../styles/theme';
-import { rupiah, type Product } from '../../cashier/helpers/cart';
+import { colors, radius, tags } from '../../../styles/theme';
+import { rupiah, stockTag, type Product } from '../../cashier/helpers/cart';
 import { AdjustSheet } from '../../stock/components/AdjustSheet';
 import { REASONS } from '../../stock/helpers/adjust';
 import { ADJUST, READ as STOCK_READ } from '../../stock/services/rbac';
@@ -48,6 +49,8 @@ export default function ProductDetail() {
   const [search, setSearch] = useState('');
   const [notice, setNotice] = useState('');
   const [adjusting, setAdjusting] = useState(false);
+  // Option groups the user has opened or closed.
+  const [toggled, setToggled] = useState<Record<string, boolean>>({});
   const paging = useRef({ page: 1, more: false, request: 0 });
   const permissions = outlet?.permissions ?? [];
   const canSeeLogs = permissions.includes(STOCK_READ);
@@ -94,7 +97,15 @@ export default function ProductDetail() {
   );
 
   const canAdjustStock = !!product && permissions.includes(ADJUST);
-  const low = !!product && product.stock_qty <= (product.min_stock ?? 0);
+  const stock = product && stockTag(product.stock_qty, product.min_stock);
+  const minimum = product?.min_stock ?? 0;
+  // The bar ends at twice the minimum, or at the stock itself when that is more.
+  const scale = Math.max(product?.stock_qty ?? 0, minimum * 2, 1);
+  const filled = (Math.max(product?.stock_qty ?? 0, 0) / scale) * 100;
+  const openAdjust = () => {
+    setNotice('');
+    setAdjusting(true);
+  };
 
   return (
     <View style={common.fill}>
@@ -115,45 +126,89 @@ export default function ProductDetail() {
             {product && (
               <>
                 <Card>
-                  {!!product.thumbnail && <Image accessibilityLabel="Foto produk" source={{ uri: product.thumbnail }} style={styles.photo} />}
-                  <View style={{ gap: 8 }}>
-                    <Text accessibilityRole="header" style={common.title}>{product.name}</Text>
-                    <Tag label={product.is_active ? 'Aktif' : 'Tidak Aktif'} severity={product.is_active ? 'success' : 'danger'} />
-                  </View>
-                  <View style={[common.divided, { gap: 8 }]}>
-                    <InfoRow label="Harga" value={rupiah(product.price)} />
-                    <InfoRow label="Modal" value={rupiah(product.cost)} />
-                    <InfoRow label="Kategori" value={product.product_categories?.name ?? '-'} />
-                    <InfoRow label="Slug" value={product.slug} />
-                    <InfoRow label="Merchant" value={product.merchants?.name ?? '-'} />
-                    <InfoRow label="Jumlah Stok" value={String(product.stock_qty)} />
-                    <InfoRow label="Stok Minimum" value={String(product.min_stock ?? 0)} />
-                    {low && <Tag label="Stok Menipis" severity="warn" />}
-                    <InfoRow label="Dibuat Pada" value={dateTime(product.created_at)} />
-                    <InfoRow label="Diperbarui Pada" value={dateTime(product.updated_at)} />
+                  <View style={styles.head}>
+                    {product.thumbnail ? (
+                      <Image accessibilityLabel="Foto produk" source={{ uri: product.thumbnail }} style={styles.photo} />
+                    ) : (
+                      <View style={[styles.photo, styles.noPhoto]}>
+                        <Text style={common.avatarText}>{product.name.charAt(0).toUpperCase()}</Text>
+                      </View>
+                    )}
+                    <View style={{ flex: 1, gap: 4 }}>
+                      <Text accessibilityRole="header" style={common.title}>{product.name}</Text>
+                      <Text style={common.muted}>{product.product_categories?.name ?? '-'}</Text>
+                      <View style={common.between}>
+                        <Text style={common.price}>{rupiah(product.price)}</Text>
+                        {/* Wrapped so the row can center it: Tag pins itself to the top. */}
+                        <View>
+                          <Tag label={product.is_active ? 'Aktif' : 'Tidak Aktif'} severity={product.is_active ? 'success' : 'danger'} />
+                        </View>
+                      </View>
+                    </View>
                   </View>
                 </Card>
-                {!!product.product_option_groups?.length && <Text accessibilityRole="header" style={common.bold}>Opsi Produk</Text>}
-                {product.product_option_groups?.map((group) => (
-                  <View key={group.id} style={[common.card, styles.group]}>
-                    <View style={{ gap: 4 }}>
-                      <Text style={common.productName}>{group.name}</Text>
-                      <Text style={common.muted}>
-                        {group.is_required ? 'Wajib' : 'Opsional'} · {group.allow_multiple ? 'Boleh pilih banyak' : 'Pilih satu'}
-                      </Text>
-                    </View>
-                    <View style={[common.divided, { gap: 8 }]}>
-                      {group.product_options.map((option) => (
-                        <InfoRow
-                          key={option.id}
-                          label={option.name}
-                          labelStyle={common.message}
-                          value={Number(option.price_delta) > 0 ? `+${rupiah(option.price_delta)}` : 'Gratis'}
-                        />
-                      ))}
-                    </View>
+                <Card>
+                  <View style={common.between}>
+                    <Text accessibilityRole="header" style={common.bold}>Stok</Text>
+                    {stock ? <Tag {...stock} /> : <Tag label="Stok Aman" severity="success" />}
                   </View>
-                ))}
+                  <View style={styles.amount}>
+                    <Text accessibilityLabel={`Stok saat ini ${product.stock_qty}`} style={[styles.number, stock && { color: tags[stock.severity].fg }]}>{product.stock_qty}</Text>
+                    <Text style={common.muted}>Minimum {minimum}</Text>
+                  </View>
+                  <View style={styles.track}>
+                    <View style={[styles.fill, { width: `${filled}%`, backgroundColor: tags[stock?.severity ?? 'success'].fg }]} />
+                    {minimum > 0 && <View style={[styles.marker, { left: `${(minimum / scale) * 100}%` }]} />}
+                  </View>
+                  {!!stock && canAdjustStock && <Button title="+ Tambah stok" variant="outline" onPress={openAdjust} />}
+                </Card>
+                <Text accessibilityRole="header" style={common.bold}>Informasi Produk</Text>
+                <Card>
+                  <InfoRow label="Modal" value={rupiah(product.cost)} />
+                  <InfoRow label="Slug" value={product.slug} />
+                  <InfoRow label="Merchant" value={product.merchants?.name ?? '-'} />
+                  <InfoRow label="Dibuat Pada" value={dateTime(product.created_at)} />
+                  <InfoRow label="Diperbarui Pada" value={dateTime(product.updated_at)} />
+                </Card>
+                {!!product.product_option_groups?.length && <Text accessibilityRole="header" style={common.bold}>Opsi Produk</Text>}
+                {!!product.product_option_groups?.length && (
+                  <Card>
+                    {product.product_option_groups.map((group, i) => {
+                      // Only the first group starts open.
+                      const open = toggled[group.id] ?? i === 0;
+                      return (
+                        <View key={group.id} style={[{ gap: 8 }, i > 0 && common.divided]}>
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityState={{ expanded: open }}
+                            onPress={() => setToggled((all) => ({ ...all, [group.id]: !open }))}
+                            style={styles.groupHead}
+                          >
+                            <View style={{ flex: 1, gap: 4 }}>
+                              <Text style={common.productName}>{group.name}</Text>
+                              <Text style={common.muted}>
+                                {group.allow_multiple ? 'Boleh pilih banyak' : 'Pilih satu'} · {group.product_options.length} pilihan
+                              </Text>
+                            </View>
+                            {/* Its own row: Tag pins itself to the top of the row it sits in. */}
+                            <View style={styles.groupEnd}>
+                              {group.is_required && <Tag label="Wajib" severity="info" />}
+                              <Icon name={open ? 'chevronDown' : 'chevronRight'} size={14} color={colors.faint} />
+                            </View>
+                          </Pressable>
+                          {open && group.product_options.map((option) => (
+                            <InfoRow
+                              key={option.id}
+                              label={option.name}
+                              labelStyle={common.message}
+                              value={Number(option.price_delta) > 0 ? `+${rupiah(option.price_delta)}` : 'Gratis'}
+                            />
+                          ))}
+                        </View>
+                      );
+                    })}
+                  </Card>
+                )}
               </>
             )}
             {canSeeLogs && <Text accessibilityRole="header" style={common.bold}>Riwayat Stok</Text>}
@@ -192,10 +247,7 @@ export default function ProductDetail() {
         <View style={[styles.bar, { paddingBottom: Math.max(insets.bottom, 16) }]}>
           <Button
             title="Sesuaikan Stok"
-            onPress={() => {
-              setNotice('');
-              setAdjusting(true);
-            }}
+            onPress={openAdjust}
           />
         </View>
       )}
@@ -220,7 +272,15 @@ export default function ProductDetail() {
 
 const styles = StyleSheet.create({
   bar: { padding: 16, backgroundColor: colors.white, borderTopWidth: 1, borderColor: colors.divider },
-  photo: { width: 160, height: 160, borderRadius: 12, alignSelf: 'center' },
-  group: { gap: 12, paddingVertical: 14 },
+  head: { flexDirection: 'row', gap: 12 },
+  photo: { width: 72, height: 72, borderRadius: radius.xl },
+  noPhoto: { backgroundColor: colors.primary50, alignItems: 'center', justifyContent: 'center' },
+  groupHead: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
+  groupEnd: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  number: { fontSize: 32, fontWeight: '700', color: colors.text },
+  amount: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end' },
+  track: { height: 8, borderRadius: radius.full, backgroundColor: colors.divider },
+  fill: { height: '100%', borderRadius: radius.full },
+  marker: { position: 'absolute', top: -4, bottom: -4, width: 2, marginLeft: -1, backgroundColor: colors.muted },
   log: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
 });
