@@ -1,6 +1,6 @@
 # Rencana Aplikasi Mobile Kasir
 
-**Status:** disetujui, tahap 0 berjalan.
+**Status:** tahap 0–4 sudah ditulis; tahap 5 (rilis) tertunda. Ringkasan terkini ada di [roadmap](mobile-app-roadmap.md#status-per-16-desember-2026).
 
 ## Keputusan
 
@@ -56,6 +56,8 @@
 ## Tidak masuk v1
 
 Offline, push notification, laporan, kelola produk dan stok, admin, layout tablet.
+
+Sejak itu dashboard ringkas, lihat produk, dan penyesuaian stok sudah masuk. Lihat [roadmap](mobile-app-roadmap.md).
 
 ## Risiko dan yang belum diverifikasi
 
