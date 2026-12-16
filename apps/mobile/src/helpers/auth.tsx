@@ -27,8 +27,6 @@ type Auth = {
   notice: string;
   signIn(email: string, password: string): Promise<void>;
   signOut(): Promise<void>;
-  /** True once after a sign-in, not after a restored session. */
-  takeFreshLogin(): boolean;
   selectOutlet(id: string): Promise<void>;
   renameMerchant(merchantName: string): Promise<void>;
   renameUser(userName: string): Promise<void>;
@@ -62,7 +60,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Refs, not state: requests already in flight must see the newest tokens.
   const tokens = useRef<Tokens>({ access: '', refresh: '' });
   const renewing = useRef<Promise<void> | null>(null);
-  const freshLogin = useRef(false);
 
   const saveTokens = async (data: TokenResponse) => {
     tokens.current = { access: data.access_token, refresh: data.refresh_token };
@@ -124,14 +121,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await saveTokens(data);
     await saveProfile(next);
     setNotice('');
-    freshLogin.current = true;
     setSession(next);
-  };
-
-  const takeFreshLogin = () => {
-    const fresh = freshLogin.current;
-    freshLogin.current = false;
-    return fresh;
   };
 
   const selectOutlet = async (id: string) => {
@@ -195,7 +185,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ ready, session, outlet, notice, signIn, signOut, takeFreshLogin, selectOutlet, renameMerchant, renameUser, request }}
+      value={{ ready, session, outlet, notice, signIn, signOut, selectOutlet, renameMerchant, renameUser, request }}
     >
       {children}
     </AuthContext.Provider>

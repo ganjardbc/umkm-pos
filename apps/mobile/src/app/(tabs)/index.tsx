@@ -1,1 +1,1 @@
-export { default } from '../../modules/dashboard/pages/Dashboard';
+export { default } from '../../modules/landing/pages/Landing';

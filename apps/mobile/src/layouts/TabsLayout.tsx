@@ -14,18 +14,13 @@ import { REPORT_READ } from '../modules/dashboard/services/rbac';
 import { READ } from '../modules/transaction/services/rbac';
 
 export default function TabsLayout() {
-  const { session, outlet, request, takeFreshLogin } = useAuth();
+  const { session, outlet, request } = useAuth();
   const insets = useSafeAreaInsets();
   const { unread } = useNotifications();
 
   // Catches an expired or deactivated session at launch: request() signs out on 401.
   useEffect(() => {
     request('/auth/profile').catch(() => {});
-  }, []);
-
-  // A sign-in lands on the landing page, as on the web. A parent effect runs after the dashboard's own redirect, so this wins.
-  useEffect(() => {
-    if (takeFreshLogin()) router.navigate('/landing');
   }, []);
 
   if (!session || !outlet) return null;
@@ -36,6 +31,7 @@ export default function TabsLayout() {
 
   return (
     <Tabs
+      // The landing page is '/' (see app/(tabs)/_layout), so every launch, reload and sign-in starts there.
       screenOptions={{
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.faint,
@@ -44,7 +40,7 @@ export default function TabsLayout() {
         tabBarStyle: { paddingTop: 8, paddingHorizontal: 12, height: 57 + insets.bottom },
         headerTitle: '',
         headerLeft: () => (
-          <Pressable accessibilityRole="button" accessibilityLabel="Halaman utama insell.id" onPress={() => router.navigate('/landing')}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Halaman utama insell.id" onPress={() => router.navigate('/')}>
             <Image resizeMode="contain" source={require('../../assets/insell-logo.png')} style={common.headerLogo} />
           </Pressable>
         ),
@@ -87,7 +83,7 @@ export default function TabsLayout() {
       }}
     >
       <Tabs.Screen
-        name="index"
+        name="dashboard"
         options={{
           title: 'Dashbord',
           tabBarIcon: icon('dashboard'),
@@ -112,7 +108,7 @@ export default function TabsLayout() {
         }}
       />
       {/* Landing: reached from the logo only. */}
-      <Tabs.Screen name="landing" options={{ href: null }} />
+      <Tabs.Screen name="index" options={{ href: null }} />
       <Tabs.Screen name="menu" options={{ title: 'Lainnya', tabBarIcon: icon('ellipsis') }} />
     </Tabs>
   );
