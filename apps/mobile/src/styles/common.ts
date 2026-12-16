@@ -44,7 +44,7 @@ export const common = StyleSheet.create({
   round: { width: 44, height: 44, borderRadius: radius.full, borderWidth: 1, borderColor: colors.primary, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
   roundText: { fontSize: font.title, color: colors.primary },
   header: { backgroundColor: colors.white, borderBottomWidth: 1, borderBottomColor: colors.divider },
-  headerLogo: { width: 80, height: 32, marginLeft: 16 },
+  headerLogo: { width: 88, height: 38, marginLeft: 16 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 16, marginRight: 16 },
   badge: { position: 'absolute', top: -6, right: -8, minWidth: 16, height: 16, paddingHorizontal: 3, borderRadius: radius.full, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center' },
   badgeText: { fontSize: 10, fontWeight: '700', color: colors.white },
