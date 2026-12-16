@@ -25,6 +25,7 @@ export const PAYMENT_LABELS: Record<string, string> = {
   debit: 'Kartu Debit',
   'e-wallet': 'E-Wallet',
   qris: 'QRIS',
+  pending: 'Belum dibayar',
 };
 
 const stamp = (iso: string) => {

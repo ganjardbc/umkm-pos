@@ -7,7 +7,17 @@ import { useAuth } from '../../../helpers/auth';
 import * as cart from '../helpers/cart';
 import { DISCOUNT } from '../services/rbac';
 
-type Stored = { lines: cart.Line[]; discount: cart.Discount; pending: cart.CheckoutPayload | null };
+export type Ref = { id: string; name: string };
+/** An existing unpaid order the cart is being added to. `count` is its item rows when last seen. */
+export type AddTo = { id: string; label: string; count: number };
+type Stored = {
+  lines: cart.Line[];
+  discount: cart.Discount;
+  pending: cart.CheckoutPayload | null;
+  table?: Ref | null;
+  customer?: Ref | null;
+  addTo?: AddTo | null;
+};
 const EMPTY: Stored = { lines: [], discount: null, pending: null };
 
 type Cart = Stored & {
@@ -21,7 +31,13 @@ type Cart = Stored & {
   changeQty(key: string, qty: number): void;
   setDiscount(discount: cart.Discount): void;
   clear(): void;
-  checkout(method: cart.PaymentMethod, cashReceived: number): Promise<void>;
+  setTable(table: Ref | null): void;
+  setCustomer(customer: Ref | null): void;
+  setAddTo(addTo: AddTo | null): void;
+  /** Resolves with the recorded transaction, or nothing if a send is already running. */
+  checkout(method: cart.PaymentMethod | 'pending', cashReceived: number): Promise<Sale | undefined>;
+  /** Sends the cart to the order in `addTo` and resolves with its id. */
+  addToOrder(): Promise<string | undefined>;
   discardPending(): void;
 };
 
@@ -72,7 +88,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if (ready && !current.pending) save({ ...current, ...change });
   };
 
-  const checkout = async (method: cart.PaymentMethod, cashReceived: number) => {
+  const checkout = async (method: cart.PaymentMethod | 'pending', cashReceived: number) => {
     if (!ready || !outlet || busy.current) return;
     busy.current = true;
     try {
@@ -89,6 +105,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
           discount: outlet.permissions.includes(DISCOUNT) ? current.discount : null,
           method,
           cashReceived,
+          tableId: current.table?.id,
+          customerId: current.customer?.id,
         });
       await save({ ...current, pending: payload });
       // Cart prices can be old; the server prices the sale itself.
@@ -98,12 +116,34 @@ export function CartProvider({ children }: { children: ReactNode }) {
         setLastSale(sale);
         setExpectedTotal(Number(sale.total_amount) === shown ? null : shown);
         await save(EMPTY);
+        return sale;
       } catch (error) {
         // Only a 4xx proves nothing was recorded. Timeouts and 5xx stay pending.
         const rejected = error instanceof ApiError && error.status >= 400 && error.status < 500;
         if (rejected) await save({ ...current, pending: null });
         throw error;
       }
+    } finally {
+      busy.current = false;
+    }
+  };
+
+  // Adding items has no idempotency key, so look at the order before every send: if it
+  // changed since last seen (a lost response, or someone else), stop and let the cashier check.
+  const addToOrder = async () => {
+    const target = current.addTo;
+    if (!ready || !target || busy.current) return;
+    busy.current = true;
+    try {
+      const order = await request<Sale>(`/transactions/${target.id}`);
+      const count = order.transaction_items.length;
+      // The count is only refreshed by "Tambah item" on the order: that is the cashier's acknowledgement.
+      if (count !== target.count) {
+        throw new Error('Pesanan sudah berubah (mungkin item sudah masuk). Cek detailnya sebelum menambah lagi.');
+      }
+      await request(`/transactions/${target.id}/items`, { method: 'PATCH', body: { items: cart.itemsPayload(current.lines) } });
+      await save(EMPTY);
+      return target.id;
     } finally {
       busy.current = false;
     }
@@ -121,7 +161,11 @@ export function CartProvider({ children }: { children: ReactNode }) {
         add: (product, options) => edit({ lines: cart.addLine(current.lines, product, options) }),
         changeQty: (lineKey, qty) => edit({ lines: cart.setQty(current.lines, lineKey, qty) }),
         setDiscount: (discount) => edit({ discount }),
-        clear: () => edit({ lines: [], discount: null }),
+        clear: () => edit({ lines: [], discount: null, table: null, customer: null }),
+        setTable: (table) => edit({ table }),
+        setCustomer: (customer) => edit({ customer }),
+        setAddTo: (addTo) => edit({ addTo }),
+        addToOrder,
         checkout,
         discardPending: () => {
           save({ ...current, pending: null });

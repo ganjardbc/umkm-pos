@@ -89,6 +89,26 @@ Kalau jawaban server tidak diterima saat membayar, keranjang dikunci dan "Coba l
 
 Perlu migrasi `20261216000000_add_client_ref_to_transactions` di database.
 
+## Status tahap 4
+
+Riwayat (bertahap per 20), detail, cetak ulang, batal dengan alasan (PIN manajer bila tanpa `transaction.cancel_approve`), bayar nanti, ubah status, tambah item, "Buat Pesanan", meja, pelanggan, layar Shift (Lainnya): catat kas, peserta, serah terima, tutup kasir dan ringkasan, sudah ditulis. Lolos `check`, typecheck, dan bundle Android/iOS; belum dicoba di perangkat atau dengan API yang berjalan.
+
+- Kasir yang belum jadi peserta ditambahkan oleh pemilik shift dari layar Shift (butuh `shift.update` dan `user.read`).
+- Tambah item tidak punya idempotency: aplikasi membaca pesanan dulu dan berhenti kalau jumlah barisnya sudah berubah.
+
+## Status tahap 5
+
+**Belum dimulai: tahap 4 belum lolos uji satu hari kerja di perangkat.** Yang ada baru konfigurasi: profil `production` dan submit (Play track `internal`) di `eas.json`.
+
+Urutan sebelum rilis:
+
+0. Pastikan `id.insell.kasir`. Setelah unggahan pertama, nama paket Android dan bundle ID iOS tidak bisa diubah.
+1. **Jangan bagikan build production sebelum API branch `feat/mobile-kasir` di-deploy dan migrasi `client_ref` dijalankan.** API lama tidak menolak `client_ref`, hanya mengabaikannya, sehingga "Coba lagi" bisa mencatat penjualan dua kali. Cek deploy: `curl https://api.insell.id/api/v1/app/mobile-config` menjawab 200; cek migrasinya terpisah.
+2. Uji build development di ponsel dengan printer asli (tahap 0, 3, 4).
+3. `npx eas-cli@latest build --profile production --platform android` (dan `ios`).
+4. Android: unggahan pertama dilakukan manual di Play Console. Setelahnya `npx eas-cli@latest submit --profile production --platform android`.
+5. iOS: `npx eas-cli@latest submit --platform ios`, lalu undang penguji di TestFlight.
+
 ## Menjalankan tahap 0
 
 Setelah app terbuka, tekan "Uji printer" di layar masuk; uji cetak tidak perlu login atau API.

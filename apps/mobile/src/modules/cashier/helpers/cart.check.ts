@@ -49,3 +49,14 @@ assert.match(cart.uuid(), /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{
 assert.equal(cart.rupiah('1377000.00'), 'Rp1.377.000');
 assert.equal(cart.rupiah(-1500.5), '-Rp1.500,50');
 console.log('cart ok');
+
+// Unpaid order: no discount and no cash, table and customer travel with it.
+const order = cart.checkoutPayload({
+  outletId: 'o', deviceId: 'd', clientRef: 'r', method: 'pending', cashReceived: 0,
+  lines: [{ key: 'p', productId: 'p', name: 'Kopi', unitPrice: 10000, qty: 2, stock: 5, options: [] }],
+  discount: { type: 'amount', value: 1000 }, tableId: 't', customerId: 'c',
+});
+assert.equal(order.pay_now, false);
+assert.equal('discount_type' in order, false);
+assert.equal(order.cash_received, undefined);
+assert.deepEqual([order.table_id, order.customer_id], ['t', 'c']);

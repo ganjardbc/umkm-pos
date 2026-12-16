@@ -9,6 +9,7 @@ import { Icon } from '../../../components/Icon';
 import { Screen } from '../../../components/Screen';
 import { common } from '../../../styles/common';
 import { colors, stats } from '../../../styles/theme';
+import { SHIFT_READ } from '../../shift/services/rbac';
 
 type Profile = {
   name: string;
@@ -41,6 +42,7 @@ export default function Menu() {
 
   const menus = [
     { show: session.outlets.length > 1, label: 'Ganti Outlet', description: `Sekarang di ${outlet.name}`, icon: 'sitemap', color: stats.blue, route: '/outlets' },
+    { show: outlet.permissions.includes(SHIFT_READ), label: 'Shift', description: 'Catat kas, peserta, dan tutup kasir', icon: 'desktop', color: stats.orange, route: '/shift' },
     { show: true, label: 'Printer', description: 'Hubungkan printer struk', icon: 'print', color: stats.green, route: '/printer' },
   ] as const;
 

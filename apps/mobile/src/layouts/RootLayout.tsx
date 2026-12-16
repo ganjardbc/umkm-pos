@@ -56,6 +56,8 @@ function Screens() {
         <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Kembali' }} />
         <Stack.Screen name="cart" options={{ title: 'Keranjang' }} />
         <Stack.Screen name="receipt" options={{ title: 'Struk' }} />
+        <Stack.Screen name="transaction/[id]" options={{ title: 'Detail' }} />
+        <Stack.Screen name="shift" options={{ title: 'Shift' }} />
       </Stack.Protected>
       <Stack.Protected guard={!!session}>
         <Stack.Screen name="outlets" options={{ title: 'Pilih outlet' }} />

@@ -111,10 +111,14 @@ export function checkoutPayload(input: {
   clientRef: string;
   lines: Line[];
   discount: Discount;
-  method: PaymentMethod;
+  /** 'pending' creates an unpaid order ("Buat Pesanan"): no discount, no cash. */
+  method: PaymentMethod | 'pending';
   cashReceived: number;
+  tableId?: string;
+  customerId?: string;
 }) {
-  const { total, discount: off } = totals(input.lines, input.discount);
+  const held = input.method === 'pending';
+  const { total, discount: off } = totals(input.lines, held ? null : input.discount);
   const cash = input.method === 'cash';
   return {
     outlet_id: input.outletId,
@@ -123,16 +127,22 @@ export function checkoutPayload(input: {
     is_offline: false,
     device_id: input.deviceId,
     client_ref: input.clientRef,
+    ...(held && { pay_now: false }),
+    table_id: input.tableId,
+    customer_id: input.customerId,
     cash_received: cash ? input.cashReceived : undefined,
     change_amount: cash ? money(input.cashReceived - total) : undefined,
     ...(off > 0 && input.discount && { discount_type: input.discount.type, discount_value: input.discount.value }),
-    items: input.lines.map((l) => ({
-      product_id: l.productId,
-      qty: l.qty,
-      option_ids: l.options.length ? l.options.map((o) => o.option_id) : undefined,
-    })),
+    items: itemsPayload(input.lines),
   };
 }
+
+export const itemsPayload = (lines: Line[]) =>
+  lines.map((l) => ({
+    product_id: l.productId,
+    qty: l.qty,
+    option_ids: l.options.length ? l.options.map((o) => o.option_id) : undefined,
+  }));
 export type CheckoutPayload = ReturnType<typeof checkoutPayload>;
 
 export function rupiah(value: string | number): string {

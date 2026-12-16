@@ -1,5 +1,5 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { FlatList, View } from 'react-native';
 
 import { useAuth } from '../../../helpers/auth';
@@ -9,23 +9,35 @@ import { PageTitle } from '../../../components/PageTitle';
 import { common } from '../../../styles/common';
 import { TransactionCard, type TransactionRow } from '../components/TransactionCard';
 
-// shortcut: latest 20, read only. Paging, detail, reprint and cancel are stage 4.
+const PAGE_SIZE = 20;
+
 export default function Transactions() {
   const { outlet, request } = useAuth();
   const [rows, setRows] = useState<TransactionRow[] | null>(null);
   const [error, setError] = useState('');
+  const paging = useRef({ page: 1, more: false, request: 0 });
 
-  const load = () => {
+  const load = async (page: number) => {
+    const id = ++paging.current.request;
+    paging.current.more = false;
     setError('');
-    request<{ data: TransactionRow[] }>(`/transactions?outlet_id=${outlet?.id}&limit=20`)
-      .then(({ data }) => setRows(data))
-      .catch((e) => setError(e instanceof Error ? e.message : String(e)));
+    try {
+      const { data } = await request<{ data: TransactionRow[] }>(`/transactions?outlet_id=${outlet?.id}&page=${page}&limit=${PAGE_SIZE}`);
+      if (id !== paging.current.request) return;
+      paging.current = { page, more: data.length === PAGE_SIZE, request: id };
+      setRows((list) => (page === 1 ? data : [...(list ?? []), ...data]));
+    } catch (e) {
+      if (id !== paging.current.request) return;
+      // Keep paging from where it was, so scrolling again retries.
+      paging.current.more = page > 1;
+      setError(e instanceof Error ? e.message : String(e));
+    }
   };
 
   useFocusEffect(
     useCallback(() => {
       setRows(null);
-      load();
+      load(1);
     }, [outlet?.id]),
   );
 
@@ -35,10 +47,11 @@ export default function Transactions() {
       data={rows ?? []}
       keyExtractor={(r) => r.id}
       contentContainerStyle={common.page}
+      onEndReached={() => paging.current.more && load(paging.current.page + 1)}
       ListHeaderComponent={
         <View style={{ gap: 12 }}>
           <PageTitle title="Transaksi" />
-          {!!error && <ErrorRetry message={error} onRetry={load} />}
+          {!!error && <ErrorRetry message={error} onRetry={() => load(1)} />}
         </View>
       }
       ListEmptyComponent={error ? undefined : <EmptyText>{rows ? 'Belum ada transaksi.' : 'Memuat...'}</EmptyText>}

@@ -21,7 +21,7 @@ const PAGE_SIZE = 20;
 
 export function ProductList() {
   const { outlet, request } = useAuth();
-  const { lines, discount, pending, add } = useCart();
+  const { lines, discount, pending, addTo, add } = useCart();
   const [products, setProducts] = useState<cart.Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [search, setSearch] = useState('');
@@ -106,6 +106,7 @@ export function ProductList() {
               />
             )}
             {!!error && <ErrorRetry message={`Produk gagal dimuat. ${error}`} onRetry={() => load(1)} />}
+            {!!addTo && <Text style={common.message}>Menambah item ke pesanan {addTo.label}. Buka keranjang untuk mengirim atau membatalkan.</Text>}
             {!!pending && <Text style={common.error}>Ada pembayaran yang belum pasti. Buka keranjang.</Text>}
           </View>
         }
@@ -115,7 +116,7 @@ export function ProductList() {
           <ProductCard item={item} inCart={cart.qtyInCart(lines, item.id)} locked={!!pending} onPress={() => press(item)} />
         )}
       />
-      <CartBar count={count} total={total} disabled={!count && !pending} />
+      <CartBar count={count} total={total} disabled={!count && !pending && !addTo} />
       {configuring && (
         <OptionDialog
           product={configuring}

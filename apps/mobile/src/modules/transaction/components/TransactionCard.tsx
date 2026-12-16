@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { Pressable, Text, View } from 'react-native';
 
 import { Card } from '../../../components/Card';
 import { InfoRow } from '../../../components/InfoRow';
@@ -18,6 +19,7 @@ export type TransactionRow = Sale & {
 
 export function TransactionCard({ item, number }: { item: TransactionRow; number: number }) {
   return (
+    <Pressable accessibilityRole="button" onPress={() => router.push(`/transaction/${item.id}`)}>
     <Card>
       <View style={common.between}>
         <View style={{ flex: 1 }}>
@@ -36,5 +38,6 @@ export function TransactionCard({ item, number }: { item: TransactionRow; number
         <InfoRow label="Total" value={rupiah(item.total_amount)} valueStyle={common.price} />
       </View>
     </Card>
+    </Pressable>
   );
 }
