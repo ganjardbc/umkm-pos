@@ -1,14 +1,16 @@
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '../../../helpers/auth';
 import { Button } from '../../../components/Button';
+import { Card } from '../../../components/Card';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { Icon } from '../../../components/Icon';
 import { Screen } from '../../../components/Screen';
 import { common } from '../../../styles/common';
 import { colors, stats } from '../../../styles/theme';
+import { READ as MERCHANT_READ } from '../../merchants/services/rbac';
 import { SHIFT_READ } from '../../shift/services/rbac';
 
 type Profile = {
@@ -36,14 +38,24 @@ export default function Menu() {
       .catch((e) => setError(e instanceof Error ? e.message : String(e)));
   };
 
-  useEffect(load, []);
+  useFocusEffect(useCallback(load, []));
 
   if (!session || !outlet) return null;
 
-  const menus = [
-    { show: session.outlets.length > 1, label: 'Ganti Outlet', description: `Sekarang di ${outlet.name}`, icon: 'sitemap', color: stats.blue, route: '/outlets' },
-    { show: outlet.permissions.includes(SHIFT_READ), label: 'Shift', description: 'Catat kas, peserta, dan tutup kasir', icon: 'desktop', color: stats.orange, route: '/shift' },
-    { show: true, label: 'Printer', description: 'Hubungkan printer struk', icon: 'print', color: stats.green, route: '/printer' },
+  const groups = [
+    {
+      title: 'Menu',
+      items: [
+        { show: outlet.permissions.includes(MERCHANT_READ), label: 'Merchant', description: 'Informasi usaha', icon: 'building', color: stats.blue, route: '/merchant' },
+        { show: outlet.permissions.includes(SHIFT_READ), label: 'Shift', description: 'Catat kas, peserta, dan tutup kasir', icon: 'desktop', color: stats.orange, route: '/shift' },
+      ],
+    },
+    {
+      title: 'Pengaturan',
+      items: [
+        { show: true, label: 'Printer', description: 'Hubungkan printer struk', icon: 'print', color: stats.green, route: '/printer' },
+      ],
+    },
   ] as const;
 
   const confirmSignOut = () =>
@@ -53,11 +65,11 @@ export default function Menu() {
     ]);
 
   return (
-    <Screen>
+    <Screen title="Lainnya">
       {!!error && <ErrorRetry message={`Gagal memuat profil. ${error}`} onRetry={load} />}
       {!profile && !error && <ActivityIndicator />}
       {profile && (
-        <View style={{ gap: 12 }}>
+        <Card>
           <View style={common.between}>
             <Text style={[common.title, { flex: 1 }]}>{profile.name}</Text>
             {profile.avatar ? (
@@ -83,23 +95,32 @@ export default function Menu() {
               </View>
             ))}
           </View>
-        </View>
+        </Card>
       )}
-      {menus.filter((menu) => menu.show).map((menu) => (
-        <Pressable
-          key={menu.route}
-          accessibilityRole="button"
-          onPress={() => router.push(menu.route)}
-          style={[common.card, styles.menu]}
-        >
-          <Icon name={menu.icon} color={menu.color} />
-          <View style={{ flex: 1, gap: 2 }}>
-            <Text style={common.productName}>{menu.label}</Text>
-            <Text style={common.muted}>{menu.description}</Text>
+      {groups.map((group) => {
+        const items = group.items.filter((menu) => menu.show);
+        if (!items.length) return null;
+        return (
+          <View key={group.title} style={{ gap: 12 }}>
+            <Text accessibilityRole="header" style={common.bold}>{group.title}</Text>
+            {items.map((menu) => (
+              <Pressable
+                key={menu.route}
+                accessibilityRole="button"
+                onPress={() => router.push(menu.route)}
+                style={[common.card, styles.menu]}
+              >
+                <Icon name={menu.icon} color={menu.color} />
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={common.productName}>{menu.label}</Text>
+                  <Text style={common.muted}>{menu.description}</Text>
+                </View>
+                <Icon name="chevronRight" size={12} color={colors.muted} />
+              </Pressable>
+            ))}
           </View>
-          <Icon name="chevronRight" size={12} color={colors.muted} />
-        </Pressable>
-      ))}
+        );
+      })}
       <View style={styles.separator} />
       <Button title="Keluar" variant="secondary" onPress={confirmSignOut} />
     </Screen>
