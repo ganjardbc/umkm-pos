@@ -3,6 +3,7 @@ import { Text } from 'react-native';
 
 import { Button } from '../../../components/Button';
 import { Screen } from '../../../components/Screen';
+import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { useAuth } from '../../../helpers/auth';
 import { toNumber } from '../../../helpers/number';
 import { common } from '../../../styles/common';
@@ -26,32 +27,42 @@ export default function Payment() {
   const short = method === 'cash' && received < sums.total;
 
   // The stored payload is resent; the arguments are ignored.
-  if (pending) return <PendingSale busy={busy} error={error} onRetry={() => pay(method, received)} />;
+  if (pending) {
+    return (
+      <>
+        <PendingSale busy={busy} error={error} onRetry={() => pay(method, received)} />
+        <LoadingOverlay visible={busy} />
+      </>
+    );
+  }
 
   return (
-    <Screen
-      footer={
-        <>
-          {!shift.canSell && <Text style={common.error}>Kasir belum siap. Kembali ke layar sebelumnya.</Text>}
-          {!!error && <Text accessibilityLiveRegion="assertive" style={common.error}>{error}</Text>}
-          <Button
-            title={busy ? 'Memproses...' : `Bayar Sekarang · ${cart.rupiah(sums.total)}`}
-            disabled={busy || !lines.length || !shift.canSell || short}
-            onPress={() => pay(method, received)}
-          />
-        </>
-      }
-    >
-      <PaymentForm
-        method={method}
-        setMethod={setMethod}
-        cash={cash}
-        setCash={setCash}
-        canDiscount={canDiscount}
-        discount={discount}
-        setDiscount={setDiscount}
-        sums={sums}
-      />
-    </Screen>
+    <>
+      <Screen
+        footer={
+          <>
+            {!shift.canSell && <Text style={common.error}>Kasir belum siap. Kembali ke layar sebelumnya.</Text>}
+            {!!error && <Text accessibilityLiveRegion="assertive" style={common.error}>{error}</Text>}
+            <Button
+              title={busy ? 'Memproses...' : `Bayar Sekarang · ${cart.rupiah(sums.total)}`}
+              disabled={busy || !lines.length || !shift.canSell || short}
+              onPress={() => pay(method, received)}
+            />
+          </>
+        }
+      >
+        <PaymentForm
+          method={method}
+          setMethod={setMethod}
+          cash={cash}
+          setCash={setCash}
+          canDiscount={canDiscount}
+          discount={discount}
+          setDiscount={setDiscount}
+          sums={sums}
+        />
+      </Screen>
+      <LoadingOverlay visible={busy} />
+    </>
   );
 }

@@ -5,6 +5,7 @@ import { Button } from '../../../components/Button';
 import { Icon } from '../../../components/Icon';
 import { InfoRow } from '../../../components/InfoRow';
 import { Screen } from '../../../components/Screen';
+import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { useAuth } from '../../../helpers/auth';
 import { common } from '../../../styles/common';
 import { colors, radius } from '../../../styles/theme';
@@ -52,6 +53,7 @@ export default function Cart() {
         {header}
         {/* The stored payload is resent; the method is ignored. */}
         <PendingSale busy={busy} error={error} onRetry={() => pay('cash')} />
+        <LoadingOverlay visible={busy} />
       </>
     );
   }
@@ -115,6 +117,7 @@ export default function Cart() {
         )}
         {!addTo && !!lines.length && <OrderFields />}
       </Screen>
+      <LoadingOverlay visible={busy} />
     </>
   );
 }

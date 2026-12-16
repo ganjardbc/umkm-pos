@@ -7,6 +7,7 @@ import { EmptyText } from '../../../components/EmptyText';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { PageTitle } from '../../../components/PageTitle';
 import { Tag } from '../../../components/Tag';
+import { Loading } from '../../../components/Loading';
 import { useAuth } from '../../../helpers/auth';
 import { common } from '../../../styles/common';
 import { colors, radius, tags } from '../../../styles/theme';
@@ -23,12 +24,15 @@ export default function Products() {
   const [products, setProducts] = useState<Item[] | null>(null);
   const [search, setSearch] = useState('');
   const [error, setError] = useState('');
+  // Page being fetched; 0 when idle.
+  const [fetching, setFetching] = useState(0);
   const paging = useRef({ page: 1, more: false, request: 0 });
 
   const load = async (page: number) => {
     const id = ++paging.current.request;
     paging.current.more = false;
     setError('');
+    setFetching(page);
     try {
       const { data } = await request<{ data: Item[] }>(
         `/products?outlet_id=${outlet?.id}&page=${page}&limit=${PAGE_SIZE}${search ? `&search=${encodeURIComponent(search)}` : ''}`,
@@ -43,6 +47,7 @@ export default function Products() {
       paging.current.more = page > 1;
       setError(e instanceof Error ? e.message : String(e));
     }
+    if (id === paging.current.request) setFetching(0);
   };
 
   useFocusEffect(
@@ -77,9 +82,11 @@ export default function Products() {
               value={search}
             />
             {!!error && <ErrorRetry message={`Produk gagal dimuat. ${error}`} onRetry={() => load(1)} />}
+            {fetching === 1 && !!products?.length && <Loading />}
           </View>
         }
-        ListEmptyComponent={error ? undefined : <EmptyText>{products ? 'Produk tidak ditemukan.' : 'Memuat...'}</EmptyText>}
+        ListFooterComponent={fetching > 1 ? <Loading /> : undefined}
+        ListEmptyComponent={error ? undefined : products && !fetching ? <EmptyText>Produk tidak ditemukan.</EmptyText> : <Loading />}
         renderItem={({ item }) => (
           <Pressable
             accessibilityRole="button"

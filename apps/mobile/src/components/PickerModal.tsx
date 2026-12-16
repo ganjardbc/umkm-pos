@@ -5,6 +5,8 @@ import { common } from '../styles/common';
 import { Button } from './Button';
 import { ChoiceMark } from './ChoiceMark';
 import { EmptyText } from './EmptyText';
+import { ErrorRetry } from './ErrorRetry';
+import { Loading } from './Loading';
 
 /** Single choice, looking like the product option sheet: pick one, then confirm. `header` holds a search box or similar. */
 export function PickerModal(props: {
@@ -15,6 +17,7 @@ export function PickerModal(props: {
   onPick: (id: string) => void;
   onClose: () => void;
   header?: ReactNode;
+  error?: { message: string; onRetry: () => void };
 }) {
   const [chosen, setChosen] = useState(props.selected);
   // A search can drop the chosen row from the list.
@@ -25,7 +28,8 @@ export function PickerModal(props: {
       <ScrollView contentContainerStyle={[common.screen, { flex: 0 }]} keyboardShouldPersistTaps="handled">
         <Text accessibilityRole="header" style={common.title}>{props.title}</Text>
         {props.header}
-        {!props.items && <EmptyText>Memuat...</EmptyText>}
+        {!props.items && !props.error && <Loading />}
+        {props.error && <ErrorRetry {...props.error} />}
         {props.items?.length === 0 && <EmptyText>Tidak ada data.</EmptyText>}
         <View style={{ gap: 4 }}>
           {props.items?.map((item) => (

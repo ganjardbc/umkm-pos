@@ -31,7 +31,7 @@ export function ReceiptActions({ sale, header }: { sale: Sale; header: Header })
   return (
     <>
       {!!status && <Text accessibilityLiveRegion="polite" style={common.message}>{status}</Text>}
-      {outlet?.permissions.includes(PRINT) && <Button title="Cetak struk" disabled={busy} onPress={printReceipt} />}
+      {outlet?.permissions.includes(PRINT) && <Button title={busy ? 'Mencetak...' : 'Cetak struk'} disabled={busy} onPress={printReceipt} />}
       <Button title="Bagikan" variant="outline" onPress={() => Share.share({ message: receiptText(sale, header) })} />
     </>
   );

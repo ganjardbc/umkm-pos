@@ -10,6 +10,9 @@ export class ApiError extends Error {
   }
 }
 
+/** No usable answer: a write may or may not have been applied. */
+export const lostAnswer = (error: unknown) => error instanceof ApiError && (error.status === 0 || error.status >= 500);
+
 export type RequestOptions = { method?: string; body?: unknown; token?: string; outletId?: string };
 
 export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {

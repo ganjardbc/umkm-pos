@@ -2,6 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { FlatList, View } from 'react-native';
 
+import { Loading } from '../../../components/Loading';
 import { useAuth } from '../../../helpers/auth';
 import { EmptyText } from '../../../components/EmptyText';
 import { ErrorRetry } from '../../../components/ErrorRetry';
@@ -15,12 +16,15 @@ export default function Transactions() {
   const { outlet, request } = useAuth();
   const [rows, setRows] = useState<TransactionRow[] | null>(null);
   const [error, setError] = useState('');
+  // Page being fetched; 0 when idle.
+  const [fetching, setFetching] = useState(0);
   const paging = useRef({ page: 1, more: false, request: 0 });
 
   const load = async (page: number) => {
     const id = ++paging.current.request;
     paging.current.more = false;
     setError('');
+    setFetching(page);
     try {
       const { data } = await request<{ data: TransactionRow[] }>(`/transactions?outlet_id=${outlet?.id}&page=${page}&limit=${PAGE_SIZE}`);
       if (id !== paging.current.request) return;
@@ -32,6 +36,7 @@ export default function Transactions() {
       paging.current.more = page > 1;
       setError(e instanceof Error ? e.message : String(e));
     }
+    if (id === paging.current.request) setFetching(0);
   };
 
   useFocusEffect(
@@ -47,14 +52,18 @@ export default function Transactions() {
       data={rows ?? []}
       keyExtractor={(r) => r.id}
       contentContainerStyle={common.page}
+      refreshing={false}
+      onRefresh={() => load(1)}
       onEndReached={() => paging.current.more && load(paging.current.page + 1)}
       ListHeaderComponent={
         <View style={{ gap: 12 }}>
           <PageTitle title="Transaksi" />
           {!!error && <ErrorRetry message={error} onRetry={() => load(1)} />}
+          {fetching === 1 && !!rows?.length && <Loading />}
         </View>
       }
-      ListEmptyComponent={error ? undefined : <EmptyText>{rows ? 'Belum ada transaksi.' : 'Memuat...'}</EmptyText>}
+      ListFooterComponent={fetching > 1 ? <Loading /> : undefined}
+      ListEmptyComponent={error ? undefined : rows && !fetching ? <EmptyText>Belum ada transaksi.</EmptyText> : <Loading />}
       renderItem={({ item, index }) => <TransactionCard item={item} number={index + 1} />}
     />
   );

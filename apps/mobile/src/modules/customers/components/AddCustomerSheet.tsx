@@ -3,8 +3,9 @@ import { Modal, ScrollView, Text } from 'react-native';
 
 import { Button } from '../../../components/Button';
 import { Field } from '../../../components/Field';
+import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { useAuth } from '../../../helpers/auth';
-import { ApiError } from '../../../services/api';
+import { lostAnswer } from '../../../services/api';
 import { common } from '../../../styles/common';
 
 /** Mount only while adding, so the form starts empty each time. */
@@ -32,7 +33,7 @@ export function AddCustomerSheet(props: {
       props.onSaved(name.trim());
     } catch (e) {
       // Not idempotent: without a phone number, sending again would add a second customer.
-      if (e instanceof ApiError && (e.status === 0 || e.status >= 500)) return props.onUnknown(name.trim());
+      if (lostAnswer(e)) return props.onUnknown(name.trim());
       setError(e instanceof Error ? e.message : String(e));
       setBusy(false);
     }
@@ -41,6 +42,7 @@ export function AddCustomerSheet(props: {
   return (
     <Modal animationType="slide" presentationStyle="pageSheet" onRequestClose={() => { if (!busy) props.onClose(); }}>
       <ScrollView contentContainerStyle={[common.screen, { flex: 0 }]} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+        <LoadingOverlay visible={busy} label="Menyimpan..." />
         <Text accessibilityRole="header" style={common.title}>Tambah Pelanggan</Text>
         <Field label="Nama" maxLength={150} value={name} onChangeText={setName} />
         <Field label="Nomor telepon (opsional)" keyboardType="phone-pad" maxLength={30} value={phone} onChangeText={setPhone} />

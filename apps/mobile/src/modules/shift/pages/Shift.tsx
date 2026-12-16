@@ -2,6 +2,8 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Share, Text, View } from 'react-native';
 
+import { Loading } from '../../../components/Loading';
+import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { useAuth } from '../../../helpers/auth';
 import { toNumber } from '../../../helpers/number';
 import { Button } from '../../../components/Button';
@@ -80,12 +82,14 @@ export default function ShiftPage() {
 
   const close = async () => {
     if (!shift) return;
+    setBusy(true);
     // Same count as the web: unpaid orders among the latest 100. Warns, never blocks.
     const unpaid = can(TRANSACTION_READ)
       ? await request<{ data: { payment_method: string }[] }>(`/transactions?outlet_id=${outlet?.id}&is_cancelled=false&page=1&limit=100`)
           .then(({ data }) => data.filter((t) => t.payment_method === 'pending').length)
           .catch(() => 0)
       : 0;
+    setBusy(false);
     Alert.alert('Tutup Kasir?', `Kas akhir ${rupiah(toNumber(closing))}.${unpaid ? ` Masih ada ${unpaid} pesanan belum dibayar.` : ''}`, [
       { text: 'Batal', style: 'cancel' },
       {
@@ -131,7 +135,8 @@ export default function ShiftPage() {
   return (
     <Screen title="Shift">
       {!!error && <ErrorRetry message={error} onRetry={load} />}
-      {shift === undefined && !error && <EmptyText>Memuat...</EmptyText>}
+      {shift === undefined && !error && <Loading />}
+      <LoadingOverlay visible={busy} />
       {shift === null && <EmptyText>Tidak ada kasir yang sedang dibuka. Buka kasir dari tab Kasir.</EmptyText>}
       {!!actionError && <Text accessibilityLiveRegion="assertive" style={common.error}>{actionError}</Text>}
       {shift && (

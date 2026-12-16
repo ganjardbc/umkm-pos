@@ -9,6 +9,8 @@ import { ErrorRetry } from '../../../components/ErrorRetry';
 import { FilterChips } from '../../../components/FilterChips';
 import { PageTitle } from '../../../components/PageTitle';
 import { Tag } from '../../../components/Tag';
+import { Loading } from '../../../components/Loading';
+import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { useAuth } from '../../../helpers/auth';
 import { common } from '../../../styles/common';
 import { getNotifications, markAllRead, markRead, type Notification } from '../services/api';
@@ -27,6 +29,10 @@ export default function Notifications() {
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
   const [rows, setRows] = useState<Notification[] | null>(null);
   const [error, setError] = useState('');
+  // Page being fetched; 0 when idle.
+  const [fetching, setFetching] = useState(0);
+  const [marking, setMarking] = useState(false);
+  const [readError, setReadError] = useState('');
   const paging = useRef({ page: 1, more: false, request: 0 });
   const seen = useRef(unread);
   const canUpdate = !!outlet?.permissions.includes(UPDATE);
@@ -35,6 +41,7 @@ export default function Notifications() {
     const id = ++paging.current.request;
     paging.current.more = false;
     setError('');
+    setFetching(page);
     try {
       const { data } = await getNotifications(request, page, PAGE_SIZE, filter === 'unread');
       if (id !== paging.current.request) return;
@@ -46,6 +53,7 @@ export default function Notifications() {
       paging.current.more = page > 1;
       setError(message(e));
     }
+    if (id === paging.current.request) setFetching(0);
   };
 
   const reload = () => {
@@ -75,7 +83,17 @@ export default function Notifications() {
     if (item.ref_type === 'transaction' && item.ref_id) router.push(`/transaction/${item.ref_id}`);
   };
 
-  const readAll = () => markAllRead(request).then(reload).catch((e) => setError(message(e)));
+  const readAll = async () => {
+    setMarking(true);
+    setReadError('');
+    try {
+      await markAllRead(request);
+      reload();
+    } catch (e) {
+      setReadError(message(e));
+    }
+    setMarking(false);
+  };
 
   return (
     <FlatList
@@ -98,12 +116,16 @@ export default function Notifications() {
             onSelect={setFilter}
           />
           {canUpdate && unread > 0 && <Button small variant="secondary" title="Tandai semua dibaca" onPress={readAll} />}
+          {!!readError && <ErrorRetry message={`Gagal menandai dibaca. ${readError}`} onRetry={readAll} />}
+          <LoadingOverlay visible={marking} />
           {!!error && <ErrorRetry message={error} onRetry={reload} />}
+          {fetching === 1 && !!rows?.length && <Loading />}
         </View>
       }
+      ListFooterComponent={fetching > 1 ? <Loading /> : undefined}
       ListEmptyComponent={
         error ? undefined : (
-          <EmptyText>{rows ? (filter === 'unread' ? 'Semua sudah dibaca.' : 'Belum ada notifikasi.') : 'Memuat...'}</EmptyText>
+          rows && !fetching ? <EmptyText>{filter === 'unread' ? 'Semua sudah dibaca.' : 'Belum ada notifikasi.'}</EmptyText> : <Loading />
         )
       }
       renderItem={({ item }) => (

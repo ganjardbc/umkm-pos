@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Image, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, Image, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '../../../components/Button';
@@ -10,6 +10,7 @@ import { ErrorRetry } from '../../../components/ErrorRetry';
 import { InfoRow } from '../../../components/InfoRow';
 import { PageTitle } from '../../../components/PageTitle';
 import { Tag } from '../../../components/Tag';
+import { Loading } from '../../../components/Loading';
 import { useAuth } from '../../../helpers/auth';
 import { common } from '../../../styles/common';
 import { colors } from '../../../styles/theme';
@@ -42,6 +43,8 @@ export default function ProductDetail() {
   const [error, setError] = useState('');
   const [logs, setLogs] = useState<Log[] | null>(null);
   const [logsError, setLogsError] = useState('');
+  // Log page being fetched; 0 when idle.
+  const [fetching, setFetching] = useState(0);
   const [search, setSearch] = useState('');
   const [notice, setNotice] = useState('');
   const [adjusting, setAdjusting] = useState(false);
@@ -61,6 +64,7 @@ export default function ProductDetail() {
     const ticket = ++paging.current.request;
     paging.current.more = false;
     setLogsError('');
+    setFetching(page);
     try {
       const { data } = await request<{ data: Log[] }>(`/stock/logs?product_id=${id}&outlet_id=${outlet?.id}&page=${page}&limit=${PAGE_SIZE}${search ? `&search=${encodeURIComponent(search)}` : ''}`);
       if (ticket !== paging.current.request) return;
@@ -72,6 +76,7 @@ export default function ProductDetail() {
       paging.current.more = page > 1;
       setLogsError(message(e));
     }
+    if (ticket === paging.current.request) setFetching(0);
   };
 
   const reload = () => {
@@ -106,7 +111,7 @@ export default function ProductDetail() {
             <PageTitle title="Detail Produk" />
             {!!notice && <Text accessibilityLiveRegion="polite" style={common.error}>{notice}</Text>}
             {!!error && <ErrorRetry message={`Gagal memuat produk. ${error}`} onRetry={loadProduct} />}
-            {!product && !error && <ActivityIndicator />}
+            {!product && !error && <Loading />}
             {product && (
               <>
                 <Card>
@@ -162,9 +167,11 @@ export default function ProductDetail() {
               />
             )}
             {!!logsError && <ErrorRetry message={`Gagal memuat riwayat stok. ${logsError}`} onRetry={() => loadLogs(1)} />}
+            {fetching === 1 && !!logs?.length && <Loading />}
           </View>
         }
-        ListEmptyComponent={!canSeeLogs || logsError ? undefined : <EmptyText>{logs ? 'Belum ada riwayat stok.' : 'Memuat...'}</EmptyText>}
+        ListFooterComponent={fetching > 1 ? <Loading /> : undefined}
+        ListEmptyComponent={!canSeeLogs || logsError ? undefined : logs && !fetching ? <EmptyText>Belum ada riwayat stok.</EmptyText> : <Loading />}
         renderItem={({ item }) => (
           <View style={[common.card, styles.log]}>
             <View style={{ flex: 1, gap: 4 }}>

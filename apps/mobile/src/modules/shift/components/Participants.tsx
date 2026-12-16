@@ -45,7 +45,6 @@ export function Participants(props: {
       const { data } = await request<{ data: User[] }>('/users?page=1&limit=100');
       setUsers(data.filter((u) => !people.some((p) => p.user_id === u.id)));
     } catch (e) {
-      setUsers(undefined);
       setError(e instanceof Error ? e.message : String(e));
     }
   };
@@ -87,13 +86,13 @@ export function Participants(props: {
         </View>
       ))}
       {manage && outlet?.permissions.includes(USER_READ) && <Button title="Tambah kasir" variant="outline" disabled={busy} onPress={openPicker} />}
-      {!!error && <Text style={common.error}>{error}</Text>}
       {users !== undefined && (
         <PickerModal
           title="Tambah kasir"
           confirmTitle="Tambahkan"
           items={users?.map((u) => ({ id: u.id, label: u.name })) ?? null}
           onClose={() => setUsers(undefined)}
+          error={error ? { message: error, onRetry: openPicker } : undefined}
           onPick={(userId) => {
             setUsers(undefined);
             act(() => request(path, { method: 'POST', body: { user_id: userId } }));

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Image, KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 
 import { ApiError } from '../../../services/api';
+import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { useAuth } from '../../../helpers/auth';
 import { Button } from '../../../components/Button';
 import { Field } from '../../../components/Field';
@@ -32,6 +33,7 @@ export default function Login() {
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={common.authScreen} keyboardShouldPersistTaps="handled">
+        <LoadingOverlay visible={busy} />
         <View style={common.card}>
           <Image
             accessibilityLabel="insell.id"

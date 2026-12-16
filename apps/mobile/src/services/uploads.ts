@@ -4,7 +4,7 @@ import { imageProblem } from '../helpers/image';
 type Request = ReturnType<typeof useAuth>['request'];
 
 /** Square image from the photo library, uploaded. Returns the upload id, or null if cancelled. */
-export async function pickAndUpload(request: Request) {
+export async function pickAndUpload(request: Request, onPicked: () => void) {
   // Loaded on use: a build made before these modules were added must still open.
   const [picker, { File }] = await Promise.all([import('expo-image-picker'), import('expo-file-system')]).catch(() => {
     throw new Error('Pasang versi aplikasi terbaru untuk mengganti gambar.');
@@ -14,6 +14,7 @@ export async function pickAndUpload(request: Request) {
   const { uri, mimeType, fileName, fileSize } = result.assets[0];
   const problem = imageProblem(mimeType, fileSize);
   if (problem) throw new Error(problem);
+  onPicked();
 
   const form = new FormData();
   // expo/fetch (the global fetch) takes a part with bytes(), not React Native's { uri }.

@@ -7,6 +7,7 @@ import { Button } from '../../../components/Button';
 import { EmptyText } from '../../../components/EmptyText';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { PageTitle } from '../../../components/PageTitle';
+import { Loading } from '../../../components/Loading';
 import { useAuth } from '../../../helpers/auth';
 import { common } from '../../../styles/common';
 import { colors } from '../../../styles/theme';
@@ -23,6 +24,8 @@ export default function Customers() {
   const [customers, setCustomers] = useState<Customer[] | null>(null);
   const [search, setSearch] = useState('');
   const [error, setError] = useState('');
+  // Page being fetched; 0 when idle.
+  const [fetching, setFetching] = useState(0);
   const [notice, setNotice] = useState('');
   const [adding, setAdding] = useState(false);
   const paging = useRef({ page: 1, more: false, request: 0 });
@@ -31,6 +34,7 @@ export default function Customers() {
     const id = ++paging.current.request;
     paging.current.more = false;
     setError('');
+    setFetching(page);
     try {
       const { data } = await request<{ data: Customer[] }>(
         `/customers?page=${page}&limit=${PAGE_SIZE}${search ? `&search=${encodeURIComponent(search)}` : ''}`,
@@ -45,6 +49,7 @@ export default function Customers() {
       paging.current.more = page > 1;
       setError(e instanceof Error ? e.message : String(e));
     }
+    if (id === paging.current.request) setFetching(0);
   };
 
   useFocusEffect(
@@ -89,9 +94,11 @@ export default function Customers() {
             {!!outlet?.permissions.includes(CUSTOMER_CREATE) && <Button title="Tambah Pelanggan" onPress={() => setAdding(true)} />}
             {!!notice && <Text accessibilityLiveRegion="polite" style={common.message}>{notice}</Text>}
             {!!error && <ErrorRetry message={`Pelanggan gagal dimuat. ${error}`} onRetry={() => load(1)} />}
+            {fetching === 1 && !!customers?.length && <Loading />}
           </View>
         }
-        ListEmptyComponent={error ? undefined : <EmptyText>{customers ? 'Pelanggan tidak ditemukan.' : 'Memuat...'}</EmptyText>}
+        ListFooterComponent={fetching > 1 ? <Loading /> : undefined}
+        ListEmptyComponent={error ? undefined : customers && !fetching ? <EmptyText>Pelanggan tidak ditemukan.</EmptyText> : <Loading />}
         renderItem={({ item }) => (
           <Pressable accessibilityRole="button" onPress={() => router.push(`/customers/${item.id}`)} style={[common.card, styles.item]}>
             <Text style={common.productName}>{item.name}</Text>

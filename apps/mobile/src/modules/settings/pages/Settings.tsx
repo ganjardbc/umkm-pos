@@ -1,7 +1,9 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { Loading } from '../../../components/Loading';
+import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { useAuth } from '../../../helpers/auth';
 import { useImageEditor } from '../../../helpers/useImageEditor';
 import { PROFILE_UPDATE, UPLOAD_CREATE, USER_UPDATE } from '../services/rbac';
@@ -82,7 +84,7 @@ export default function Menu() {
   return (
     <Screen title="Lainnya">
       {!!error && <ErrorRetry message={`Gagal memuat profil. ${error}`} onRetry={load} />}
-      {!profile && !error && <ActivityIndicator />}
+      {!profile && !error && <Loading />}
       {profile && (
         <Card>
           <View style={common.between}>
@@ -102,7 +104,13 @@ export default function Menu() {
               )}
             </ImageEditBadge>
           </View>
-          {!!image.error && <Text accessibilityLiveRegion="polite" style={common.error}>{image.error}</Text>}
+          <LoadingOverlay visible={image.saving} label="Menyimpan..." />
+          {!!image.error &&
+            (image.retry ? (
+              <ErrorRetry message={image.error} onRetry={image.retry} />
+            ) : (
+              <Text accessibilityLiveRegion="polite" style={common.error}>{image.error}</Text>
+            ))}
           <View style={[common.divided, styles.grid]}>
             {[
               ['Nama Pengguna', profile.username],

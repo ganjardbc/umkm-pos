@@ -7,6 +7,8 @@ import { EmptyText } from '../../../components/EmptyText';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { PageTitle } from '../../../components/PageTitle';
 import { Tag } from '../../../components/Tag';
+import { Loading } from '../../../components/Loading';
+import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { useAuth } from '../../../helpers/auth';
 import { common } from '../../../styles/common';
 import { colors } from '../../../styles/theme';
@@ -22,8 +24,11 @@ export default function Stock() {
   const [products, setProducts] = useState<Product[] | null>(null);
   const [search, setSearch] = useState('');
   const [error, setError] = useState('');
+  // Page being fetched; 0 when idle.
+  const [fetching, setFetching] = useState(0);
   const [notice, setNotice] = useState('');
   const [adjusting, setAdjusting] = useState<Product | null>(null);
+  const [checking, setChecking] = useState(false);
   const paging = useRef({ page: 1, more: false, request: 0 });
   const canAdjust = !!outlet?.permissions.includes(ADJUST);
 
@@ -31,6 +36,7 @@ export default function Stock() {
     const id = ++paging.current.request;
     paging.current.more = false;
     setError('');
+    setFetching(page);
     try {
       const { data } = await request<{ data: Product[] }>(
         `/products?outlet_id=${outlet?.id}&page=${page}&limit=${PAGE_SIZE}${search ? `&search=${encodeURIComponent(search)}` : ''}`,
@@ -45,6 +51,7 @@ export default function Stock() {
       paging.current.more = page > 1;
       setError(e instanceof Error ? e.message : String(e));
     }
+    if (id === paging.current.request) setFetching(0);
   };
 
   useFocusEffect(
@@ -61,6 +68,7 @@ export default function Stock() {
   const recheck = async (product: Product) => {
     setAdjusting(null);
     const lost = 'Jawaban server tidak diterima.';
+    setChecking(true);
     try {
       const { stock_qty } = await request<Product>(`/products/${product.id}?outlet_id=${outlet?.id}`);
       setStock(product.id, stock_qty);
@@ -69,6 +77,7 @@ export default function Stock() {
       setNotice(`${lost} Cek stok ${product.name} dulu sebelum mengulang.`);
       load(1);
     }
+    setChecking(false);
   };
 
   return (
@@ -94,9 +103,11 @@ export default function Stock() {
             />
             {!!notice && <Text accessibilityLiveRegion="polite" style={common.error}>{notice}</Text>}
             {!!error && <ErrorRetry message={`Stok gagal dimuat. ${error}`} onRetry={() => load(1)} />}
+            {fetching === 1 && !!products?.length && <Loading />}
           </View>
         }
-        ListEmptyComponent={error ? undefined : <EmptyText>{products ? 'Produk tidak ditemukan.' : 'Memuat...'}</EmptyText>}
+        ListFooterComponent={fetching > 1 ? <Loading /> : undefined}
+        ListEmptyComponent={error ? undefined : products && !fetching ? <EmptyText>Produk tidak ditemukan.</EmptyText> : <Loading />}
         renderItem={({ item }) => {
           const soldOut = item.stock_qty <= 0;
           const low = !soldOut && item.stock_qty <= (item.min_stock ?? 0);
@@ -120,6 +131,7 @@ export default function Stock() {
           );
         }}
       />
+      <LoadingOverlay visible={checking} label="Memeriksa stok..." />
       {adjusting && (
         <AdjustSheet
           product={adjusting}

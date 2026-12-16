@@ -2,6 +2,7 @@ import { Redirect, useFocusEffect } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 
+import { Loading } from '../../../components/Loading';
 import { useAuth } from '../../../helpers/auth';
 import { rupiah } from '../../cashier/helpers/cart';
 import { stats } from '../../../styles/theme';
@@ -96,7 +97,7 @@ export default function Dashboard() {
     <Screen title="Dashboard">
       <FilterChips items={PERIODS.map((p) => ({ value: p.days, label: p.label }))} selected={days} onSelect={setDays} />
       {!!error && <ErrorRetry message={error} onRetry={load} />}
-      {!data && !error && <EmptyText>Memuat...</EmptyText>}
+      {!data && !error && <Loading />}
       {data && (
         <>
           <View style={common.chips}>

@@ -1,6 +1,6 @@
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { Card } from '../../../components/Card';
 import { EmptyText } from '../../../components/EmptyText';
@@ -8,6 +8,7 @@ import { ErrorRetry } from '../../../components/ErrorRetry';
 import { InfoRow } from '../../../components/InfoRow';
 import { Screen } from '../../../components/Screen';
 import { Tag } from '../../../components/Tag';
+import { Loading } from '../../../components/Loading';
 import { useAuth } from '../../../helpers/auth';
 import { common } from '../../../styles/common';
 import { rupiah } from '../../cashier/helpers/cart';
@@ -48,7 +49,7 @@ export default function CustomerDetail() {
   return (
     <Screen title={customer?.name ?? 'Pelanggan'}>
       {!!error && <ErrorRetry message={`Gagal memuat pelanggan. ${error}`} onRetry={load} />}
-      {!customer && !error && <ActivityIndicator />}
+      {!customer && !error && <Loading />}
       {customer && (
         <>
           <Card>

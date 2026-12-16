@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { connectPrinter, print, scanPrinters, type Printer } from '../utils/ble';
 import { testReceipt } from '../utils/escpos';
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
+import { Loading } from '../../../components/Loading';
 import { Screen } from '../../../components/Screen';
 import { Tag } from '../../../components/Tag';
 import { common } from '../../../styles/common';
@@ -53,8 +54,8 @@ export default function PrinterTest() {
 
   return (
     <Screen title="Printer">
-      <Text accessibilityLiveRegion="polite" style={common.message}>{message}</Text>
-      {busy && <ActivityIndicator />}
+      {!busy && <Text accessibilityLiveRegion="polite" style={common.message}>{message}</Text>}
+      {busy && <Loading label={message} />}
       {printers.map((item) => (
         <Pressable key={item.id} accessibilityRole="button" disabled={busy} onPress={() => connect(item)}>
           <Card>

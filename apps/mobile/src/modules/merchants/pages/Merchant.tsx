@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
@@ -9,6 +9,8 @@ import { ErrorRetry } from '../../../components/ErrorRetry';
 import { InfoRow } from '../../../components/InfoRow';
 import { Tag } from '../../../components/Tag';
 import { Screen } from '../../../components/Screen';
+import { Loading } from '../../../components/Loading';
+import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { useAuth } from '../../../helpers/auth';
 import { useImageEditor } from '../../../helpers/useImageEditor';
 import { UPLOAD_CREATE } from '../../settings/services/rbac';
@@ -57,7 +59,7 @@ export default function MerchantDetail() {
   return (
     <Screen title="Merchant">
       {!!error && <ErrorRetry message={`Gagal memuat merchant. ${error}`} onRetry={load} />}
-      {!merchant && !error && <ActivityIndicator />}
+      {!merchant && !error && <Loading />}
       {merchant && (
         <Card>
           <View style={common.between}>
@@ -77,7 +79,13 @@ export default function MerchantDetail() {
               )}
             </ImageEditBadge>
           </View>
-          {!!image.error && <Text accessibilityLiveRegion="polite" style={common.error}>{image.error}</Text>}
+          <LoadingOverlay visible={image.saving} label="Menyimpan..." />
+          {!!image.error &&
+            (image.retry ? (
+              <ErrorRetry message={image.error} onRetry={image.retry} />
+            ) : (
+              <Text accessibilityLiveRegion="polite" style={common.error}>{image.error}</Text>
+            ))}
           <View style={[common.divided, styles.grid]}>
             {[
               ['Nama Merchant', merchant.name],
@@ -99,7 +107,7 @@ export default function MerchantDetail() {
         <>
           <Text accessibilityRole="header" style={common.bold}>Outlet{outlets ? ` (${outlets.length})` : ''}</Text>
           {!!outletsError && <ErrorRetry message={`Gagal memuat outlet. ${outletsError}`} onRetry={loadOutlets} />}
-          {!outlets && !outletsError && <ActivityIndicator />}
+          {!outlets && !outletsError && <Loading />}
           {outlets?.length === 0 && <Text style={common.muted}>Belum ada outlet.</Text>}
           {outlets?.map((item) => (
             <Card key={item.id}>

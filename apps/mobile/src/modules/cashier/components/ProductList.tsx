@@ -2,6 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, Text, TextInput, View } from 'react-native';
 
+import { Loading } from '../../../components/Loading';
 import { useAuth } from '../../../helpers/auth';
 import * as cart from '../helpers/cart';
 import { useCart } from '../stores/cart-context';
@@ -22,7 +23,9 @@ const PAGE_SIZE = 20;
 export function ProductList() {
   const { outlet, request } = useAuth();
   const { lines, discount, pending, addTo, add } = useCart();
-  const [products, setProducts] = useState<cart.Product[]>([]);
+  const [products, setProducts] = useState<cart.Product[] | null>(null);
+  // Page being fetched; 0 when idle.
+  const [fetching, setFetching] = useState(0);
   const [categories, setCategories] = useState<Category[]>([]);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
@@ -34,6 +37,8 @@ export function ProductList() {
     const id = ++paging.current.request;
     // No further pages until the first one of a new filter has landed.
     if (page === 1) paging.current.more = false;
+    setError('');
+    setFetching(page);
     const query = [
       `outlet_id=${outlet?.id}`,
       `page=${page}`,
@@ -48,11 +53,11 @@ export function ProductList() {
       // An older search answering late must not replace a newer one.
       if (id !== paging.current.request) return;
       paging.current = { page, more: data.length === PAGE_SIZE, request: id };
-      setProducts((list) => (page === 1 ? data : [...list, ...data]));
-      setError('');
+      setProducts((list) => (page === 1 ? data : [...(list ?? []), ...data]));
     } catch (e) {
       if (id === paging.current.request) setError(e instanceof Error ? e.message : String(e));
     }
+    if (id === paging.current.request) setFetching(0);
   };
 
   // Also reloads on return, so stock is current after a sale.
@@ -63,12 +68,15 @@ export function ProductList() {
     }, [outlet?.id, search, category]),
   );
 
-  useEffect(() => {
+  // Only filter chips: a failure is retried together with the products.
+  const loadCategories = () => {
     if (!outlet?.permissions.includes(CATEGORY_READ)) return;
     request<Category[]>('/products/categories/active/list')
       .then(setCategories)
       .catch(() => {});
-  }, [outlet?.id]);
+  };
+
+  useEffect(loadCategories, [outlet?.id]);
 
   const count = lines.reduce((sum, l) => sum + l.qty, 0);
   const { total } = cart.totals(lines, discount);
@@ -81,7 +89,7 @@ export function ProductList() {
   return (
     <View style={common.fill}>
       <FlatList
-        data={products.filter((p) => p.is_active !== false)}
+        data={(products ?? []).filter((p) => p.is_active !== false)}
         keyExtractor={(p) => p.id}
         keyboardShouldPersistTaps="handled"
         numColumns={2}
@@ -105,12 +113,14 @@ export function ProductList() {
                 onSelect={setCategory}
               />
             )}
-            {!!error && <ErrorRetry message={`Produk gagal dimuat. ${error}`} onRetry={() => load(1)} />}
+            {!!error && <ErrorRetry message={`Produk gagal dimuat. ${error}`} onRetry={() => { load(1); loadCategories(); }} />}
+            {fetching === 1 && !!products?.length && <Loading />}
             {!!addTo && <Text style={common.message}>Menambah item ke pesanan {addTo.label}. Buka keranjang untuk mengirim atau membatalkan.</Text>}
             {!!pending && <Text style={common.error}>Ada pembayaran yang belum pasti. Buka keranjang.</Text>}
           </View>
         }
-        ListEmptyComponent={error ? undefined : <EmptyText>Produk tidak ditemukan.</EmptyText>}
+        ListFooterComponent={fetching > 1 ? <Loading /> : undefined}
+        ListEmptyComponent={error ? undefined : products && !fetching ? <EmptyText>Produk tidak ditemukan.</EmptyText> : <Loading />}
         onEndReached={() => paging.current.more && load(paging.current.page + 1)}
         renderItem={({ item }) => (
           <ProductCard item={item} inCart={cart.qtyInCart(lines, item.id)} locked={!!pending} onPress={() => press(item)} />

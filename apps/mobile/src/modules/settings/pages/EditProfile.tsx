@@ -1,11 +1,13 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Text } from 'react-native';
+import { Text } from 'react-native';
 
 import { Button } from '../../../components/Button';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { Field } from '../../../components/Field';
 import { Screen } from '../../../components/Screen';
+import { Loading } from '../../../components/Loading';
+import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { useAuth } from '../../../helpers/auth';
 import { common } from '../../../styles/common';
 
@@ -51,8 +53,9 @@ export default function EditProfile() {
       title="Edit Profil"
       footer={email ? <Button title={saving ? 'Menyimpan…' : 'Simpan'} disabled={saving} onPress={save} /> : undefined}
     >
+      <LoadingOverlay visible={saving} label="Menyimpan..." />
       {!!loadError && <ErrorRetry message={`Gagal memuat profil. ${loadError}`} onRetry={load} />}
-      {!email && !loadError && <ActivityIndicator />}
+      {!email && !loadError && <Loading />}
       {!!email && (
         <>
           <Field label="Nama Lengkap" maxLength={150} value={name} onChangeText={setName} />

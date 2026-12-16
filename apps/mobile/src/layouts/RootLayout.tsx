@@ -3,8 +3,9 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
+import { Loading } from '../components/Loading';
 import { api } from '../services/api';
 import { AuthProvider, useAuth } from '../helpers/auth';
 import { NotificationProvider } from '../modules/notification/stores/notification-context';
@@ -50,7 +51,7 @@ export default function RootLayout() {
 
 function Screens() {
   const { ready, session, outlet } = useAuth();
-  if (!ready) return <ActivityIndicator style={[common.screen, common.center]} />;
+  if (!ready) return <Loading style={[common.screen, common.center]} />;
 
   // Order matters: when a guard closes, the first screen still allowed is shown.
   return (

@@ -2,6 +2,8 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 
+import { Loading } from '../../../components/Loading';
+import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { useAuth } from '../../../helpers/auth';
 import { toNumber } from '../../../helpers/number';
 import { Button } from '../../../components/Button';
@@ -82,7 +84,7 @@ export default function TransactionDetail() {
       </Screen>
     );
   }
-  if (!sale) return <Screen title="Transaksi"><EmptyText>Memuat...</EmptyText></Screen>;
+  if (!sale) return <Screen title="Transaksi"><Loading /></Screen>;
   // Another outlet's order would be acted on with this outlet's permissions.
   if (sale.outlet_id !== outlet?.id) return <Screen title="Transaksi"><EmptyText>Transaksi milik outlet lain.</EmptyText></Screen>;
 
@@ -123,6 +125,7 @@ export default function TransactionDetail() {
 
   return (
     <Screen title={`#${sale.id.slice(0, 8).toUpperCase()}`}>
+      <LoadingOverlay visible={busy} />
       <Card>
         <InfoRow label="Status" value={sale.is_cancelled ? 'Batal' : (STATUS[sale.order_status ?? ''] ?? '-')} />
         <InfoRow label="Pembayaran" value={PAYMENT_LABELS[sale.payment_method] ?? sale.payment_method} />

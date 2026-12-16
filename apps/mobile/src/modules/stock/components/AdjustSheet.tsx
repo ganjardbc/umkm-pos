@@ -4,9 +4,10 @@ import { Alert, Modal, ScrollView, Text, View } from 'react-native';
 import { Button } from '../../../components/Button';
 import { Field } from '../../../components/Field';
 import { FilterChips } from '../../../components/FilterChips';
+import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { useAuth } from '../../../helpers/auth';
 import { toNumber } from '../../../helpers/number';
-import { ApiError } from '../../../services/api';
+import { lostAnswer } from '../../../services/api';
 import { common } from '../../../styles/common';
 import type { Product } from '../../cashier/helpers/cart';
 import { canAdjust, changeQty, REASONS, type Direction } from '../helpers/adjust';
@@ -47,7 +48,7 @@ export function AdjustSheet(props: {
       props.onSaved(outlet_inventory.stock_qty);
     } catch (e) {
       // Not idempotent: sending again after a lost answer would apply the change twice.
-      if (e instanceof ApiError && (e.status === 0 || e.status >= 500)) return props.onUnknown();
+      if (lostAnswer(e)) return props.onUnknown();
       setError(e instanceof Error ? e.message : String(e));
       setBusy(false);
     }
@@ -62,6 +63,7 @@ export function AdjustSheet(props: {
   return (
     <Modal animationType="slide" presentationStyle="pageSheet" onRequestClose={() => { if (!busy) props.onClose(); }}>
       <ScrollView contentContainerStyle={[common.screen, { flex: 0 }]} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
+        <LoadingOverlay visible={busy} label="Menyimpan..." />
         <Text accessibilityRole="header" style={common.title}>Sesuaikan Stok</Text>
         <Text style={common.productName}>{props.product.name}</Text>
         <Text style={common.message}>Stok saat ini: {stock}</Text>

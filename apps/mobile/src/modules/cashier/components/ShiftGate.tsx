@@ -1,9 +1,13 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Text } from 'react-native';
+import { Text } from 'react-native';
 
+import { ErrorRetry } from '../../../components/ErrorRetry';
+import { Loading } from '../../../components/Loading';
+import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { useAuth } from '../../../helpers/auth';
 import { rupiah } from '../helpers/cart';
+import { lostAnswer } from '../../../services/api';
 import { useCart } from '../stores/cart-context';
 import { Button } from '../../../components/Button';
 import { Field } from '../../../components/Field';
@@ -22,7 +26,8 @@ type State =
   | { kind: 'loading' }
   | { kind: 'ready' }
   | { kind: 'open'; suggested: number }
-  | { kind: 'blocked'; message: string };
+  | { kind: 'blocked'; message: string }
+  | { kind: 'error'; message: string };
 
 /** Shows its children only when this cashier may sell, mirroring the web cashier page. */
 export function ShiftGate({ children }: { children: ReactNode }) {
@@ -67,10 +72,11 @@ export function ShiftGate({ children }: { children: ReactNode }) {
       }
       const recent = await request<Page<Shift>>(`/shifts?outlet_id=${outlet.id}&page=1&limit=3`).catch(() => null);
       const last = recent?.data.find((s) => s.status === 'closed' && s.closing_cash != null);
-      setOpening(last ? String(Math.round(Number(last.closing_cash))) : '');
+      // A re-check must not replace what the cashier already typed.
+      setOpening((typed) => typed || (last ? String(Math.round(Number(last.closing_cash))) : ''));
       deny({ kind: 'open', suggested: Number(last?.closing_cash ?? 0) });
     } catch (e) {
-      deny({ kind: 'blocked', message: e instanceof Error ? e.message : String(e) });
+      deny({ kind: 'error', message: e instanceof Error ? e.message : String(e) });
     }
   };
 
@@ -89,19 +95,33 @@ export function ShiftGate({ children }: { children: ReactNode }) {
       await load();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
+      // The shift may be open after all: look before the cashier tries again.
+      if (lostAnswer(e)) await load();
     } finally {
       setBusy(false);
     }
   };
 
-  if (state.kind === 'loading') return <ActivityIndicator style={[common.screen, common.center]} />;
+  const reload = () => {
+    setState({ kind: 'loading' });
+    load();
+  };
+
+  if (state.kind === 'loading') return <Loading style={[common.screen, common.center]} />;
   if (state.kind === 'ready') return <>{children}</>;
+  if (state.kind === 'error') {
+    return (
+      <Screen title="Kasir">
+        <ErrorRetry message={state.message} onRetry={reload} />
+      </Screen>
+    );
+  }
   if (state.kind === 'blocked') {
     return (
       <Screen title="Kasir">
         <Card>
           <Text style={common.message}>{state.message}</Text>
-          <Button title="Muat ulang" onPress={load} />
+          <Button title="Muat ulang" onPress={reload} />
         </Card>
       </Screen>
     );
@@ -109,6 +129,7 @@ export function ShiftGate({ children }: { children: ReactNode }) {
   return (
     <Screen title="Kasir">
       <Card>
+        <LoadingOverlay visible={busy} label="Membuka kasir..." />
         <Text accessibilityRole="header" style={[common.title, { textAlign: 'center' }]}>Kasir Belum Dibuka</Text>
         <EmptyText>Buka kasir terlebih dahulu untuk mulai membuat transaksi di {outlet?.name}.</EmptyText>
         {!!state.suggested && <Text style={common.muted}>Kas akhir sebelumnya: {rupiah(state.suggested)}</Text>}
