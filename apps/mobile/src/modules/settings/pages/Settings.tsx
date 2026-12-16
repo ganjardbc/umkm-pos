@@ -4,7 +4,7 @@ import { ActivityIndicator, Alert, Image, Pressable, StyleSheet, Text, View } fr
 
 import { useAuth } from '../../../helpers/auth';
 import { useImageEditor } from '../../../helpers/useImageEditor';
-import { UPLOAD_CREATE, USER_UPDATE } from '../services/rbac';
+import { PROFILE_UPDATE, UPLOAD_CREATE, USER_UPDATE } from '../services/rbac';
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
 import { ImageEditBadge } from '../../../components/ImageEditBadge';
@@ -31,7 +31,7 @@ type Profile = {
 
 const dateTime = (value: string) => new Date(value).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' });
 
-// Mirrors the web's /profile. Its account menus have no mobile screens, so the menu holds what the app has.
+// Mirrors the web's /profile. The menu holds the screens the app has.
 export default function Menu() {
   const { session, outlet, request, signOut } = useAuth();
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -85,7 +85,12 @@ export default function Menu() {
       {profile && (
         <Card>
           <View style={common.between}>
-            <Text style={[common.title, { flex: 1 }]}>{profile.name}</Text>
+            <View style={{ flex: 1, gap: 8 }}>
+              <Text style={common.title}>{profile.name}</Text>
+              {outlet.permissions.includes(PROFILE_UPDATE) && (
+                <Button small variant="secondary" title="Edit Profil" onPress={() => router.push('/profile/edit')} />
+              )}
+            </View>
             <ImageEditBadge label="Ganti foto profil" busy={image.busy} onPress={canEditPhoto ? () => image.edit('Foto Profil', !!profile.avatar) : undefined}>
               {profile.avatar ? (
                 <Image accessibilityLabel="Foto profil" source={{ uri: profile.avatar }} style={[common.avatar, styles.avatar]} />

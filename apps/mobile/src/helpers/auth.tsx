@@ -27,6 +27,7 @@ type Auth = {
   signOut(): Promise<void>;
   selectOutlet(id: string): Promise<void>;
   renameMerchant(merchantName: string): Promise<void>;
+  renameUser(userName: string): Promise<void>;
   request<T>(path: string, options?: RequestOptions): Promise<T>;
 };
 
@@ -113,6 +114,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(next);
   };
 
+  const renameUser = async (userName: string) => {
+    if (!session) return;
+    const next = { ...session, userName };
+    await saveProfile(next);
+    setSession(next);
+  };
+
   const request = async <T,>(path: string, options: RequestOptions = {}) => {
     try {
       return await api<T>(path, {
@@ -133,7 +141,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ ready, session, outlet, notice, signIn, signOut, selectOutlet, renameMerchant, request }}
+      value={{ ready, session, outlet, notice, signIn, signOut, selectOutlet, renameMerchant, renameUser, request }}
     >
       {children}
     </AuthContext.Provider>
