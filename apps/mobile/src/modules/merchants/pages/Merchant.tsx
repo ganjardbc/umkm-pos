@@ -9,6 +9,8 @@ import { InfoRow } from '../../../components/InfoRow';
 import { Tag } from '../../../components/Tag';
 import { Screen } from '../../../components/Screen';
 import { useAuth } from '../../../helpers/auth';
+import { useImageEditor } from '../../../helpers/useImageEditor';
+import { UPLOAD_CREATE } from '../../settings/services/rbac';
 import { common } from '../../../styles/common';
 import { getOutlets, getOwnMerchant, type Merchant, type Outlet } from '../services/api';
 import { UPDATE } from '../services/rbac';
@@ -40,6 +42,9 @@ export default function MerchantDetail() {
       .catch((e) => setOutletsError(e instanceof Error ? e.message : String(e)));
   };
 
+  const image = useImageEditor(`/merchants/${merchant?.id}/image`, load);
+  const canEditLogo = !!outlet?.permissions.includes(UPDATE) && !!outlet.permissions.includes(UPLOAD_CREATE);
+
   // On focus, so the page is fresh when coming back from the edit screen.
   useFocusEffect(
     useCallback(() => {
@@ -60,6 +65,9 @@ export default function MerchantDetail() {
               {outlet?.permissions.includes(UPDATE) && (
                 <Button small variant="secondary" title="Edit Merchant" onPress={() => router.push('/merchant/edit')} />
               )}
+              {canEditLogo && (
+                <Button small variant="secondary" title={image.busy ? 'Menyimpan...' : 'Ganti Logo'} disabled={image.busy} onPress={() => image.edit('Logo Merchant', !!merchant.logo)} />
+              )}
             </View>
             {merchant.logo ? (
               <Image accessibilityLabel="Logo merchant" source={{ uri: merchant.logo }} style={[common.avatar, styles.logo]} />
@@ -69,6 +77,7 @@ export default function MerchantDetail() {
               </View>
             )}
           </View>
+          {!!image.error && <Text accessibilityLiveRegion="polite" style={common.error}>{image.error}</Text>}
           <View style={[common.divided, styles.grid]}>
             {[
               ['Nama Merchant', merchant.name],

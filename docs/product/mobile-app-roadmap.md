@@ -1,6 +1,6 @@
 # Aplikasi Mobile Kasir: Fitur Lanjutan
 
-**Status:** fase 1, 4, dan 5 sudah ditulis, belum diuji di perangkat dengan API berjalan.
+**Status:** fase 1, 3, 4, dan 5 sudah ditulis, belum diuji di perangkat dengan API berjalan.
 
 Lanjutan dari [rencana v1](mobile-app-plan.md). "Fase" di sini terpisah dari "tahap" di rencana v1.
 
@@ -50,6 +50,29 @@ Urutan fase 2 ke atas mengikuti masukan dari outlet percobaan.
 ### Tidak termasuk
 
 Push notification, suara, notifikasi stok dan shift.
+
+## Fase 3: Logo merchant dan foto profil
+
+### Cakupan
+
+- Ganti atau hapus logo di layar Merchant, foto profil di Lainnya.
+- Dari galeri, dipotong persegi, JPG/PNG/WebP, maksimal 5 MB.
+- Butuh development build baru (`expo-image-picker`).
+
+### Permission
+
+| Aksi | Permission |
+|---|---|
+| Logo merchant | `merchants.update` dan `upload.create` |
+| Foto profil | `user.update` dan `upload.create` |
+
+Kasir tidak punya `user.update`, jadi tidak bisa mengganti fotonya sendiri. Perlu endpoint API khusus kalau itu diinginkan.
+
+### API (sudah ada)
+
+- `POST /api/v1/uploads` (multipart, field `file`).
+- `PATCH` dan `DELETE /api/v1/merchants/:id/image`.
+- `PATCH` dan `DELETE /api/v1/users/:id/avatar`.
 
 ## Fase 4: Stok cepat
 

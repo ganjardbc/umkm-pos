@@ -14,6 +14,8 @@ export type RequestOptions = { method?: string; body?: unknown; token?: string; 
 
 export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const { method = 'GET', body, token, outletId } = options;
+  // fetch sets the multipart boundary itself.
+  const form = body instanceof FormData;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 15000);
   try {
@@ -21,11 +23,11 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
       method,
       signal: controller.signal,
       headers: {
-        'Content-Type': 'application/json',
+        ...(!form && { 'Content-Type': 'application/json' }),
         ...(token && { Authorization: `Bearer ${token}` }),
         ...(outletId && { 'X-Outlet-Id': outletId }),
       },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: form ? body : body === undefined ? undefined : JSON.stringify(body),
     });
     const json = await response.json().catch(() => null);
     if (!response.ok || !json?.success) {

@@ -3,6 +3,8 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useAuth } from '../../../helpers/auth';
+import { useImageEditor } from '../../../helpers/useImageEditor';
+import { UPLOAD_CREATE, USER_UPDATE } from '../services/rbac';
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
 import { ErrorRetry } from '../../../components/ErrorRetry';
@@ -43,7 +45,12 @@ export default function Menu() {
 
   useFocusEffect(useCallback(load, []));
 
+  const image = useImageEditor(`/users/${session?.userId}/avatar`, load);
+
   if (!session || !outlet) return null;
+
+  // The API has no self-service endpoint: changing your own photo needs user.update.
+  const canEditPhoto = outlet.permissions.includes(USER_UPDATE) && outlet.permissions.includes(UPLOAD_CREATE);
 
   const groups = [
     {
@@ -86,6 +93,10 @@ export default function Menu() {
               </View>
             )}
           </View>
+          {canEditPhoto && (
+            <Button small variant="secondary" title={image.busy ? 'Menyimpan...' : 'Ganti Foto'} disabled={image.busy} onPress={() => image.edit('Foto Profil', !!profile.avatar)} />
+          )}
+          {!!image.error && <Text accessibilityLiveRegion="polite" style={common.error}>{image.error}</Text>}
           <View style={[common.divided, styles.grid]}>
             {[
               ['Nama Pengguna', profile.username],
