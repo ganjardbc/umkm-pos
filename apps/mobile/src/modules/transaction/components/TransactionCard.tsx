@@ -1,43 +1,79 @@
 import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
+import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
 import { InfoRow } from '../../../components/InfoRow';
 import { Tag } from '../../../components/Tag';
+import { useAuth } from '../../../helpers/auth';
 import { common } from '../../../styles/common';
 import { rupiah } from '../../cashier/helpers/cart';
+import { SELL } from '../../cashier/services/rbac';
+import { canPay, nextStatus } from '../helpers/order';
+import { UPDATE_STATUS } from '../services/rbac';
 import { STATUS } from '../services/status-labels';
 import { PAYMENT_LABELS, type Sale } from '../utils/receipt';
+import { ReceiptActions } from './ReceiptActions';
 
 export type TransactionRow = Sale & {
   is_cancelled?: boolean;
   is_offline?: boolean;
   order_status?: string;
   order_source?: string;
+  customer_name_snapshot?: string | null;
+  users?: { name?: string } | null;
   cashier?: { name?: string } | null;
 };
 
-export function TransactionCard({ item, number }: { item: TransactionRow; number: number }) {
+// Mirrors the card of the web's /transaction, actions included.
+export function TransactionCard({ item, number, busy, onAdvance }: {
+  item: TransactionRow;
+  number: number;
+  busy: boolean;
+  onAdvance: (id: string, status: string) => void;
+}) {
+  const { session, outlet } = useAuth();
+  const can = (code: string) => !!outlet?.permissions.includes(code);
+  const next = nextStatus(item);
+  const open = (query = '') => router.push(`/transaction/${item.id}${query}`);
+  const fromCatalog = item.order_source === 'customer_catalog';
+
   return (
-    <Pressable accessibilityRole="button" onPress={() => router.push(`/transaction/${item.id}`)}>
     <Card>
-      <View style={common.between}>
-        <View style={{ flex: 1 }}>
-          <Text numberOfLines={1} style={common.productName}>{item.cashier?.name ?? '-'}</Text>
-          <Text style={common.muted}>#{number}</Text>
+      <Pressable accessibilityRole="button" onPress={() => open()} style={{ gap: 8 }}>
+        <View style={common.between}>
+          <View style={{ flex: 1 }}>
+            <Text numberOfLines={1} style={common.productName}>{item.customer_name_snapshot || item.users?.name || '-'}</Text>
+            <Text style={common.muted}>#{number}</Text>
+          </View>
+          <Tag label={item.is_cancelled ? 'Dibatalkan' : 'Aktif'} severity={item.is_cancelled ? 'danger' : 'info'} />
+          <Tag label={STATUS[item.order_status ?? ''] ?? item.order_status ?? '-'} severity="warn" />
         </View>
-        <Tag label={item.is_cancelled ? 'Batal' : 'Aktif'} severity={item.is_cancelled ? 'danger' : 'info'} />
-        <Tag label={STATUS[item.order_status ?? ''] ?? item.order_status ?? '-'} severity="warn" />
-      </View>
-      <InfoRow label="Sumber" value={(item.order_source ?? '-').toUpperCase()} />
-      <InfoRow label="Mode" value={item.is_offline ? 'Offline' : 'Online'} />
-      <InfoRow label="Pembayaran" value={PAYMENT_LABELS[item.payment_method] ?? item.payment_method ?? 'Pending'} />
-      <InfoRow label="Item" value={`${item.transaction_items.reduce((sum, i) => sum + i.qty, 0)}x`} />
-      <InfoRow label="Tanggal" value={new Date(item.created_at).toLocaleString('id-ID')} />
-      <View style={common.divided}>
-        <InfoRow label="Total" value={rupiah(item.total_amount)} valueStyle={common.price} />
+        <View style={[common.divided, { gap: 8 }]}>
+          <View style={common.between}>
+            <Text style={common.muted}>Sumber</Text>
+            <Tag label={fromCatalog ? 'CC' : 'POS'} severity={fromCatalog ? 'warn' : 'info'} />
+          </View>
+          <View style={common.between}>
+            <Text style={common.muted}>Mode</Text>
+            <Tag label={item.is_offline ? 'Offline' : 'Online'} severity={item.is_offline ? 'danger' : 'success'} />
+          </View>
+          <InfoRow label="Pembayaran" value={PAYMENT_LABELS[item.payment_method] ?? item.payment_method ?? 'Pending'} />
+          <InfoRow label="Item" value={`${item.transaction_items.length}x`} />
+          <InfoRow label="Tanggal" value={new Date(item.created_at).toLocaleString('id-ID')} />
+        </View>
+        <View style={common.divided}>
+          <InfoRow label="Total" value={rupiah(item.total_amount)} valueStyle={common.price} />
+        </View>
+      </Pressable>
+      <View style={[common.divided, common.chips]}>
+        {next && can(UPDATE_STATUS) && <Button small title={next.label} variant="outline" disabled={busy} onPress={() => onAdvance(item.id, next.status)} />}
+        <Button small title="Detail" variant="secondary" onPress={() => open()} />
+        {canPay(item) && can(SELL) && <Button small title="Bayar" disabled={busy} onPress={() => open('?panel=pay')} />}
+        {item.payment_method !== 'pending' && !item.is_cancelled && outlet && (
+          <ReceiptActions printOnly sale={item} header={{ outlet: outlet.name, cashier: item.cashier?.name ?? session?.userName ?? '-' }} />
+        )}
       </View>
     </Card>
-    </Pressable>
   );
 }
