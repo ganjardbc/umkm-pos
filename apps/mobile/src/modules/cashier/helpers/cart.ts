@@ -27,6 +27,9 @@ export type Line = {
   qty: number;
   stock: number;
   options: Option[];
+  thumbnail?: string | null;
+  category?: string;
+  note?: string;
 };
 export type Discount = { type: 'amount' | 'percent'; value: number } | null;
 export type PaymentMethod = 'cash' | 'debit' | 'e-wallet' | 'qris';
@@ -46,7 +49,17 @@ export function addLine(lines: Line[], product: Product, options: Option[] = [])
   const unitPrice = money(Number(product.price) + options.reduce((sum, o) => sum + o.price_delta, 0));
   return [
     ...lines,
-    { key, productId: product.id, name: product.name, unitPrice, qty: 1, stock: product.stock_qty, options },
+    {
+      key,
+      productId: product.id,
+      name: product.name,
+      unitPrice,
+      qty: 1,
+      stock: product.stock_qty,
+      options,
+      thumbnail: product.thumbnail,
+      category: product.product_categories?.name,
+    },
   ];
 }
 
@@ -58,6 +71,9 @@ export function setQty(lines: Line[], key: string, qty: number): Line[] {
   if (qtyInCart(lines, line.productId) - line.qty + qty > line.stock) return lines;
   return lines.map((l) => (l.key === key ? { ...l, qty } : l));
 }
+
+export const setNote = (lines: Line[], key: string, note: string) =>
+  lines.map((l) => (l.key === key ? { ...l, note } : l));
 
 export function totals(lines: Line[], discount: Discount) {
   const subtotal = lines.reduce((sum, l) => sum + l.unitPrice * l.qty, 0);
@@ -141,6 +157,7 @@ export const itemsPayload = (lines: Line[]) =>
   lines.map((l) => ({
     product_id: l.productId,
     qty: l.qty,
+    customer_note: l.note?.trim() || undefined,
     option_ids: l.options.length ? l.options.map((o) => o.option_id) : undefined,
   }));
 export type CheckoutPayload = ReturnType<typeof checkoutPayload>;

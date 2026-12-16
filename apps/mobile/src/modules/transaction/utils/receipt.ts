@@ -13,6 +13,7 @@ export type Sale = {
   transaction_items: {
     product_name_snapshot: string;
     options_snapshot?: { name: string }[] | null;
+    customer_note?: string | null;
     price_snapshot: string | number;
     qty: number;
     subtotal: string | number;

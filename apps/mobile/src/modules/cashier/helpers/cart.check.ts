@@ -60,3 +60,9 @@ assert.equal(order.pay_now, false);
 assert.equal('discount_type' in order, false);
 assert.equal(order.cash_received, undefined);
 assert.deepEqual([order.table_id, order.customer_id], ['t', 'c']);
+
+// Item notes travel trimmed, blank ones are left out, and picture and category come from the product.
+const noted = cart.addLine([], { ...coffee, thumbnail: 'u', product_categories: { name: 'Minuman' } });
+assert.deepEqual([noted[0].thumbnail, noted[0].category], ['u', 'Minuman']);
+assert.equal(cart.itemsPayload(cart.setNote(noted, 'p1', ' tanpa gula '))[0].customer_note, 'tanpa gula');
+assert.equal(cart.itemsPayload(cart.setNote(noted, 'p1', '  '))[0].customer_note, undefined);

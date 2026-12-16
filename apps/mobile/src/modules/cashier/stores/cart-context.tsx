@@ -29,6 +29,7 @@ type Cart = Stored & {
   setShift(shift: { id?: string; canSell: boolean }): void;
   add(product: cart.Product, options?: cart.Option[]): void;
   changeQty(key: string, qty: number): void;
+  setNote(key: string, note: string): void;
   setDiscount(discount: cart.Discount): void;
   clear(): void;
   setTable(table: Ref | null): void;
@@ -160,6 +161,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         setShift,
         add: (product, options) => edit({ lines: cart.addLine(current.lines, product, options) }),
         changeQty: (lineKey, qty) => edit({ lines: cart.setQty(current.lines, lineKey, qty) }),
+        setNote: (lineKey, note) => edit({ lines: cart.setNote(current.lines, lineKey, note) }),
         setDiscount: (discount) => edit({ discount }),
         clear: () => edit({ lines: [], discount: null, table: null, customer: null }),
         setTable: (table) => edit({ table }),

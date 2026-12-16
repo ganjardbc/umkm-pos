@@ -1,18 +1,25 @@
-import type { ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, Text } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { common } from '../styles/common';
 import { Button } from './Button';
+import { ChoiceMark } from './ChoiceMark';
 import { EmptyText } from './EmptyText';
 
-/** Full-sheet single choice. `header` holds a search box or similar above the list. */
+/** Single choice, looking like the product option sheet: pick one, then confirm. `header` holds a search box or similar. */
 export function PickerModal(props: {
   title: string;
   items: { id: string; label: string; hint?: string }[] | null;
+  selected?: string;
+  confirmTitle: string;
   onPick: (id: string) => void;
   onClose: () => void;
   header?: ReactNode;
 }) {
+  const [chosen, setChosen] = useState(props.selected);
+  // A search can drop the chosen row from the list.
+  const listed = !!props.items?.some((item) => item.id === chosen);
+
   return (
     <Modal animationType="slide" presentationStyle="pageSheet" onRequestClose={props.onClose}>
       <ScrollView contentContainerStyle={[common.screen, { flex: 0 }]} keyboardShouldPersistTaps="handled">
@@ -20,18 +27,25 @@ export function PickerModal(props: {
         {props.header}
         {!props.items && <EmptyText>Memuat...</EmptyText>}
         {props.items?.length === 0 && <EmptyText>Tidak ada data.</EmptyText>}
-        {props.items?.map((item) => (
-          <Pressable
-            key={item.id}
-            accessibilityRole="button"
-            onPress={() => props.onPick(item.id)}
-            style={[common.divided, { minHeight: 44 }]}
-          >
-            <Text style={common.message}>{item.label}</Text>
-            {!!item.hint && <Text style={common.muted}>{item.hint}</Text>}
-          </Pressable>
-        ))}
-        <Button title="Tutup" variant="text" onPress={props.onClose} />
+        <View style={{ gap: 4 }}>
+          {props.items?.map((item) => (
+            <Pressable
+              key={item.id}
+              accessibilityRole="radio"
+              accessibilityState={{ checked: item.id === chosen }}
+              onPress={() => setChosen(item.id)}
+              style={[common.between, { minHeight: 44 }]}
+            >
+              <View style={{ flex: 1 }}>
+                <Text style={common.message}>{item.label}</Text>
+                {!!item.hint && <Text style={common.muted}>{item.hint}</Text>}
+              </View>
+              <ChoiceMark on={item.id === chosen} />
+            </Pressable>
+          ))}
+        </View>
+        <Button title={props.confirmTitle} disabled={!listed} onPress={() => chosen && props.onPick(chosen)} />
+        <Button title="Batal" variant="text" onPress={props.onClose} />
       </ScrollView>
     </Modal>
   );

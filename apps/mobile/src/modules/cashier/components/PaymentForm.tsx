@@ -10,6 +10,9 @@ import { colors, tags } from '../../../styles/theme';
 import { PAYMENT_LABELS } from '../../transaction/utils/receipt';
 import * as cart from '../helpers/cart';
 
+// Same notes as the web's payment modal.
+const CASH_BILLS = [1000, 2000, 5000, 10000, 20000, 50000, 100000];
+
 export function PaymentForm(props: {
   method: cart.PaymentMethod;
   setMethod: (method: cart.PaymentMethod) => void;
@@ -77,8 +80,21 @@ export function PaymentForm(props: {
 
       {method === 'cash' ? (
         <>
-          <Field label="Uang Tunai Diterima" keyboardType="number-pad" onChangeText={setCash} value={cash} />
-          <Button title="Uang Pas" variant="outline" onPress={() => setCash(String(Math.ceil(sums.total)))} />
+          <Field
+            label="Uang Tunai Diterima"
+            keyboardType="number-pad"
+            // Shown as rupiah, kept as digits.
+            onChangeText={(text) => setCash(text.replace(/\D/g, ''))}
+            placeholder="Rp0"
+            value={cash ? cart.rupiah(cash) : ''}
+          />
+          <View style={common.chips}>
+            <Button small title="Uang Pas" onPress={() => setCash(String(Math.ceil(sums.total)))} />
+            {CASH_BILLS.map((bill) => (
+              <Button key={bill} small title={`+${cart.rupiah(bill)}`} variant="secondary" onPress={() => setCash(String(received + bill))} />
+            ))}
+            {!!cash && <Button small title="Hapus" variant="text" onPress={() => setCash('')} />}
+          </View>
           <View style={styles.box}>
   <InfoRow label="Kembalian" value={cart.rupiah(Math.max(0, received - sums.total))} labelStyle={common.message} valueStyle={[common.productName, { color: colors.success }]} />
 </View>

@@ -138,6 +138,7 @@ export default function TransactionDetail() {
           <View key={i} style={{ gap: 2 }}>
             <InfoRow label={`${item.qty}x ${item.product_name_snapshot}`} value={rupiah(item.subtotal)} labelStyle={common.message} />
             {!!item.options_snapshot?.length && <Text style={common.muted}>+ {item.options_snapshot.map((o) => o.name).join(', ')}</Text>}
+            {!!item.customer_note && <Text style={common.muted}>Catatan: {item.customer_note}</Text>}
           </View>
         ))}
         <View style={common.divided}>

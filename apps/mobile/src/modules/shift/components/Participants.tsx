@@ -91,6 +91,7 @@ export function Participants(props: {
       {users !== undefined && (
         <PickerModal
           title="Tambah kasir"
+          confirmTitle="Tambahkan"
           items={users?.map((u) => ({ id: u.id, label: u.name })) ?? null}
           onClose={() => setUsers(undefined)}
           onPick={(userId) => {
