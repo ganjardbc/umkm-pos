@@ -59,6 +59,7 @@ export default function Menu() {
       items: [
         { show: outlet.permissions.includes(MERCHANT_READ), label: 'Merchant', description: 'Informasi usaha', icon: 'building', color: stats.blue, route: '/merchant' },
         { show: outlet.permissions.includes(SHIFT_READ), label: 'Shift', description: 'Catat kas, peserta, dan tutup kasir', icon: 'desktop', color: stats.orange, route: '/shift' },
+        { show: outlet.permissions.includes(PRODUCT_READ), label: 'Produk', description: 'Lihat produk dan sesuaikan stok', icon: 'box', color: stats.purple, route: '/products' },
         // The list comes from the products endpoint, so it needs both.
         { show: outlet.permissions.includes(STOCK_READ) && outlet.permissions.includes(PRODUCT_READ), label: 'Stok', description: 'Cek dan sesuaikan stok', icon: 'box', color: stats.blue, route: '/stock' },
         { show: outlet.permissions.includes(CUSTOMER_READ), label: 'Pelanggan', description: 'Daftar dan riwayat belanja', icon: 'users', color: stats.green, route: '/customers' },
