@@ -57,7 +57,8 @@ export default function Outlets() {
         ))}
       </View>
       <Button title="Pakai Outlet Ini" disabled={!chosen} onPress={confirm} />
-      {router.canGoBack() && <Button title="Batal" variant="text" onPress={leave} />}
+      {/* Not router.canGoBack(): read during render it is not reactive, so the button came and went. */}
+      {!!outlet && <Button title="Batal" variant="text" onPress={leave} />}
     </ScrollView>
   );
 }
