@@ -84,7 +84,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Dashbor',
+          title: 'Dashbord',
           tabBarIcon: icon('dashboard'),
           href: outlet.permissions.includes(REPORT_READ) ? undefined : null,
         }}
