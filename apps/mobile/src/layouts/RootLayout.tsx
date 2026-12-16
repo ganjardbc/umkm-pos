@@ -63,6 +63,8 @@ function Screens() {
         <Stack.Screen name="transaction/[id]" options={{ title: 'Detail' }} />
         <Stack.Screen name="notifications" options={{ title: 'Notifikasi' }} />
         <Stack.Screen name="stock" options={{ title: 'Stok' }} />
+        <Stack.Screen name="customers/index" options={{ title: 'Pelanggan' }} />
+        <Stack.Screen name="customers/[id]" options={{ title: 'Detail' }} />
         <Stack.Screen name="shift" options={{ title: 'Shift' }} />
         <Stack.Screen name="merchant/index" options={{ title: 'Merchant' }} />
         <Stack.Screen name="merchant/edit" options={{ title: 'Edit' }} />

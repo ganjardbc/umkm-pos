@@ -1,6 +1,6 @@
 # Aplikasi Mobile Kasir: Fitur Lanjutan
 
-**Status:** fase 1 dan 4 sudah ditulis, belum diuji di perangkat dengan API berjalan.
+**Status:** fase 1, 4, dan 5 sudah ditulis, belum diuji di perangkat dengan API berjalan.
 
 Lanjutan dari [rencana v1](mobile-app-plan.md). "Fase" di sini terpisah dari "tahap" di rencana v1.
 
@@ -78,6 +78,32 @@ Dikerjakan sebelum fase 2 dan 3 karena tidak butuh perubahan API atau build nati
 ### Tidak termasuk
 
 Filter stok menipis, riwayat pergerakan stok, stock opname.
+
+## Fase 5: Pelanggan
+
+### Cakupan
+
+- Layar Pelanggan (Lainnya): daftar, cari nama atau nomor, 20 per halaman.
+- Tambah pelanggan: nama, nomor, catatan. Nomor unik per merchant.
+- Detail: jumlah transaksi, total belanja, kunjungan terakhir, dan 10 transaksi terakhir dari semua outlet.
+- Kalau jawaban server tidak diterima saat menambah, aplikasi mencari nama itu dan tidak mengirim ulang sendiri.
+
+### Permission
+
+| Aksi | Permission |
+|---|---|
+| Daftar dan detail | `customer.read` |
+| Tambah | `customer.create` |
+
+### API (sudah ada)
+
+- `GET /api/v1/customers?search&page&limit`
+- `GET /api/v1/customers/:id`
+- `POST /api/v1/customers`
+
+### Tidak termasuk
+
+Ubah dan hapus pelanggan (tetap di web), membuka detail transaksi dari riwayat.
 
 ## Tetap di web
 

@@ -12,6 +12,7 @@ import { common } from '../../../styles/common';
 import { colors, stats } from '../../../styles/theme';
 import { READ as MERCHANT_READ } from '../../merchants/services/rbac';
 import { SHIFT_READ } from '../../shift/services/rbac';
+import { CUSTOMER_READ } from '../../transaction/services/rbac';
 import { PRODUCT_READ } from '../../cashier/services/rbac';
 import { READ as STOCK_READ } from '../../stock/services/rbac';
 
@@ -52,6 +53,7 @@ export default function Menu() {
         { show: outlet.permissions.includes(SHIFT_READ), label: 'Shift', description: 'Catat kas, peserta, dan tutup kasir', icon: 'desktop', color: stats.orange, route: '/shift' },
         // The list comes from the products endpoint, so it needs both.
         { show: outlet.permissions.includes(STOCK_READ) && outlet.permissions.includes(PRODUCT_READ), label: 'Stok', description: 'Cek dan sesuaikan stok', icon: 'box', color: stats.blue, route: '/stock' },
+        { show: outlet.permissions.includes(CUSTOMER_READ), label: 'Pelanggan', description: 'Daftar dan riwayat belanja', icon: 'users', color: stats.green, route: '/customers' },
       ],
     },
     {
