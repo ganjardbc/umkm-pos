@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
@@ -6,11 +6,12 @@ import { useAuth } from '../lib/auth';
 import * as cart from '../lib/cart';
 import { useCart } from '../lib/cart-context';
 import { PAYMENT_LABELS } from '../printer/receipt';
-import { Button, Chip, styles, toNumber } from '../ui';
+import { colors } from '../theme';
+import { Button, Field, styles, toNumber } from '../ui';
 
 export default function Cart() {
   const { outlet } = useAuth();
-  const { lines, discount, pending, shift, changeQty, setDiscount, checkout, discardPending } = useCart();
+  const { lines, discount, pending, shift, changeQty, setDiscount, clear, checkout, discardPending } = useCart();
   const [method, setMethod] = useState<cart.PaymentMethod>('cash');
   const [cash, setCash] = useState('');
   const [busy, setBusy] = useState(false);
@@ -20,6 +21,13 @@ export default function Cart() {
   const sums = cart.totals(lines, canDiscount ? discount : null);
   const received = toNumber(cash);
   const short = method === 'cash' && received < sums.total;
+  const count = lines.reduce((sum, l) => sum + l.qty, 0);
+
+  const emptyCart = () =>
+    Alert.alert('Kosongkan Keranjang', 'Apakah Anda yakin ingin mengosongkan keranjang?', [
+      { text: 'Batal', style: 'cancel' },
+      { text: 'Kosongkan', style: 'destructive', onPress: clear },
+    ]);
 
   const pay = async () => {
     setBusy(true);
@@ -41,99 +49,134 @@ export default function Cart() {
 
   if (pending) {
     return (
-      <View style={[styles.screen, styles.center]}>
+      <View style={[styles.appScreen, styles.center]}>
         <Text accessibilityRole="header" style={styles.title}>Pembayaran belum pasti</Text>
         <Text style={styles.message}>
           Jawaban server tidak diterima. Tekan "Coba lagi": transaksi tidak akan tercatat dua kali.
         </Text>
         {!!error && <Text style={styles.error}>{error}</Text>}
         <Button title={busy ? 'Mengirim...' : 'Coba lagi'} disabled={busy} onPress={pay} />
-        <Button title="Lepas" disabled={busy} onPress={giveUp} />
+        <Button title="Lepas" variant="danger" disabled={busy} onPress={giveUp} />
       </View>
     );
   }
 
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={[styles.screen, { flex: 0, flexGrow: 1 }]} keyboardShouldPersistTaps="handled">
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: colors.appBg }}>
+      <Stack.Screen options={{ title: `Keranjang (${count})` }} />
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }} keyboardShouldPersistTaps="handled">
+        {!lines.length && <Text style={[styles.muted, { textAlign: 'center' }]}>Keranjang masih kosong</Text>}
+        {!!lines.length && <Button title="Kosongkan" variant="danger" onPress={emptyCart} />}
         {lines.map((l) => (
-          <View key={l.key} style={[styles.row, styles.line]}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.message}>{l.name}</Text>
-              {l.options.length > 0 && <Text>{l.options.map((o) => o.name).join(', ')}</Text>}
-              <Text>{cart.rupiah(l.unitPrice * l.qty)}</Text>
+          <View key={l.key} style={[styles.card, styles.productCard]}>
+            <View style={styles.between}>
+              <Text style={[styles.productName, { flex: 1 }]}>{l.name}</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel={`Hapus ${l.name}`} hitSlop={12} onPress={() => changeQty(l.key, 0)}>
+                <Text style={{ color: colors.danger }}>Hapus</Text>
+              </Pressable>
             </View>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Kurangi ${l.name}`} onPress={() => changeQty(l.key, l.qty - 1)} style={styles.chip}>
-              <Text style={styles.bold}>−</Text>
-            </Pressable>
-            <Text style={styles.bold}>{l.qty}</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel={`Tambah ${l.name}`} onPress={() => changeQty(l.key, l.qty + 1)} style={styles.chip}>
-              <Text style={styles.bold}>+</Text>
-            </Pressable>
+            {l.options.map((o) => (
+              <Text key={o.option_id} style={styles.muted}>
+                {o.group_name}: {o.name}
+                {o.price_delta > 0 ? ` (+${cart.rupiah(o.price_delta)})` : ''}
+              </Text>
+            ))}
+            <View style={styles.between}>
+              <Text style={[styles.productName, { color: colors.primary }]}>{cart.rupiah(l.unitPrice)}</Text>
+              <View style={[styles.line, { gap: 8 }]}>
+                <Pressable accessibilityRole="button" accessibilityLabel={`Kurangi ${l.name}`} onPress={() => changeQty(l.key, l.qty - 1)} style={styles.round}>
+                  <Text style={styles.roundText}>−</Text>
+                </Pressable>
+                <Text style={[styles.productName, { minWidth: 28, textAlign: 'center' }]}>{l.qty}</Text>
+                <Pressable accessibilityRole="button" accessibilityLabel={`Tambah ${l.name}`} onPress={() => changeQty(l.key, l.qty + 1)} style={styles.round}>
+                  <Text style={styles.roundText}>+</Text>
+                </Pressable>
+              </View>
+            </View>
+            <View style={[styles.between, { borderTopWidth: 1, borderColor: colors.divider, paddingTop: 12 }]}>
+              <Text style={styles.message}>Subtotal</Text>
+              <Text style={styles.productName}>{cart.rupiah(l.unitPrice * l.qty)}</Text>
+            </View>
           </View>
         ))}
 
-        {canDiscount && (
-          <>
-            <Text style={styles.bold}>Diskon</Text>
-            <View style={styles.chips}>
-              <Chip label="Tanpa" selected={!discount} onPress={() => setDiscount(null)} />
-              <Chip label="Rp" selected={discount?.type === 'amount'} onPress={() => setDiscount({ type: 'amount', value: 0 })} />
-              <Chip label="%" selected={discount?.type === 'percent'} onPress={() => setDiscount({ type: 'percent', value: 0 })} />
-            </View>
-            {discount && (
-              <TextInput
-                accessibilityLabel="Nilai diskon"
-                keyboardType="number-pad"
-                onChangeText={(text) => {
-                  const value = toNumber(text);
-                  setDiscount({ type: discount.type, value: discount.type === 'percent' ? Math.min(value, 100) : value });
-                }}
-                placeholder={discount.type === 'percent' ? 'Persen' : 'Rupiah'}
-                style={styles.input}
-                value={discount.value ? String(discount.value) : ''}
-              />
-            )}
-          </>
-        )}
+        <View style={[styles.card, styles.productCard]}>
+          <View style={styles.chips}>
+            {(['cash', 'debit', 'e-wallet', 'qris'] as const).map((m) => (
+              <Pressable
+                key={m}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: method === m }}
+                onPress={() => setMethod(m)}
+                style={[styles.tile, method === m && styles.tileOn]}
+              >
+                <Text style={[styles.productName, { color: method === m ? colors.primary : colors.faint }]}>{PAYMENT_LABELS[m]}</Text>
+              </Pressable>
+            ))}
+          </View>
 
-        {sums.discount > 0 && (
-          <Text style={styles.message}>
-            Subtotal {cart.rupiah(sums.subtotal)} · Diskon -{cart.rupiah(sums.discount)}
-          </Text>
-        )}
-        <Text style={styles.title}>Total {cart.rupiah(sums.total)}</Text>
+          {canDiscount && (
+            <>
+              <Text style={styles.label}>Diskon</Text>
+              <View style={styles.chips}>
+                {(['amount', 'percent'] as const).map((type) => (
+                  <Button
+                    key={type}
+                    title={type === 'amount' ? 'Rp' : '%'}
+                    variant={discount?.type === type ? undefined : 'outline'}
+                    // Tapping the active type again turns the discount off, like the web.
+                    onPress={() => setDiscount(discount?.type === type ? null : { type, value: 0 })}
+                  />
+                ))}
+              </View>
+              {discount && (
+                <Field
+                  label={discount.type === 'percent' ? 'Nilai diskon (%)' : 'Nilai diskon (Rp)'}
+                  keyboardType="number-pad"
+                  onChangeText={(text) => {
+                    const value = toNumber(text);
+                    setDiscount({ type: discount.type, value: discount.type === 'percent' ? Math.min(value, 100) : value });
+                  }}
+                  value={discount.value ? String(discount.value) : ''}
+                />
+              )}
+              {sums.discount > 0 && (
+                <Text style={styles.muted}>
+                  Subtotal {cart.rupiah(sums.subtotal)}, diskon -{cart.rupiah(sums.discount)}
+                </Text>
+              )}
+            </>
+          )}
 
-        <View style={styles.chips}>
-          {(['cash', 'debit', 'e-wallet', 'qris'] as const).map((m) => (
-            <Chip key={m} label={PAYMENT_LABELS[m]} selected={method === m} onPress={() => setMethod(m)} />
-          ))}
+          <View style={[styles.box, styles.between]}>
+            <Text style={styles.message}>Total Pembayaran</Text>
+            <Text style={styles.price}>{cart.rupiah(sums.total)}</Text>
+          </View>
+
+          {method === 'cash' ? (
+            <>
+              <Field label="Uang Tunai Diterima" keyboardType="number-pad" onChangeText={setCash} value={cash} />
+              <Button title="Uang Pas" variant="outline" onPress={() => setCash(String(Math.ceil(sums.total)))} />
+              <View style={[styles.box, styles.between]}>
+                <Text style={styles.message}>Kembalian</Text>
+                <Text style={[styles.productName, { color: '#059669' }]}>{cart.rupiah(Math.max(0, received - sums.total))}</Text>
+              </View>
+            </>
+          ) : (
+            <Text style={styles.muted}>Pastikan pembayaran sudah diterima sebelum menekan Bayar.</Text>
+          )}
         </View>
-        {method === 'cash' ? (
-          <>
-            <TextInput
-              accessibilityLabel="Uang diterima"
-              keyboardType="number-pad"
-              onChangeText={setCash}
-              placeholder="Uang diterima (Rp)"
-              style={styles.input}
-              value={cash}
-            />
-            <Chip label="Uang pas" selected={false} onPress={() => setCash(String(Math.ceil(sums.total)))} />
-            <Text style={styles.message}>Kembalian: {cart.rupiah(Math.max(0, received - sums.total))}</Text>
-          </>
-        ) : (
-          <Text style={styles.message}>Pastikan pembayaran sudah diterima sebelum menekan Bayar.</Text>
-        )}
+      </ScrollView>
 
+      <View style={styles.footer}>
         {!shift.canSell && <Text style={styles.error}>Kasir belum siap. Kembali ke layar sebelumnya.</Text>}
         {!!error && <Text accessibilityLiveRegion="assertive" style={styles.error}>{error}</Text>}
         <Button
-          title={busy ? 'Memproses...' : `Bayar ${cart.rupiah(sums.total)}`}
+          title={busy ? 'Memproses...' : `Bayar Sekarang · ${cart.rupiah(sums.total)}`}
           disabled={busy || !lines.length || short || !shift.canSell}
           onPress={pay}
         />
-      </ScrollView>
+      </View>
     </KeyboardAvoidingView>
   );
 }

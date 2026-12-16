@@ -14,6 +14,9 @@ export type Product = {
   price: string | number;
   stock_qty: number;
   is_active?: boolean;
+  min_stock?: number;
+  thumbnail?: string | null;
+  product_categories?: { name: string } | null;
   product_option_groups?: OptionGroup[];
 };
 export type Line = {

@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
@@ -8,10 +9,13 @@ import { api } from '../lib/api';
 import { AuthProvider, useAuth } from '../lib/auth';
 import { CartProvider } from '../lib/cart-context';
 import { isOlder } from '../lib/session';
+import { colors, font } from '../theme';
 import { styles } from '../ui';
 
 export default function RootLayout() {
   const [outdated, setOutdated] = useState(false);
+  // Icons only: if loading fails the tabs still have their labels.
+  useFonts({ primeicons: require('../../assets/fonts/primeicons.ttf') });
 
   useEffect(() => {
     // If the check itself fails, let the cashier work; the next launch checks again.
@@ -47,18 +51,17 @@ function Screens() {
 
   // Order matters: when a guard closes, the first screen still allowed is shown.
   return (
-    <Stack>
+    <Stack screenOptions={{ headerTintColor: colors.primary, headerTitleStyle: { color: colors.text, fontSize: font.lead } }}>
       <Stack.Protected guard={!!outlet}>
-        <Stack.Screen name="index" options={{ title: 'Kasir' }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Kembali' }} />
         <Stack.Screen name="cart" options={{ title: 'Keranjang' }} />
         <Stack.Screen name="receipt" options={{ title: 'Struk' }} />
-        <Stack.Screen name="menu" options={{ title: 'Menu' }} />
       </Stack.Protected>
       <Stack.Protected guard={!!session}>
         <Stack.Screen name="outlets" options={{ title: 'Pilih outlet' }} />
       </Stack.Protected>
       <Stack.Protected guard={!session}>
-        <Stack.Screen name="login" options={{ title: 'Masuk' }} />
+        <Stack.Screen name="login" options={{ title: 'Masuk', headerShown: false }} />
       </Stack.Protected>
       {/* Open without login so printing can be tested without a reachable API. */}
       <Stack.Screen name="printer" options={{ title: 'Printer' }} />

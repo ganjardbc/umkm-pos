@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
 import { Text, View } from 'react-native';
 
-import { useAuth } from '../lib/auth';
-import { Button, styles } from '../ui';
+import { useAuth } from '../../lib/auth';
+import { Button, styles } from '../../ui';
 
 export default function Menu() {
   const { session, outlet, signOut } = useAuth();

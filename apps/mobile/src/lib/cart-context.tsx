@@ -19,6 +19,7 @@ type Cart = Stored & {
   add(product: cart.Product, options?: cart.Option[]): void;
   changeQty(key: string, qty: number): void;
   setDiscount(discount: cart.Discount): void;
+  clear(): void;
   checkout(method: cart.PaymentMethod, cashReceived: number): Promise<void>;
   discardPending(): void;
 };
@@ -119,6 +120,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         add: (product, options) => edit({ lines: cart.addLine(current.lines, product, options) }),
         changeQty: (lineKey, qty) => edit({ lines: cart.setQty(current.lines, lineKey, qty) }),
         setDiscount: (discount) => edit({ discount }),
+        clear: () => edit({ lines: [], discount: null }),
         checkout,
         discardPending: () => {
           save({ ...current, pending: null });

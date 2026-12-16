@@ -1,11 +1,11 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 
 import { useAuth } from './lib/auth';
 import { rupiah } from './lib/cart';
 import { useCart } from './lib/cart-context';
-import { Button, styles, toNumber } from './ui';
+import { Button, Field, styles, toNumber } from './ui';
 
 type Shift = { id: string; status: string; closing_cash?: string | number | null };
 type Participant = { user_id: string; participant_removed_at?: string | null };
@@ -91,26 +91,26 @@ export function ShiftGate({ children }: { children: ReactNode }) {
   if (state.kind === 'ready') return <>{children}</>;
   if (state.kind === 'blocked') {
     return (
-      <View style={[styles.screen, styles.center]}>
-        <Text style={styles.message}>{state.message}</Text>
-        <Button title="Muat ulang" onPress={load} />
+      <View style={[styles.appScreen, styles.center]}>
+        <View style={[styles.card, styles.productCard]}>
+          <Text style={styles.message}>{state.message}</Text>
+          <Button title="Muat ulang" onPress={load} />
+        </View>
       </View>
     );
   }
   return (
-    <View style={[styles.screen, styles.center]}>
-      <Text accessibilityRole="header" style={styles.title}>Buka kasir</Text>
-      {!!state.suggested && <Text>Kas akhir sebelumnya: {rupiah(state.suggested)}</Text>}
-      <TextInput
-        accessibilityLabel="Kas awal"
-        keyboardType="number-pad"
-        onChangeText={setOpening}
-        placeholder="Kas awal (Rp)"
-        style={styles.input}
-        value={opening}
-      />
-      {!!error && <Text style={styles.error}>{error}</Text>}
-      <Button title={busy ? 'Membuka...' : 'Buka kasir'} disabled={busy || opening === ''} onPress={openShift} />
+    <View style={[styles.appScreen, styles.center]}>
+      <View style={[styles.card, styles.productCard]}>
+        <Text accessibilityRole="header" style={[styles.title, { textAlign: 'center' }]}>Kasir Belum Dibuka</Text>
+        <Text style={[styles.muted, { textAlign: 'center' }]}>
+          Buka kasir terlebih dahulu untuk mulai membuat transaksi di {outlet?.name}.
+        </Text>
+        {!!state.suggested && <Text style={styles.muted}>Kas akhir sebelumnya: {rupiah(state.suggested)}</Text>}
+        <Field label="Kas awal (Rp)" keyboardType="number-pad" onChangeText={setOpening} value={opening} />
+        {!!error && <Text style={styles.error}>{error}</Text>}
+        <Button title={busy ? 'Membuka...' : 'Buka Kasir'} disabled={busy || opening === ''} onPress={openShift} />
+      </View>
     </View>
   );
 }

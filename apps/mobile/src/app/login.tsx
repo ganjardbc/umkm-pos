@@ -1,10 +1,11 @@
+import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, Text, TextInput } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 
 import { ApiError } from '../lib/api';
 import { useAuth } from '../lib/auth';
-import { Button, styles } from '../ui';
+import { Button, Field, styles } from '../ui';
 
 export default function Login() {
   const { signIn, notice } = useAuth();
@@ -26,34 +27,39 @@ export default function Login() {
   };
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={[styles.screen, styles.center]}
-    >
-      {!!notice && <Text accessibilityLiveRegion="polite" style={styles.message}>{notice}</Text>}
-      <TextInput
-        accessibilityLabel="Email"
-        autoCapitalize="none"
-        autoComplete="email"
-        keyboardType="email-address"
-        onChangeText={setEmail}
-        placeholder="Email"
-        style={styles.input}
-        value={email}
-      />
-      <TextInput
-        accessibilityLabel="Kata sandi"
-        autoComplete="current-password"
-        onChangeText={setPassword}
-        onSubmitEditing={submit}
-        placeholder="Kata sandi"
-        secureTextEntry
-        style={styles.input}
-        value={password}
-      />
-      {!!error && <Text accessibilityLiveRegion="assertive" style={styles.error}>{error}</Text>}
-      <Button title={busy ? 'Memproses...' : 'Masuk'} disabled={busy || !email || !password} onPress={submit} />
-      <Button title="Uji printer" onPress={() => router.push('/printer')} />
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+      <ScrollView contentContainerStyle={styles.authScreen} keyboardShouldPersistTaps="handled">
+        <View style={styles.card}>
+          <Image
+            accessibilityLabel="insell.id"
+            resizeMode="contain"
+            source={require('../../assets/insell-logo.png')}
+            style={styles.logo}
+          />
+          {!!notice && <Text accessibilityLiveRegion="polite" style={styles.message}>{notice}</Text>}
+          <Field
+            label="Email"
+            autoCapitalize="none"
+            autoComplete="email"
+            keyboardType="email-address"
+            onChangeText={setEmail}
+            value={email}
+          />
+          <Field
+            label="Kata Sandi"
+            autoCapitalize="none"
+            autoComplete="current-password"
+            onChangeText={setPassword}
+            onSubmitEditing={submit}
+            secureTextEntry
+            value={password}
+          />
+          {!!error && <Text accessibilityLiveRegion="assertive" style={styles.error}>{error}</Text>}
+          <Button title={busy ? 'Memproses...' : 'Masuk'} disabled={busy || !email || !password} onPress={submit} />
+          <Button title="Uji printer" variant="text" onPress={() => router.push('/printer')} />
+          <Text style={styles.version}>Versi {Constants.expoConfig?.version}</Text>
+        </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }

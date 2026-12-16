@@ -1,0 +1,12 @@
+import { Text, type ColorValue } from 'react-native';
+
+// PrimeIcons, the set the web uses. Codes come from primeicons.css.
+const GLYPHS = { dashboard: '\uea12', desktop: '', list: '', bars: '', ellipsis: '\ue951', check: '\ue909', chevronDown: '' };
+
+export function Icon(props: { name: keyof typeof GLYPHS; color: ColorValue; size?: number }) {
+  return (
+    <Text accessible={false} style={{ fontFamily: 'primeicons', fontSize: props.size ?? 20, color: props.color }}>
+      {GLYPHS[props.name]}
+    </Text>
+  );
+}

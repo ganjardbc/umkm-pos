@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Modal, ScrollView, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 
 import * as cart from './lib/cart';
-import { Button, Chip, styles } from './ui';
+import { colors, radius } from './theme';
+import { Button, styles } from './ui';
 
 /** Mount only while a product is being configured, so choices start fresh each time. */
 export function OptionDialog(props: {
@@ -20,30 +21,55 @@ export function OptionDialog(props: {
       <ScrollView contentContainerStyle={[styles.screen, { flex: 0 }]}>
         <Text accessibilityRole="header" style={styles.title}>{props.product.name}</Text>
         {groups.map((group) => (
-          <View key={group.id} style={{ gap: 8 }}>
-            <Text style={styles.bold}>
-              {group.name}{group.is_required ? ' (wajib)' : ''}
-            </Text>
-            <View style={styles.chips}>
-              {group.product_options.map((option) => (
-                <Chip
+          <View key={group.id} style={{ gap: 4 }}>
+            <View style={styles.between}>
+              <Text style={styles.productName}>{group.name}</Text>
+              <Text style={styles.muted}>
+                {group.is_required ? 'Wajib' : 'Opsional'}{group.allow_multiple ? ', boleh banyak' : ''}
+              </Text>
+            </View>
+            {group.product_options.map((option) => {
+              const on = !!chosen[group.id]?.includes(option.id);
+              return (
+                <Pressable
                   key={option.id}
-                  label={Number(option.price_delta) ? `${option.name} +${cart.rupiah(option.price_delta)}` : option.name}
-                  selected={!!chosen[group.id]?.includes(option.id)}
+                  accessibilityRole={group.allow_multiple ? 'checkbox' : 'radio'}
+                  accessibilityState={{ checked: on }}
                   onPress={() =>
                     setChosen((all) => ({ ...all, [group.id]: cart.toggleChoice(group, all[group.id] ?? [], option.id) }))
                   }
-                />
-              ))}
-            </View>
+                  style={[styles.between, { minHeight: 44 }]}
+                >
+                  <Text style={[styles.message, { flex: 1 }]}>
+                    {option.name}
+                    {Number(option.price_delta) > 0 && <Text style={styles.muted}>  +{cart.rupiah(option.price_delta)}</Text>}
+                  </Text>
+                  <View
+                    style={{
+                      width: 20,
+                      height: 20,
+                      borderRadius: group.allow_multiple ? radius.md - 2 : radius.full,
+                      borderWidth: on && !group.allow_multiple ? 6 : 1,
+                      borderColor: on ? colors.primary : colors.border,
+                      backgroundColor: on && group.allow_multiple ? colors.primary : colors.white,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    {on && group.allow_multiple && <Text style={{ color: colors.white, fontSize: 12 }}>✓</Text>}
+                  </View>
+                </Pressable>
+              );
+            })}
           </View>
         ))}
+        <Text style={styles.price}>{cart.rupiah(price)}</Text>
         <Button
-          title={`Tambah · ${cart.rupiah(price)}`}
+          title="Tambah ke Keranjang"
           disabled={!cart.choicesComplete(groups, chosen)}
           onPress={() => props.onConfirm(options)}
         />
-        <Button title="Batal" onPress={props.onClose} />
+        <Button title="Batal" variant="text" onPress={props.onClose} />
       </ScrollView>
     </Modal>
   );

@@ -89,7 +89,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       userName: data.user.name,
       merchantName: data.user.merchant?.name ?? '',
       outlets,
-      outletId: outlets.length === 1 ? outlets[0].id : await previousOutletId(data.user.id, outlets),
+      // Straight to work: the first outlet, unless an expired session was on another one.
+      outletId: (await previousOutletId(data.user.id, outlets)) ?? outlets[0].id,
     };
     await SecureStore.setItemAsync(TOKEN_KEY, next.token);
     await saveProfile(next);

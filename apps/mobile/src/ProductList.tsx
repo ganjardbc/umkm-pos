@@ -1,12 +1,13 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { FlatList, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { FlatList, Image, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { useAuth } from './lib/auth';
 import * as cart from './lib/cart';
 import { useCart } from './lib/cart-context';
 import { OptionDialog } from './OptionDialog';
-import { Button, Chip, styles } from './ui';
+import { colors } from './theme';
+import { Button, styles, Tag } from './ui';
 
 type Category = { id: string; name: string };
 const PAGE_SIZE = 20;
@@ -71,57 +72,105 @@ export function ProductList() {
   };
 
   return (
-    <View style={styles.screen}>
+    <View style={styles.appScreen}>
       <TextInput
         accessibilityLabel="Cari produk"
         onChangeText={setSearch}
-        placeholder="Cari produk"
-        style={styles.input}
+        placeholder="Cari produk..."
+        style={[styles.input, { backgroundColor: colors.white }]}
         value={search}
       />
       {categories.length > 0 && (
-        <ScrollView horizontal style={{ flexGrow: 0 }} contentContainerStyle={{ gap: 8 }}>
-          <Chip label="Semua" selected={!category} onPress={() => setCategory('')} />
-          {categories.map((c) => (
-            <Chip key={c.id} label={c.name} selected={category === c.id} onPress={() => setCategory(c.id)} />
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, flexShrink: 0 }} contentContainerStyle={{ gap: 8 }}>
+          {[{ id: '', name: 'Semua Kategori' }, ...categories].map((c) => (
+            <Pressable
+              key={c.id}
+              accessibilityRole="button"
+              accessibilityState={{ selected: category === c.id }}
+              hitSlop={8}
+              onPress={() => setCategory(c.id)}
+            >
+              <Tag label={c.name} severity={category === c.id ? 'success' : 'secondary'} />
+            </Pressable>
           ))}
         </ScrollView>
       )}
-      {!!error && <Text style={styles.error}>{error}</Text>}
+      {!!error && (
+        <View>
+          <Text style={styles.error}>Produk gagal dimuat. {error}</Text>
+          <Button title="Coba Lagi" variant="text" onPress={() => load(1)} />
+        </View>
+      )}
       {!!pending && <Text style={styles.error}>Ada pembayaran yang belum pasti. Buka keranjang.</Text>}
       <FlatList
         data={products.filter((p) => p.is_active !== false)}
         keyExtractor={(p) => p.id}
         keyboardShouldPersistTaps="handled"
-        ListEmptyComponent={<Text style={styles.message}>Tidak ada produk.</Text>}
+        numColumns={2}
+        columnWrapperStyle={{ gap: 12 }}
+        contentContainerStyle={{ gap: 12, padding: 4 }}
+        ListEmptyComponent={error ? undefined : <Text style={[styles.muted, { textAlign: 'center' }]}>Produk tidak ditemukan.</Text>}
         onEndReached={() => paging.current.more && load(paging.current.page + 1)}
         renderItem={({ item }) => {
           const inCart = cart.qtyInCart(lines, item.id);
           const soldOut = item.stock_qty - inCart <= 0;
+          const low = !soldOut && item.stock_qty <= (item.min_stock ?? 0);
           return (
             <Pressable
               accessibilityRole="button"
               accessibilityState={{ disabled: soldOut || !!pending }}
               disabled={soldOut || !!pending}
               onPress={() => press(item)}
-              style={[styles.row, styles.line, soldOut && styles.disabled]}
+              style={[styles.card, styles.gridCard, soldOut && styles.disabled]}
             >
-              <View style={{ flex: 1 }}>
-                <Text style={styles.message}>{item.name}</Text>
-                <Text>
-                  {cart.rupiah(item.price)} · {soldOut ? 'habis' : `stok ${item.stock_qty}`}
-                </Text>
+              <View>
+                {item.thumbnail ? (
+                  <Image source={{ uri: item.thumbnail }} style={styles.productImage} />
+                ) : (
+                  <View style={styles.productImage} />
+                )}
+                {(soldOut || low) && (
+                  <View style={{ position: 'absolute', top: 0, right: 0 }}>
+                    <Tag label={soldOut ? 'Habis' : 'Stok Menipis'} severity={soldOut ? 'danger' : 'warn'} />
+                  </View>
+                )}
+                {!!item.product_option_groups?.length && (
+                  <View style={{ position: 'absolute', bottom: 8, left: 8 }}>
+                    <Tag label="Ada pilihan" severity="info" />
+                  </View>
+                )}
               </View>
-              {inCart > 0 && <Text style={styles.bold}>{inCart}</Text>}
+              <Text numberOfLines={1} style={styles.productName}>{item.name}</Text>
+              <View style={styles.between}>
+                <Text numberOfLines={1} style={[styles.muted, { flex: 1 }]}>{item.product_categories?.name ?? '-'}</Text>
+                </View>
+              <Text style={styles.muted}>Stok: {item.stock_qty}</Text>
+              <View style={styles.between}>
+                <Text style={styles.price}>{cart.rupiah(item.price)}</Text>
+                {inCart > 0 && <Tag label={`${inCart}×`} severity="success" />}
+              </View>
             </Pressable>
           );
         }}
       />
-      <Button
-        title={count ? `Keranjang (${count}) · ${cart.rupiah(total)}` : 'Keranjang kosong'}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Buka keranjang, ${count} item, ${cart.rupiah(total)}`}
+        accessibilityState={{ disabled: !count && !pending }}
         disabled={!count && !pending}
         onPress={() => router.push('/cart')}
-      />
+        style={[styles.card, styles.cartBar]}
+      >
+        <View style={{ gap: 4 }}>
+          <Text style={styles.muted}>Keranjang Outlet</Text>
+          <Text style={styles.productName}>
+            {count} Item  |  <Text style={!!total && { color: colors.primary }}>{cart.rupiah(total)}</Text>
+          </Text>
+        </View>
+        <View style={styles.round}>
+          <Text style={styles.roundText}>→</Text>
+        </View>
+      </Pressable>
       {configuring && (
         <OptionDialog
           product={configuring}

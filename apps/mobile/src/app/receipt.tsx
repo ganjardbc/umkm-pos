@@ -51,7 +51,7 @@ export default function Receipt() {
         <Button title="Cetak struk" disabled={busy} onPress={printReceipt} />
       )}
       <Button title="Bagikan" onPress={() => Share.share({ message: text })} />
-      <Button title="Transaksi baru" onPress={() => router.dismissTo('/')} />
+      <Button title="Transaksi baru" onPress={() => router.dismissTo('/cashier')} />
     </ScrollView>
   );
 }
