@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '../../../components/Button';
+import { AlertInfo } from '../../../components/AlertInfo';
 import { Card } from '../../../components/Card';
 import { EmptyState } from '../../../components/EmptyState';
 import { ErrorRetry } from '../../../components/ErrorRetry';
@@ -128,10 +129,10 @@ export default function ShiftPage() {
   const owner = shift?.shift_owner?.name ?? shift?.participants.find((p) => p.user_id === shift.shift_owner_id)?.user_name ?? '-';
   // The open shift as this user sees it: on duty, removed from it, or only looking on.
   const state = active
-    ? ({ icon: 'lockOpen', tone: tags.success } as const)
+    ? ({ icon: 'lockOpen', severity: 'success', note: '' } as const)
     : mine
-      ? ({ icon: 'ban', tone: tags.danger } as const)
-      : ({ icon: 'eye', tone: tags.warn } as const);
+      ? ({ icon: 'ban', severity: 'danger', note: 'Anda telah dikeluarkan dari kasir bertugas. Hubungi penanggung jawab untuk mengaktifkan kembali.' } as const)
+      : ({ icon: 'eye', severity: 'warn', note: 'Anda bukan kasir bertugas saat ini. Untuk ikut bertugas, minta penanggung jawab menambahkan Anda.' } as const);
   // Newest first; a copy, so the loaded shift is not reordered.
   const recent = [...(shift?.cash_entries ?? [])].reverse();
   const money = shift
@@ -191,21 +192,17 @@ export default function ShiftPage() {
               <View style={{ flex: 1, gap: 4 }}>
                 <Text style={common.bold}>Kasir sedang buka</Text>
                 <Text style={common.muted}>{duration(shift.start_time, now)}</Text>
-                <Text style={common.muted}>
-                  Dibuka {owner} pukul {new Date(shift.start_time).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
-                </Text>
               </View>
-              <View style={[common.stepNumber, { backgroundColor: state.tone.bg }]}>
-                <Icon name={state.icon} color={state.tone.fg} />
+              <View style={[common.stepNumber, { backgroundColor: tags[state.severity].bg }]}>
+                <Icon name={state.icon} color={tags[state.severity].fg} />
               </View>
             </View>
-            {!active && (
-              <Text style={mine ? common.error : common.message}>
-                {mine
-                  ? 'Anda telah dikeluarkan dari kasir bertugas. Hubungi penanggung jawab untuk mengaktifkan kembali.'
-                  : 'Anda bukan kasir bertugas saat ini. Untuk ikut bertugas, minta penanggung jawab menambahkan Anda.'}
-              </Text>
-            )}
+            <AlertInfo
+              severity="info"
+              icon="info"
+              description={`Dibuka ${owner} pukul ${new Date(shift.start_time).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}`}
+            />
+            {!!state.note && <AlertInfo severity={state.severity} icon={state.icon} description={state.note} />}
           </Card>
 
           <Card>

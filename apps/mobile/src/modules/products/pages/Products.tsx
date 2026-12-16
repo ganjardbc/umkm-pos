@@ -3,6 +3,7 @@ import { useCallback, useRef, useState } from 'react';
 import { FlatList, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { AlertInfo } from '../../../components/AlertInfo';
 import { EmptyState } from '../../../components/EmptyState';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { PageTitle } from '../../../components/PageTitle';
@@ -10,7 +11,7 @@ import { Tag } from '../../../components/Tag';
 import { Loading } from '../../../components/Loading';
 import { useAuth } from '../../../helpers/auth';
 import { common } from '../../../styles/common';
-import { colors, radius, tags } from '../../../styles/theme';
+import { colors } from '../../../styles/theme';
 import { rupiah, type Product } from '../../cashier/helpers/cart';
 
 type Item = Product & { is_active: boolean };
@@ -71,9 +72,7 @@ export default function Products() {
         ListHeaderComponent={
           <View style={{ gap: 12 }}>
             <PageTitle title="Produk" />
-            <View accessibilityRole="alert" style={styles.info}>
-              <Text style={[common.message, { color: tags.info.fg }]}>Tambah, ubah, dan hapus produk hanya tersedia di web.</Text>
-            </View>
+            <AlertInfo severity="info" icon="info" description="Tambah, ubah, dan hapus produk hanya tersedia di web." />
             <TextInput
               accessibilityLabel="Cari produk"
               onChangeText={setSearch}
@@ -114,6 +113,5 @@ export default function Products() {
 }
 
 const styles = StyleSheet.create({
-  info: { backgroundColor: tags.info.bg, borderRadius: radius.md, padding: 12 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
 });
