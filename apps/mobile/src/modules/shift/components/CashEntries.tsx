@@ -8,11 +8,14 @@ import { show, type Money } from '../helpers/summary';
 
 export type CashEntryRow = { id: string; type: 'in' | 'out'; amount: Money; reason: string; created_at?: string; created_by_name?: string | null };
 
-/** "Catatan Kas", as on the web. `children` holds the record buttons. */
-export function CashEntries({ entries, children }: { entries: CashEntryRow[]; children?: ReactNode }) {
+/** "Catatan Kas", as on the web. `action` sits beside the heading. */
+export function CashEntries({ entries, action }: { entries: CashEntryRow[]; action?: ReactNode }) {
   return (
     <Card>
-      <Text style={common.bold}>Catatan Kas</Text>
+      <View style={common.between}>
+        <Text style={common.bold}>Catatan Kas</Text>
+        {action}
+      </View>
       {!entries.length && <Text style={common.muted}>Belum ada catatan kas.</Text>}
       {entries.map((entry) => (
         <View key={entry.id} style={[common.between, common.divided]}>
@@ -28,7 +31,6 @@ export function CashEntries({ entries, children }: { entries: CashEntryRow[]; ch
           </View>
         </View>
       ))}
-      {children}
     </Card>
   );
 }

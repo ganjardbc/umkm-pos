@@ -6,6 +6,7 @@ import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
 import { EmptyState } from '../../../components/EmptyState';
 import { ErrorRetry } from '../../../components/ErrorRetry';
+import { Icon } from '../../../components/Icon';
 import { Loading } from '../../../components/Loading';
 import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { PageTitle } from '../../../components/PageTitle';
@@ -14,7 +15,7 @@ import { Sheet } from '../../../components/Sheet';
 import { Tabs } from '../../../components/Tabs';
 import { useAuth } from '../../../helpers/auth';
 import { common } from '../../../styles/common';
-import { colors } from '../../../styles/theme';
+import { colors, tags } from '../../../styles/theme';
 import { SHIFT_OPEN } from '../../cashier/services/rbac';
 import { CashEntries, type CashEntryRow } from '../components/CashEntries';
 import { CashEntryForm } from '../components/CashEntryForm';
@@ -46,10 +47,9 @@ export default function ShiftPage() {
   // undefined: loading; null: no open shift.
   const [shift, setShift] = useState<Shift | null | undefined>();
   const [required, setRequired] = useState(true);
-  const [sheet, setSheet] = useState<'open' | 'close' | 'in' | 'out' | null>(null);
+  const [sheet, setSheet] = useState<'open' | 'close' | 'in' | 'out' | 'entries' | null>(null);
   // Kept apart from `shift`: the close sheet stays open after the shift is gone.
   const [closingId, setClosingId] = useState('');
-  const [managing, setManaging] = useState(false);
   const [userCount, setUserCount] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
   const [busy, setBusy] = useState(false);
@@ -86,7 +86,6 @@ export default function ShiftPage() {
         clearInterval(timer);
         setShift(undefined);
         setSheet(null);
-        setManaging(false);
         setActionError('');
       };
     }, [outlet?.id]),
@@ -127,6 +126,14 @@ export default function ShiftPage() {
   const showStaff = !!shift && (userCount ?? shift.participants.length) > 1;
   const count = (type: 'in' | 'out') => shift?.cash_entries.filter((e) => e.type === type).length ?? 0;
   const owner = shift?.shift_owner?.name ?? shift?.participants.find((p) => p.user_id === shift.shift_owner_id)?.user_name ?? '-';
+  // The open shift as this user sees it: on duty, removed from it, or only looking on.
+  const state = active
+    ? ({ icon: 'lockOpen', tone: tags.success } as const)
+    : mine
+      ? ({ icon: 'ban', tone: tags.danger } as const)
+      : ({ icon: 'eye', tone: tags.warn } as const);
+  // Newest first; a copy, so the loaded shift is not reordered.
+  const recent = [...(shift?.cash_entries ?? [])].reverse();
   const money = shift
     ? [
         ['Kas Awal', show(shift.opening_cash), 'Saat kasir dibuka'],
@@ -136,8 +143,29 @@ export default function ShiftPage() {
       ]
     : [];
 
+  // Shown next to the pinned buttons when there are any, so it is seen wherever the page is scrolled.
+  const failure = !!actionError && <Text accessibilityLiveRegion="assertive" style={common.error}>{actionError}</Text>;
+
   return (
-    <Screen>
+    <Screen
+      inTab
+      footer={
+        shift &&
+        canRecord && (
+          <>
+            {failure}
+            <View style={{ flexDirection: 'row', gap: 8 }}>
+              <View style={{ flex: 1 }}>
+                <Button title="+ Kas Masuk" disabled={busy} onPress={() => setSheet('in')} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Button title="- Kas Keluar" variant="danger" disabled={busy} onPress={() => setSheet('out')} />
+              </View>
+            </View>
+          </>
+        )
+      }
+    >
       {header}
       {!!error && <ErrorRetry message={error} onRetry={load} />}
       {shift === undefined && !error && <Loading />}
@@ -155,12 +183,11 @@ export default function ShiftPage() {
           action={required && can(SHIFT_OPEN) ? { title: 'Buka Kasir', onPress: () => setSheet('open') } : undefined}
         />
       )}
-      {!!actionError && <Text accessibilityLiveRegion="assertive" style={common.error}>{actionError}</Text>}
+      {!(shift && canRecord) && failure}
       {shift && (
         <>
           <Card>
-            <View style={{ flexDirection: 'row', gap: 12 }}>
-              <View style={styles.dot} />
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <View style={{ flex: 1, gap: 4 }}>
                 <Text style={common.bold}>Kasir sedang buka</Text>
                 <Text style={common.muted}>{duration(shift.start_time, now)}</Text>
@@ -168,18 +195,10 @@ export default function ShiftPage() {
                   Dibuka {owner} pukul {new Date(shift.start_time).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
                 </Text>
               </View>
+              <View style={[common.stepNumber, { backgroundColor: state.tone.bg }]}>
+                <Icon name={state.icon} color={state.tone.fg} />
+              </View>
             </View>
-            {can(SHIFT_UPDATE) && (
-              <Button
-                title="Tutup Kasir"
-                variant="danger"
-                disabled={busy}
-                onPress={() => {
-                  setClosingId(shift.id);
-                  setSheet('close');
-                }}
-              />
-            )}
             {!active && (
               <Text style={mine ? common.error : common.message}>
                 {mine
@@ -189,57 +208,50 @@ export default function ShiftPage() {
             )}
           </Card>
 
-          <View style={common.chips}>
-            {money.map(([label, value, hint]) => (
-              <View key={label} style={styles.money}>
-                <Text style={common.muted}>{label}</Text>
-                <Text style={common.bold}>{value}</Text>
-                <Text style={common.muted}>{hint}</Text>
-              </View>
-            ))}
+          <Card>
             {shift.expected_cash_live != null ? (
-              <View style={[styles.money, styles.wide]}>
+              <View style={{ gap: 4 }}>
                 <Text style={common.muted}>Kas Seharusnya</Text>
-                <Text style={common.bold}>{show(shift.expected_cash_live)}</Text>
+                <Text style={common.title}>{show(shift.expected_cash_live)}</Text>
                 <Text style={common.muted}>Hanya terlihat oleh pemilik. Diperbarui saat halaman dimuat ulang.</Text>
               </View>
             ) : (
-              <View style={[styles.money, styles.wide, styles.hidden]}>
+              <View style={styles.hidden}>
                 <Text style={common.value}>Kas seharusnya disembunyikan</Text>
                 <Text style={common.muted}>Hitung uang di laci dulu. Angka sistem muncul setelah kas akhir diisi.</Text>
               </View>
             )}
-          </View>
-
-          <CashEntries entries={shift.cash_entries}>
-            {canRecord && (
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                <View style={{ flex: 1 }}>
-                  <Button title="+ Kas Masuk" disabled={busy} onPress={() => setSheet('in')} />
+            <View style={[common.chips, common.divided]}>
+              {money.map(([label, value, hint]) => (
+                <View key={label} style={styles.money}>
+                  <Text style={common.muted}>{label}</Text>
+                  <Text style={common.bold}>{value}</Text>
+                  <Text style={common.muted}>{hint}</Text>
                 </View>
-                <View style={{ flex: 1 }}>
-                  <Button title="- Kas Keluar" variant="danger" disabled={busy} onPress={() => setSheet('out')} />
-                </View>
-              </View>
-            )}
-          </CashEntries>
+              ))}
+            </View>
+          </Card>
 
-          {showStaff && (
-            <>
-              <Card>
-                {/* The list below has its own heading. */}
-                {!managing && (
-                  <>
-                    <Text style={common.bold}>Kasir Bertugas</Text>
-                    <Text style={common.muted}>
-                      {shift.participants.filter((p) => !p.participant_removed_at).map((p) => p.user_name).join(', ') || 'Belum ada kasir bertugas.'}
-                    </Text>
-                  </>
-                )}
-                <Button title={managing ? 'Sembunyikan' : 'Kelola dan Serah Terima'} variant="secondary" onPress={() => setManaging(!managing)} />
-              </Card>
-              {managing && <Participants shiftId={shift.id} ownerId={shift.shift_owner_id} people={shift.participants} busy={busy} act={act} />}
-            </>
+          <CashEntries
+            entries={recent.slice(0, 3)}
+            action={recent.length > 3 && <Button small title={`Semua (${recent.length})`} variant="outline" onPress={() => setSheet('entries')} />}
+          />
+
+          {showStaff && <Participants shiftId={shift.id} ownerId={shift.shift_owner_id} people={shift.participants} busy={busy} act={act} />}
+
+          {/* Set apart so it is not mistaken for the red button pinned below. */}
+          {can(SHIFT_UPDATE) && (
+            <View style={{ marginTop: 24 }}>
+              <Button
+                title="Tutup Kasir"
+                variant="danger"
+                disabled={busy}
+                onPress={() => {
+                  setClosingId(shift.id);
+                  setSheet('close');
+                }}
+              />
+            </View>
           )}
         </>
       )}
@@ -255,6 +267,12 @@ export default function ShiftPage() {
         />
       )}
       {sheet === 'close' && <CloseShiftSheet shiftId={closingId} onClosed={load} onClose={() => setSheet(null)} />}
+      {sheet === 'entries' && (
+        <Sheet title="Semua Catatan Kas" onClose={() => setSheet(null)}>
+          <CashEntries entries={recent} />
+          <Button title="Tutup" variant="text" onPress={() => setSheet(null)} />
+        </Sheet>
+      )}
       {shift && (sheet === 'in' || sheet === 'out') && (
         <Sheet title="Catat Kas" busy={busy} onClose={() => setSheet(null)}>
           <CashEntryForm
@@ -275,8 +293,6 @@ export default function ShiftPage() {
 }
 
 const styles = StyleSheet.create({
-  dot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.success, marginTop: 4 },
-  money: { flexGrow: 1, flexBasis: '46%', gap: 4, padding: 12, borderRadius: 12, backgroundColor: colors.white },
-  wide: { flexBasis: '100%' },
-  hidden: { borderWidth: 1, borderStyle: 'dashed', borderColor: colors.border },
+  money: { flexGrow: 1, flexBasis: '46%', gap: 4 },
+  hidden: { gap: 4, padding: 12, borderRadius: 12, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.border },
 });

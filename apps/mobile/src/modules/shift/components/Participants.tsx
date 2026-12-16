@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Alert, Pressable, Text, View } from 'react-native';
 
 import { useAuth } from '../../../helpers/auth';
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
+import { Icon } from '../../../components/Icon';
 import { PickerModal } from '../../../components/PickerModal';
 import { common } from '../../../styles/common';
+import { colors } from '../../../styles/theme';
 import { SHIFT_UPDATE, USER_READ } from '../services/rbac';
 
 export type Participant = {
@@ -37,6 +39,24 @@ export function Participants(props: {
       { text: title, onPress: () => act(send) },
     ]);
 
+  // Android shows three alert buttons at most, so no more actions fit here.
+  const actions = (p: Participant) =>
+    Alert.alert(p.user_name, undefined, [
+      { text: 'Batal', style: 'cancel' },
+      {
+        text: 'Serahkan',
+        onPress: () =>
+          confirm('Serah terima', `Serahkan kasir ke ${p.user_name}?`, () =>
+            request(`/shifts/${shiftId}/handoff`, { method: 'POST', body: { target_user_id: p.user_id } }),
+          ),
+      },
+      {
+        text: 'Keluarkan',
+        style: 'destructive',
+        onPress: () => confirm('Keluarkan', `Keluarkan ${p.user_name} dari shift?`, () => request(`${path}/${p.user_id}`, { method: 'DELETE' })),
+      },
+    ]);
+
   const openPicker = async () => {
     setUsers(null);
     setError('');
@@ -51,41 +71,34 @@ export function Participants(props: {
 
   return (
     <Card>
-      <Text style={common.label}>Kasir bertugas</Text>
+      <View style={common.between}>
+        <Text style={[common.bold, { flex: 1 }]}>Kasir Bertugas</Text>
+        {manage && outlet?.permissions.includes(USER_READ) && <Button small title="+ Tambah kasir" variant="outline" disabled={busy} onPress={openPicker} />}
+      </View>
+      {!people.length && <Text style={common.muted}>Belum ada kasir bertugas.</Text>}
       {people.map((p) => (
-        <View key={p.user_id} style={common.between}>
+        <View key={p.user_id} style={[common.between, { minHeight: 44 }]}>
           <Text style={[p.participant_removed_at ? common.muted : common.message, { flex: 1 }]}>
             {p.user_name}
             {p.user_id === ownerId ? ' (pemilik)' : p.participant_removed_at ? ' (dikeluarkan)' : ''}
           </Text>
           {manage && p.user_id !== ownerId && !p.participant_removed_at && (
-            <>
-              <Button
-                small
-                title="Serahkan"
-                variant="outline"
-                disabled={busy}
-                onPress={() =>
-                  confirm('Serah terima', `Serahkan kasir ke ${p.user_name}?`, () =>
-                    request(`/shifts/${shiftId}/handoff`, { method: 'POST', body: { target_user_id: p.user_id } }),
-                  )
-                }
-              />
-              <Button
-                small
-                title="Keluarkan"
-                variant="danger"
-                disabled={busy}
-                onPress={() => confirm('Keluarkan', `Keluarkan ${p.user_name} dari shift?`, () => request(`${path}/${p.user_id}`, { method: 'DELETE' }))}
-              />
-            </>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Aksi untuk ${p.user_name}`}
+              disabled={busy}
+              onPress={() => actions(p)}
+              hitSlop={12}
+              style={busy && common.disabled}
+            >
+              <Icon name="ellipsis" color={colors.muted} />
+            </Pressable>
           )}
           {manage && !!p.participant_removed_at && (
             <Button small title="Kembalikan" variant="outline" disabled={busy} onPress={() => act(() => request(`${path}/${p.user_id}/restore`, { method: 'PATCH' }))} />
           )}
         </View>
       ))}
-      {manage && outlet?.permissions.includes(USER_READ) && <Button title="Tambah kasir" variant="outline" disabled={busy} onPress={openPicker} />}
       {users !== undefined && (
         <PickerModal
           title="Tambah kasir"
