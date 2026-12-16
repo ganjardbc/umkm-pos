@@ -124,6 +124,9 @@ export default function ShiftPage() {
   const mine = shift?.participants.find((p) => p.user_id === session.userId);
   const active = !!mine && !mine.participant_removed_at;
   const canRecord = required && active && can(SHIFT_UPDATE);
+  // Same rule as the API: on duty, shift owner, or an owner of any outlet.
+  const isOwner = session.outlets.some((o) => o.role.split(', ').includes('owner'));
+  const canClose = can(SHIFT_UPDATE) && (active || isOwner || shift?.shift_owner_id === session.userId);
   const showStaff = !!shift && (userCount ?? shift.participants.length) > 1;
   const count = (type: 'in' | 'out') => shift?.cash_entries.filter((e) => e.type === type).length ?? 0;
   const owner = shift?.shift_owner?.name ?? shift?.participants.find((p) => p.user_id === shift.shift_owner_id)?.user_name ?? '-';
@@ -237,7 +240,7 @@ export default function ShiftPage() {
           {showStaff && <Participants shiftId={shift.id} ownerId={shift.shift_owner_id} people={shift.participants} busy={busy} act={act} />}
 
           {/* Set apart so it is not mistaken for the red button pinned below. */}
-          {can(SHIFT_UPDATE) && (
+          {canClose && (
             <View style={{ marginTop: 24 }}>
               <Button
                 title="Tutup Kasir"
