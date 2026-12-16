@@ -7,12 +7,15 @@ import { Icon } from '../components/Icon';
 import { useAuth } from '../helpers/auth';
 import { colors, font } from '../styles/theme';
 import { common } from '../styles/common';
+import { READ as NOTIFICATION_READ } from '../modules/notification/services/rbac';
+import { useNotifications } from '../modules/notification/stores/notification-context';
 import { REPORT_READ } from '../modules/dashboard/services/rbac';
 import { READ } from '../modules/transaction/services/rbac';
 
 export default function TabsLayout() {
   const { session, outlet, request } = useAuth();
   const insets = useSafeAreaInsets();
+  const { unread } = useNotifications();
 
   // Catches an expired or deactivated session at launch: request() signs out on 401.
   useEffect(() => {
@@ -41,20 +44,37 @@ export default function TabsLayout() {
         // Height includes the status bar; the extra over the default 44 is the top and bottom breathing room.
         headerStyle: [common.header, { height: insets.top + 54 }],
         headerRight: () => (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`${session.merchantName}, outlet ${outlet.name}. Ganti outlet`}
-            disabled={!many}
-            onPress={() => router.push('/outlets')}
-            hitSlop={6}
-            style={({ pressed }) => [common.switcher, pressed && { backgroundColor: colors.primary50 }]}
-          >
-            <View style={common.switcherAvatar}>
-              <Text style={common.switcherInitial}>{outlet.name.charAt(0).toUpperCase()}</Text>
-            </View>
-            <Text numberOfLines={1} style={[common.switcherName, { flexShrink: 1 }]}>{outlet.name}</Text>
-            {many && <Icon name="chevronDown" size={10} color={colors.muted} />}
-          </Pressable>
+          <View style={common.headerActions}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${session.merchantName}, outlet ${outlet.name}. Ganti outlet`}
+              disabled={!many}
+              onPress={() => router.push('/outlets')}
+              hitSlop={6}
+              style={({ pressed }) => [common.switcher, pressed && { backgroundColor: colors.primary50 }]}
+            >
+              <View style={common.switcherAvatar}>
+                <Text style={common.switcherInitial}>{outlet.name.charAt(0).toUpperCase()}</Text>
+              </View>
+              <Text numberOfLines={1} style={[common.switcherName, { flexShrink: 1 }]}>{outlet.name}</Text>
+              {many && <Icon name="chevronDown" size={10} color={colors.muted} />}
+            </Pressable>
+            {outlet.permissions.includes(NOTIFICATION_READ) && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={unread ? `Notifikasi, ${unread} belum dibaca` : 'Notifikasi'}
+                onPress={() => router.push('/notifications')}
+                hitSlop={12}
+              >
+                <Icon name="bell" color={colors.muted} />
+                {unread > 0 && (
+                  <View style={common.badge}>
+                    <Text style={common.badgeText}>{unread > 9 ? '9+' : unread}</Text>
+                  </View>
+                )}
+              </Pressable>
+            )}
+          </View>
         ),
       }}
     >

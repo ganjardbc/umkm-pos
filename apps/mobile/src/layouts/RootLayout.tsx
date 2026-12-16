@@ -7,6 +7,7 @@ import { ActivityIndicator, Text, View } from 'react-native';
 
 import { api } from '../services/api';
 import { AuthProvider, useAuth } from '../helpers/auth';
+import { NotificationProvider } from '../modules/notification/stores/notification-context';
 import { CartProvider } from '../modules/cashier/stores/cart-context';
 import { isOlder } from '../helpers/session';
 import { colors } from '../styles/theme';
@@ -38,7 +39,9 @@ export default function RootLayout() {
   return (
     <AuthProvider>
       <CartProvider>
-        <Screens />
+        <NotificationProvider>
+          <Screens />
+        </NotificationProvider>
       </CartProvider>
       <StatusBar style="dark" />
     </AuthProvider>
@@ -57,6 +60,7 @@ function Screens() {
         <Stack.Screen name="cart" options={{ title: 'Keranjang' }} />
         <Stack.Screen name="receipt" options={{ title: 'Struk' }} />
         <Stack.Screen name="transaction/[id]" options={{ title: 'Detail' }} />
+        <Stack.Screen name="notifications" options={{ title: 'Notifikasi' }} />
         <Stack.Screen name="shift" options={{ title: 'Shift' }} />
         <Stack.Screen name="merchant/index" options={{ title: 'Merchant' }} />
         <Stack.Screen name="merchant/edit" options={{ title: 'Edit' }} />
