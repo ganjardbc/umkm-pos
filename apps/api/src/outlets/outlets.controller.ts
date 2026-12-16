@@ -22,6 +22,7 @@ import { SetOutletImageDto } from './dto/set-outlet-image.dto';
 import { OutletsQueryDto } from './dto/outlets-query.dto';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { RequirePermission } from '../common/decorators/require-permission.decorator';
+import { ScopeByOutlet } from '../common/decorators/scope-by-outlet.decorator';
 import { PermissionGuard } from '../common/guards/permission.guard';
 
 @ApiTags('Outlets')
@@ -72,6 +73,7 @@ export class OutletsController {
 
   @Patch(':id')
   @RequirePermission('outlet.update')
+  @ScopeByOutlet('params.id')
   @ApiOperation({ summary: 'Update outlet details (merchant-scoped)' })
   @ApiResponse({ status: 200, description: 'Outlet updated successfully' })
   @ApiResponse({ status: 404, description: 'Outlet not found' })
@@ -90,6 +92,7 @@ export class OutletsController {
 
   @Delete(':id')
   @RequirePermission('outlet.delete')
+  @ScopeByOutlet('params.id')
   @ApiOperation({ summary: 'Delete an outlet (merchant-scoped)' })
   @ApiResponse({ status: 200, description: 'Outlet deleted successfully' })
   @ApiResponse({ status: 404, description: 'Outlet not found' })
@@ -102,6 +105,7 @@ export class OutletsController {
 
   @Patch(':id/image')
   @RequirePermission('outlet.update')
+  @ScopeByOutlet('params.id')
   @ApiOperation({ summary: 'Set outlet logo from an uploaded file' })
   @ApiResponse({ status: 200, description: 'Outlet logo set successfully' })
   @ApiResponse({ status: 404, description: 'Outlet or upload not found' })
@@ -116,6 +120,7 @@ export class OutletsController {
 
   @Delete(':id/image')
   @RequirePermission('outlet.update')
+  @ScopeByOutlet('params.id')
   @ApiOperation({ summary: 'Remove outlet logo' })
   @ApiResponse({ status: 200, description: 'Outlet logo removed successfully' })
   @ApiResponse({ status: 404, description: 'Outlet not found' })

@@ -97,7 +97,7 @@ Stock at `products.stock_qty` is the live count; `stock_logs` + `inventory_movem
 
 ### RBAC
 
-Permissions are **codes** (e.g. `"product.create"`), not role names. Role-based access is resolved server-side via `PermissionGuard` + `@RequirePermission()` and client-side via `isHasPermission()`. Role assignments are outlet-scoped in `user_roles`.
+Permissions are **codes** (e.g. `"product.create"`), not role names. Role-based access is resolved server-side via `PermissionGuard` + `@RequirePermission()` and client-side via `isHasPermission()`. Role assignments are outlet-scoped in `user_roles`. When a request targets an outlet (`outlet_id`/`outletId` in params, body or query, `@ScopeByOutlet`, or a record named by `@OutletFrom`), `PermissionGuard` requires the permission from a role at that outlet; an `owner` role covers every outlet of the merchant, and platform admins are exempt. Add `@OutletFrom` to new by-id routes on outlet-owned records.
 
 ## Shared Packages
 

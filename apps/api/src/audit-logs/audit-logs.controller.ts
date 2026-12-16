@@ -9,12 +9,14 @@ import {
 import { AuditLogsService } from './audit-logs.service';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { RequirePermission } from '../common/decorators/require-permission.decorator';
+import { OutletFrom } from '../common/decorators/outlet-from.decorator';
 import { PermissionGuard } from '../common/guards/permission.guard';
 
 @ApiTags('Audit Logs')
 @ApiBearerAuth()
 @Controller('shifts/:shift_id/audit-log')
 @UseGuards(PermissionGuard)
+@OutletFrom('shifts', 'shift_id')
 export class AuditLogsController {
   constructor(private readonly auditLogsService: AuditLogsService) {}
 

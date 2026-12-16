@@ -73,7 +73,8 @@ src/
 | `@RequirePermission()` | Require specific permission |
 | `@Public()` | Skip auth for endpoint |
 | `JwtAuthGuard` | Global JWT protection |
-| `PermissionGuard` | Permission-based access |
+| `PermissionGuard` | Permission-based access. When the request targets an outlet (`outlet_id`/`outletId` in params, body or query, `@ScopeByOutlet`, or `@OutletFrom`), the role at that outlet must grant it; `owner` covers all outlets of the merchant, platform admins are exempt. |
+| `@OutletFrom(model, param)` | Required on by-id routes of outlet-owned records (transactions, shifts, store tables), so the guard can find the outlet |
 | `AdminGuard` | Platform-admin only: `request.user.merchant.slug === ADMIN_MERCHANT_SLUG` (`common/constants/admin.constants.ts`). Required on every `/admin/*` controller, which is the only place allowed to skip `merchant_id` scoping. |
 | `@ScopeByOutlet(fieldPath)` | Validate outlet ownership via guard, scoped to caller's merchant |
 | `ScopeByOutletGuard`        | Guard untuk enforce @ScopeByOutlet metadata |

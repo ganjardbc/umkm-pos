@@ -23,12 +23,14 @@ import { PayTransactionDto } from './dto/pay-transaction.dto';
 import { AddTransactionItemsDto } from './dto/add-transaction-items.dto';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { RequirePermission } from '../common/decorators/require-permission.decorator';
+import { OutletFrom } from '../common/decorators/outlet-from.decorator';
 import { PermissionGuard } from '../common/guards/permission.guard';
 
 @ApiTags('Transactions')
 @ApiBearerAuth()
 @Controller('transactions')
 @UseGuards(PermissionGuard)
+@OutletFrom('transactions')
 export class TransactionsController {
   constructor(private readonly transactionsService: TransactionsService) {}
 
