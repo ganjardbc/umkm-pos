@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } fro
 
 import { common } from '../styles/common';
 import { colors, font, radius } from '../styles/theme';
+import { Icon } from './Icon';
 
 /** Label above the input, like the web's vertical UiFormGroup. */
 export function Field({ label, secureTextEntry, ...input }: TextInputProps & { label: string }) {
@@ -27,7 +28,7 @@ export function Field({ label, secureTextEntry, ...input }: TextInputProps & { l
             onPress={() => setShown(!shown)}
             style={styles.toggle}
           >
-            <Text style={common.label}>{shown ? 'Sembunyi' : 'Lihat'}</Text>
+            <Icon name={shown ? 'eyeSlash' : 'eye'} size={18} color={colors.muted} />
           </Pressable>
         )}
       </View>

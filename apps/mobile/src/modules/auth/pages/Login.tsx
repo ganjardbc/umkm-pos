@@ -1,5 +1,4 @@
 import Constants from 'expo-constants';
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { Image, KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
 
@@ -8,7 +7,6 @@ import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { useAuth } from '../../../helpers/auth';
 import { Button } from '../../../components/Button';
 import { Field } from '../../../components/Field';
-import { PageTitle } from '../../../components/PageTitle';
 import { common } from '../../../styles/common';
 
 export default function Login() {
@@ -41,7 +39,6 @@ export default function Login() {
             source={require('../../../../assets/insell-logo.png')}
             style={common.logo}
           />
-          <PageTitle title="Masuk" />
           {!!notice && <Text accessibilityLiveRegion="polite" style={common.message}>{notice}</Text>}
           <Field
             label="Email"
@@ -62,7 +59,6 @@ export default function Login() {
           />
           {!!error && <Text accessibilityLiveRegion="assertive" style={common.error}>{error}</Text>}
           <Button title={busy ? 'Memproses...' : 'Masuk'} disabled={busy || !email || !password} onPress={submit} />
-          <Button title="Uji printer" variant="text" onPress={() => router.push('/printer')} />
           <Text style={common.version}>Versi {Constants.expoConfig?.version}</Text>
         </View>
       </ScrollView>
