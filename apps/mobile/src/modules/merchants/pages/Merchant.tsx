@@ -4,6 +4,7 @@ import { ActivityIndicator, Image, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
+import { ImageEditBadge } from '../../../components/ImageEditBadge';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { InfoRow } from '../../../components/InfoRow';
 import { Tag } from '../../../components/Tag';
@@ -65,17 +66,16 @@ export default function MerchantDetail() {
               {outlet?.permissions.includes(UPDATE) && (
                 <Button small variant="secondary" title="Edit Merchant" onPress={() => router.push('/merchant/edit')} />
               )}
-              {canEditLogo && (
-                <Button small variant="secondary" title={image.busy ? 'Menyimpan...' : 'Ganti Logo'} disabled={image.busy} onPress={() => image.edit('Logo Merchant', !!merchant.logo)} />
-              )}
             </View>
-            {merchant.logo ? (
-              <Image accessibilityLabel="Logo merchant" source={{ uri: merchant.logo }} style={[common.avatar, styles.logo]} />
-            ) : (
-              <View style={[common.avatar, styles.logo]}>
-                <Text style={common.avatarText}>{merchant.name.charAt(0).toUpperCase()}</Text>
-              </View>
-            )}
+            <ImageEditBadge label="Ganti logo" busy={image.busy} onPress={canEditLogo ? () => image.edit('Logo Merchant', !!merchant.logo) : undefined}>
+              {merchant.logo ? (
+                <Image accessibilityLabel="Logo merchant" source={{ uri: merchant.logo }} style={[common.avatar, styles.logo]} />
+              ) : (
+                <View style={[common.avatar, styles.logo]}>
+                  <Text style={common.avatarText}>{merchant.name.charAt(0).toUpperCase()}</Text>
+                </View>
+              )}
+            </ImageEditBadge>
           </View>
           {!!image.error && <Text accessibilityLiveRegion="polite" style={common.error}>{image.error}</Text>}
           <View style={[common.divided, styles.grid]}>

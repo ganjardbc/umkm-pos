@@ -7,6 +7,7 @@ import { useImageEditor } from '../../../helpers/useImageEditor';
 import { UPLOAD_CREATE, USER_UPDATE } from '../services/rbac';
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
+import { ImageEditBadge } from '../../../components/ImageEditBadge';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { Icon } from '../../../components/Icon';
 import { Screen } from '../../../components/Screen';
@@ -85,17 +86,16 @@ export default function Menu() {
         <Card>
           <View style={common.between}>
             <Text style={[common.title, { flex: 1 }]}>{profile.name}</Text>
-            {profile.avatar ? (
-              <Image accessibilityLabel="Foto profil" source={{ uri: profile.avatar }} style={[common.avatar, styles.avatar]} />
-            ) : (
-              <View style={[common.avatar, styles.avatar]}>
-                <Text style={common.avatarText}>{profile.name.charAt(0).toUpperCase()}</Text>
-              </View>
-            )}
+            <ImageEditBadge label="Ganti foto profil" busy={image.busy} onPress={canEditPhoto ? () => image.edit('Foto Profil', !!profile.avatar) : undefined}>
+              {profile.avatar ? (
+                <Image accessibilityLabel="Foto profil" source={{ uri: profile.avatar }} style={[common.avatar, styles.avatar]} />
+              ) : (
+                <View style={[common.avatar, styles.avatar]}>
+                  <Text style={common.avatarText}>{profile.name.charAt(0).toUpperCase()}</Text>
+                </View>
+              )}
+            </ImageEditBadge>
           </View>
-          {canEditPhoto && (
-            <Button small variant="secondary" title={image.busy ? 'Menyimpan...' : 'Ganti Foto'} disabled={image.busy} onPress={() => image.edit('Foto Profil', !!profile.avatar)} />
-          )}
           {!!image.error && <Text accessibilityLiveRegion="polite" style={common.error}>{image.error}</Text>}
           <View style={[common.divided, styles.grid]}>
             {[
