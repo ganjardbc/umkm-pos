@@ -1073,6 +1073,7 @@ async function main() {
     'notification.read',
     'notification.update',
     'upload.create',
+    'stock.read',
     'upload.read',
     'settings.profile.read',
     'settings.profile.update',
