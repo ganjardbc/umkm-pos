@@ -100,40 +100,33 @@
         </div>
       </template>
 
-      <div class="p-4">
-        <div v-if="loadingUserRoles" class="flex justify-center py-8">
-          <i class="pi pi-spin pi-spinner text-2xl text-gray-400"></i>
-        </div>
-        <div v-else-if="!userRoles.length" class="w-full text-center flex justify-center py-8 text-gray-500">
-          Belum ada outlet yang ditugaskan.
-        </div>
-        <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          <UiCard
-            v-for="(role, index) in userRoles"
-            :key="index"
-            class="rounded-xl border border-gray-200 dark:border-dark! dark:bg-dark! p-3 flex flex-col gap-2"
-          >
-            <div class="flex items-center justify-between">
-              <h3 class="font-semibold text-base">{{ role.outlets.name }}</h3>
-              <Tag :value="role.roles.name" />
-            </div>
-            <p class="text-sm text-gray-500">
-              {{ role.roles.description || '-' }}
-            </p>
+      <DataTable :value="userRoles" :loading="loadingUserRoles" size="small" scrollable tableStyle="min-width: 40rem">
+        <template #empty>
+          <span class="w-full flex justify-center">Belum ada outlet yang ditugaskan.</span>
+        </template>
+        <Column header="Outlet" bodyClass="font-semibold">
+          <template #body="{ data }">{{ data.outlets.name }}</template>
+        </Column>
+        <Column header="Role">
+          <template #body="{ data }"><Tag :value="data.roles.name" /></template>
+        </Column>
+        <Column header="Deskripsi">
+          <template #body="{ data }">{{ data.roles.description || '-' }}</template>
+        </Column>
+        <Column v-if="isCanAssign" header="Aksi">
+          <template #body="{ data }">
             <Button
-              v-if="isCanAssign"
               severity="secondary"
               variant="outlined"
               label="Cabut"
               icon="pi pi-times"
               size="small"
-              fluid
               :disabled="!userDetail?.is_active"
-              @click="onCheckRole(role)"
+              @click="onCheckRole(data)"
             />
-          </UiCard>
-        </div>
-      </div>
+          </template>
+        </Column>
+      </DataTable>
     </UiCard>
   </div>
   <AssignOutletModal

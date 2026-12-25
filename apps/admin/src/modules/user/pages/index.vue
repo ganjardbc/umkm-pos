@@ -44,80 +44,82 @@
     </div>
 
     <!-- Card grid -->
-    <div v-else class="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
-      <UiCard
-        v-for="user in users"
-        :key="user.id"
-        class="relative overflow-hidden"
-      >
-        <!-- Header: avatar + name + status tag -->
-        <div class="flex items-center gap-3">
-          <img
-            v-if="user.avatar"
-            :src="user.avatar"
-            alt=""
-            class="w-10 h-10 rounded-full object-cover shrink-0"
-          />
-          <div
-            v-else
-            class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center shrink-0"
-          >
-            <i class="pi pi-user text-sm text-gray-400" />
-          </div>
-          <p class="flex-1 truncate text-sm font-semibold text-slate-900 dark:text-slate-50">
-            {{ user.name }}
-          </p>
-          <Tag
-            :value="user.is_active ? 'Aktif' : 'Tidak Aktif'"
-            :severity="user.is_active ? 'success' : 'danger'"
-            class="capitalize text-xs! shrink-0"
-          />
-        </div>
-
-        <Divider class="my-0!" />
-
-        <!-- Metadata -->
-        <div class="grid grid-cols-2 gap-y-2 text-xs">
-          <span class="text-slate-400">Email</span>
-          <span class="text-right text-slate-700 dark:text-slate-300 truncate">{{ user.email }}</span>
-
-          <span class="text-slate-400">Merchant</span>
-          <span class="text-right text-slate-700 dark:text-slate-300">{{ user.merchants?.name }}</span>
-
-          <span class="text-slate-400">Dibuat Pada</span>
-          <span class="text-right text-slate-700 dark:text-slate-300">{{ formatDateTime(user.created_at) }}</span>
-        </div>
-
-        <Divider class="my-0!" />
-
-        <!-- Actions -->
-        <div class="flex gap-2 justify-end">
-          <Button
-            severity="secondary"
-            variant="outlined"
-            icon="pi pi-eye"
-            size="small"
-            @click="onDetailUser(user)"
-          />
-          <Button
-            severity="secondary"
-            variant="outlined"
-            icon="pi pi-pencil"
-            size="small"
-            :disabled="!isCanUpdate"
-            @click="onEditUser(user)"
-          />
-          <Button
-            severity="secondary"
-            variant="outlined"
-            icon="pi pi-trash"
-            size="small"
-            :disabled="!isCanDelete || !user.is_active"
-            @click="onDeleteUser(user)"
-          />
-        </div>
-      </UiCard>
-    </div>
+    <UiCard v-else>
+      <DataTable :value="users" dataKey="id" size="small" scrollable tableStyle="min-width: 45rem">
+        <Column header="#">
+          <template #body="{ index }">{{ getNoTable(index, pagination.page, pagination.rows) }}</template>
+        </Column>
+        <Column header="Nama">
+          <template #body="{ data }">
+            <div class="flex items-center gap-3">
+              <img
+                v-if="data.avatar"
+                :src="data.avatar"
+                alt=""
+                class="w-10 h-10 rounded-full object-cover shrink-0"
+              />
+              <div
+                v-else
+                class="w-10 h-10 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center shrink-0"
+              >
+                <i class="pi pi-user text-gray-400" />
+              </div>
+              <span class="font-semibold">{{ data.name }}</span>
+            </div>
+          </template>
+        </Column>
+        <Column header="Email">
+          <template #body="{ data }">{{ data.email }}</template>
+        </Column>
+        <Column header="Merchant">
+          <template #body="{ data }">{{ data.merchants?.name || '-' }}</template>
+        </Column>
+        <Column header="Status">
+          <template #body="{ data }">
+            <Tag
+              :value="data.is_active ? 'Aktif' : 'Tidak Aktif'"
+              :severity="data.is_active ? 'success' : 'danger'"
+              class="text-xs!"
+            />
+          </template>
+        </Column>
+        <Column header="Dibuat Pada" bodyClass="whitespace-nowrap">
+          <template #body="{ data }">{{ formatDateTime(data.created_at) }}</template>
+        </Column>
+        <Column header="Aksi">
+          <template #body="{ data }">
+            <div class="flex gap-2">
+              <Button
+                severity="secondary"
+                variant="outlined"
+                icon="pi pi-eye"
+                size="small"
+                aria-label="Detail"
+                @click="onDetailUser(data)"
+              />
+              <Button
+                severity="secondary"
+                variant="outlined"
+                icon="pi pi-pencil"
+                size="small"
+                aria-label="Edit"
+                :disabled="!isCanUpdate"
+                @click="onEditUser(data)"
+              />
+              <Button
+                severity="secondary"
+                variant="outlined"
+                icon="pi pi-trash"
+                size="small"
+                aria-label="Nonaktifkan"
+                :disabled="!isCanDelete || !data.is_active"
+                @click="onDeleteUser(data)"
+              />
+            </div>
+          </template>
+        </Column>
+      </DataTable>
+    </UiCard>
 
     <!-- Pagination (unchanged) -->
     <UiPagination
@@ -131,7 +133,7 @@
 <script setup lang="ts">
 import { onMounted, ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
-import { getErrorMessage, formatDateTime, useDebounce } from '@umkm-pos/ui/helpers/utils';
+import { getNoTable, getErrorMessage, formatDateTime, useDebounce } from '@umkm-pos/ui/helpers/utils';
 import { getListUser, deactivateUser } from '@/modules/user/services/api.ts';
 import { useMerchantOptions } from '@/modules/merchants/helpers/composables.ts';
 import { showToast, showConfirm } from '@umkm-pos/ui/helpers/toast';
