@@ -4,6 +4,7 @@ import { FlatList, Image, Pressable, StyleSheet, Text, TextInput, View } from 'r
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AlertInfo } from '../../../components/AlertInfo';
+import { Button } from '../../../components/Button';
 import { EmptyState } from '../../../components/EmptyState';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { InfoRow } from '../../../components/InfoRow';
@@ -14,6 +15,8 @@ import { useAuth } from '../../../helpers/auth';
 import { common } from '../../../styles/common';
 import { colors } from '../../../styles/theme';
 import { rupiah, stockTag, type Product } from '../../cashier/helpers/cart';
+import { useStockAdjust } from '../../stock/hooks/useStockAdjust';
+import { ADJUST } from '../../stock/services/rbac';
 
 type Item = Product & { is_active: boolean; cost: string | number };
 
@@ -59,6 +62,12 @@ export default function Products() {
     }, [outlet?.id, search]),
   );
 
+  const { adjust, notice, sheet } = useStockAdjust(
+    (id, stock_qty) => setProducts((list) => list?.map((p) => (p.id === id ? { ...p, stock_qty } : p)) ?? null),
+    () => load(1),
+  );
+  const canAdjust = !!outlet?.permissions.includes(ADJUST);
+
   return (
     <View style={common.fill}>
       <FlatList
@@ -81,6 +90,7 @@ export default function Products() {
               style={[common.input, { backgroundColor: colors.white }]}
               value={search}
             />
+            {!!notice && <Text accessibilityLiveRegion="polite" style={common.error}>{notice}</Text>}
             {!!error && <ErrorRetry message={`Produk gagal dimuat. ${error}`} onRetry={() => load(1)} />}
             {fetching === 1 && !!products?.length && <Loading />}
           </View>
@@ -91,39 +101,43 @@ export default function Products() {
           const stock = stockTag(item.stock_qty, item.min_stock);
           const options = item.product_option_groups?.length ?? 0;
           return (
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push(`/products/${item.id}`)}
-              style={[common.card, styles.item]}
-            >
-              <View style={styles.head}>
-                {item.thumbnail ? (
-                  <Image source={{ uri: item.thumbnail }} style={common.avatar} />
-                ) : (
-                  <View style={common.avatar}>
-                    <Text style={common.avatarText}>{item.name.charAt(0).toUpperCase()}</Text>
+            <View style={[common.card, styles.item]}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.push(`/products/${item.id}`)}
+                style={{ gap: 12 }}
+              >
+                <View style={styles.head}>
+                  {item.thumbnail ? (
+                    <Image source={{ uri: item.thumbnail }} style={common.avatar} />
+                  ) : (
+                    <View style={common.avatar}>
+                      <Text style={common.avatarText}>{item.name.charAt(0).toUpperCase()}</Text>
+                    </View>
+                  )}
+                  <View style={{ flex: 1, gap: 4 }}>
+                    <Text style={common.productName}>{item.name}</Text>
+                    <Text style={common.muted}>{item.product_categories?.name ?? '-'}</Text>
+                    <Text style={common.price}>{rupiah(item.price)}</Text>
                   </View>
-                )}
-                <View style={{ flex: 1, gap: 4 }}>
-                  <Text style={common.productName}>{item.name}</Text>
-                  <Text style={common.muted}>{item.product_categories?.name ?? '-'}</Text>
-                  <Text style={common.price}>{rupiah(item.price)}</Text>
+                  <View style={common.chips}>
+                    <Tag label={item.is_active ? 'Aktif' : 'Tidak Aktif'} severity={item.is_active ? 'success' : 'danger'} />
+                    {stock && <Tag {...stock} />}
+                  </View>
                 </View>
-                <View style={common.chips}>
-                  <Tag label={item.is_active ? 'Aktif' : 'Tidak Aktif'} severity={item.is_active ? 'success' : 'danger'} />
-                  {stock && <Tag {...stock} />}
+                <View style={[common.divided, { gap: 6 }]}>
+                  <InfoRow label="Modal" value={rupiah(item.cost)} />
+                  <InfoRow label="Stok" value={String(item.stock_qty)} />
+                  <InfoRow label="Stok Minimum" value={String(item.min_stock ?? 0)} />
+                  {options > 0 && <InfoRow label="Opsi Produk" value={`${options} grup`} />}
                 </View>
-              </View>
-              <View style={[common.divided, { gap: 6 }]}>
-                <InfoRow label="Modal" value={rupiah(item.cost)} />
-                <InfoRow label="Stok" value={String(item.stock_qty)} />
-                <InfoRow label="Stok Minimum" value={String(item.min_stock ?? 0)} />
-                {options > 0 && <InfoRow label="Opsi Produk" value={`${options} grup`} />}
-              </View>
-            </Pressable>
+              </Pressable>
+              {canAdjust && <Button variant="outline" title="Sesuaikan Stok" onPress={() => adjust(item)} />}
+            </View>
           );
         }}
       />
+      {sheet}
     </View>
   );
 }

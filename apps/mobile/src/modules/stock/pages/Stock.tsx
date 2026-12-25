@@ -8,12 +8,11 @@ import { ErrorRetry } from '../../../components/ErrorRetry';
 import { PageTitle } from '../../../components/PageTitle';
 import { Tag } from '../../../components/Tag';
 import { Loading } from '../../../components/Loading';
-import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { useAuth } from '../../../helpers/auth';
 import { common } from '../../../styles/common';
 import { colors } from '../../../styles/theme';
 import { stockTag, type Product } from '../../cashier/helpers/cart';
-import { AdjustSheet } from '../components/AdjustSheet';
+import { useStockAdjust } from '../hooks/useStockAdjust';
 import { ADJUST } from '../services/rbac';
 
 const PAGE_SIZE = 20;
@@ -26,9 +25,6 @@ export default function Stock() {
   const [error, setError] = useState('');
   // Page being fetched; 0 when idle.
   const [fetching, setFetching] = useState(0);
-  const [notice, setNotice] = useState('');
-  const [adjusting, setAdjusting] = useState<Product | null>(null);
-  const [checking, setChecking] = useState(false);
   const paging = useRef({ page: 1, more: false, request: 0 });
   const canAdjust = !!outlet?.permissions.includes(ADJUST);
 
@@ -61,24 +57,10 @@ export default function Stock() {
     }, [outlet?.id, search]),
   );
 
-  const setStock = (id: string, stock_qty: number) =>
-    setProducts((list) => list?.map((p) => (p.id === id ? { ...p, stock_qty } : p)) ?? null);
-
-  // Show what the server really holds before the user can try again.
-  const recheck = async (product: Product) => {
-    setAdjusting(null);
-    const lost = 'Jawaban server tidak diterima.';
-    setChecking(true);
-    try {
-      const { stock_qty } = await request<Product>(`/products/${product.id}?outlet_id=${outlet?.id}`);
-      setStock(product.id, stock_qty);
-      setNotice(`${lost} Stok ${product.name} sekarang ${stock_qty}. Cek dulu sebelum mengulang.`);
-    } catch {
-      setNotice(`${lost} Cek stok ${product.name} dulu sebelum mengulang.`);
-      load(1);
-    }
-    setChecking(false);
-  };
+  const { adjust, notice, sheet } = useStockAdjust(
+    (id, stock_qty) => setProducts((list) => list?.map((p) => (p.id === id ? { ...p, stock_qty } : p)) ?? null),
+    () => load(1),
+  );
 
   return (
     <View style={common.fill}>
@@ -114,10 +96,7 @@ export default function Stock() {
             <Pressable
               accessibilityRole={canAdjust ? 'button' : undefined}
               disabled={!canAdjust}
-              onPress={() => {
-                setNotice('');
-                setAdjusting(item);
-              }}
+              onPress={() => adjust(item)}
               style={[common.card, styles.item]}
             >
               <View style={{ flex: 1, gap: 4 }}>
@@ -130,18 +109,7 @@ export default function Stock() {
           );
         }}
       />
-      <LoadingOverlay visible={checking} label="Memeriksa stok..." />
-      {adjusting && (
-        <AdjustSheet
-          product={adjusting}
-          onClose={() => setAdjusting(null)}
-          onSaved={(stock) => {
-            setStock(adjusting.id, stock);
-            setAdjusting(null);
-          }}
-          onUnknown={() => recheck(adjusting)}
-        />
-      )}
+      {sheet}
     </View>
   );
 }
