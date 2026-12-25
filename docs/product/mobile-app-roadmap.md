@@ -16,7 +16,7 @@ Semua pekerjaan ada di branch `feat/mobile-kasir`, belum digabung ke `main` dan 
 | Struk dan printer | Cetak BLE, bagikan teks, panduan dan pemberitahuan status di halaman printer |
 | Transaksi | Daftar dengan pencarian dan filter seperti web, detail, bayar, ubah status, batal |
 | Shift | Tab seperti web dengan riwayat dan detail, catat kas, peserta, serah terima, tutup kasir dan ringkasan. Tutup kasir hanya untuk kasir yang bertugas dan owner (API, web, mobile) |
-| Di luar v1 | Dashboard ringkas, daftar dan detail produk, riwayat stok, sesuaikan stok, pelanggan, merchant (lihat, edit, logo), profil (nama, foto) |
+| Di luar v1 | Dashboard ringkas, daftar dan detail produk, riwayat stok, sesuaikan stok, pelanggan, merchant (lihat saja), profil (nama, foto) |
 | Notifikasi | Lonceng, daftar, tandai dibaca, getar saat aplikasi terbuka |
 | Kualitas UI | Indikator muat, popup saat menyimpan, coba lagi hanya untuk aksi yang aman diulang, satu gaya tampilan kosong |
 
@@ -30,7 +30,7 @@ Typecheck dan `pnpm check` lolos. Aplikasi mobile belum punya lint.
 | Merge dan deploy | `feat/mobile-kasir` belum digabung ke `main` |
 | Push notification (fase 2) | Pesanan masuk tidak berbunyi saat aplikasi tertutup |
 | Filter riwayat shift | Tidak menjangkau shift lama; API perlu menerima filter |
-| Ubah dan hapus pelanggan, tambah atau ubah produk, user dan role | Tetap di web |
+| Ubah merchant dan logonya, ubah dan hapus pelanggan, tambah atau ubah produk, user dan role | Tetap di web |
 | Ganti foto sendiri untuk kasir | Butuh endpoint API baru (`user.update` tidak dimiliki kasir) |
 | Lebih dari 100 user atau outlet | Daftar peserta shift dan outlet merchant hanya memuat 100 pertama |
 
@@ -43,7 +43,7 @@ Typecheck dan `pnpm check` lolos. Aplikasi mobile belum punya lint.
 
 ### Rencana berikutnya (usulan)
 
-1. **Uji di perangkat** (Android dan iPhone, API berjalan): satu hari kerja penuh, cetak struk, popup di atas sheet, ganti foto, pemilih outlet.
+1. **Uji di perangkat** (Android dan iPhone, API berjalan): satu hari kerja penuh, cetak struk, popup di atas sheet, ganti foto profil, pemilih outlet.
 2. **Rilis server:** gabungkan `feat/mobile-kasir` ke `main`. CI men-deploy API dan web otomatis, dan `deploy.sh` menjalankan migrasi `client_ref` dan `refresh_tokens`. Migrasi jalan setelah container API baru menyala, jadi pilih jam sepi dan cek login setelahnya.
 3. **Push notification.**
 
@@ -61,7 +61,7 @@ Kasir bisa menjalankan outlet dari ponsel tanpa harus membuka web untuk kejadian
 |---|---|---|---|---|
 | 1 | Notifikasi pesanan self-order | Kasir tidak tahu ada pesanan masuk tanpa membuka Transaksi | API yang sudah ada | Pesanan dari katalog muncul sebagai badge dalam 30 detik dan bisa dibuka |
 | 2 | Push notification | Pesanan terlewat saat aplikasi di latar belakang | Token perangkat di API, `expo-notifications`, build native | Notifikasi masuk saat aplikasi tertutup |
-| 3 | Ganti dan hapus logo merchant, foto profil | Masih harus lewat web | Image picker, build native | Gambar berubah di mobile dan web |
+| 3 | Ganti dan hapus foto profil | Masih harus lewat web | Image picker, build native | Foto berubah di mobile dan web |
 | 4 | Cek dan ubah stok cepat | Barang habis di jam ramai | Layar stok, endpoint yang sudah ada | Stok bisa disesuaikan dari ponsel |
 | 5 | Pelanggan: daftar, tambah, riwayat | Data pelanggan hanya bisa dikelola di web | Layar pelanggan | Kasir menambah dan melihat pelanggan |
 | 6 | Refresh token | Login ulang tiap 7 hari | Perubahan API | Sesi tetap hidup selama dipakai |
@@ -98,11 +98,12 @@ Urutan fase 2 ke atas mengikuti masukan dari outlet percobaan.
 
 Push notification, suara, notifikasi stok dan shift.
 
-## Fase 3: Logo merchant dan foto profil
+## Fase 3: Foto profil
 
 ### Cakupan
 
-- Ganti atau hapus logo di layar Merchant, foto profil di Lainnya.
+- Ganti atau hapus foto profil di Lainnya.
+- Data dan logo merchant hanya dilihat di mobile; mengubahnya di web.
 - Dari galeri, dipotong persegi, JPG/PNG/WebP, maksimal 5 MB.
 - Butuh development build baru (`expo-image-picker`).
 
@@ -110,7 +111,6 @@ Push notification, suara, notifikasi stok dan shift.
 
 | Aksi | Permission |
 |---|---|
-| Logo merchant | `merchants.update` dan `upload.create` |
 | Foto profil | `user.update` dan `upload.create` |
 
 Kasir tidak punya `user.update`, jadi tidak bisa mengganti fotonya sendiri. Perlu endpoint API khusus kalau itu diinginkan.
@@ -118,7 +118,6 @@ Kasir tidak punya `user.update`, jadi tidak bisa mengganti fotonya sendiri. Perl
 ### API (sudah ada)
 
 - `POST /api/v1/uploads` (multipart, field `file`).
-- `PATCH` dan `DELETE /api/v1/merchants/:id/image`.
 - `PATCH` dan `DELETE /api/v1/users/:id/avatar`.
 
 ## Fase 4: Stok cepat
@@ -201,4 +200,4 @@ Berlaku untuk web merchant, web admin, dan mobile.
 
 ## Tetap di web
 
-Laporan lengkap, export, kelola produk, user dan role, stock opname.
+Ubah merchant dan logo, laporan lengkap, export, kelola produk, user dan role, stock opname.

@@ -28,7 +28,6 @@ type Auth = {
   signIn(email: string, password: string): Promise<void>;
   signOut(): Promise<void>;
   selectOutlet(id: string): Promise<void>;
-  renameMerchant(merchantName: string): Promise<void>;
   renameUser(userName: string): Promise<void>;
   request<T>(path: string, options?: RequestOptions): Promise<T>;
 };
@@ -131,13 +130,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(next);
   };
 
-  const renameMerchant = async (merchantName: string) => {
-    if (!session) return;
-    const next = { ...session, merchantName };
-    await saveProfile(next);
-    setSession(next);
-  };
-
   // One refresh at a time: the token rotates, and parallel requests expire together.
   const renew = () =>
     (renewing.current ??= (async () => {
@@ -185,7 +177,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ ready, session, outlet, notice, signIn, signOut, selectOutlet, renameMerchant, renameUser, request }}
+      value={{ ready, session, outlet, notice, signIn, signOut, selectOutlet, renameUser, request }}
     >
       {children}
     </AuthContext.Provider>
