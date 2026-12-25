@@ -52,7 +52,7 @@ export default function Outlets() {
           </ChoiceRow>
         ))}
       </View>
-      <Button title="Pakai Outlet Ini" disabled={!chosen} onPress={confirm} />
+      <Button title="Lanjutkan" disabled={!chosen} onPress={confirm} />
       {/* Not router.canGoBack(): read during render it is not reactive, so the button came and went. */}
       {!!outlet && <Button title="Batal" variant="text" onPress={leave} />}
     </ScrollView>

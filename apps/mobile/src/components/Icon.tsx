@@ -1,7 +1,7 @@
 import { Text, type ColorValue } from 'react-native';
 
 // PrimeIcons, the set the web uses. Codes come from primeicons.css.
-const GLYPHS = { cart: '\ue980', clock: '\ue940', lock: '\ue95f', lockOpen: '\ue96a', ban: '\ue935', eye: '\ue966', info: '\ue924', eyeSlash: '\ue965', plus: '\ue90d', bell: '\ue97c', building: '\ue9cf', sitemap: '\ue96e', print: '\ue94b', box: '\ue9d9', users: '\ue941', camera: '\ue96c', powerOff: '\ue95c', chevronRight: '\ue901', arrowRight: '\ue91b', globe: '\ue94f', warning: '\ue922', desktop: '', list: '', bars: '', ellipsis: '\ue951', check: '\ue909', chevronDown: '' };
+const GLYPHS = { search: '\ue908', times: '\ue90b', cart: '\ue980', clock: '\ue940', lock: '\ue95f', lockOpen: '\ue96a', ban: '\ue935', eye: '\ue966', info: '\ue924', eyeSlash: '\ue965', plus: '\ue90d', bell: '\ue97c', building: '\ue9cf', sitemap: '\ue96e', print: '\ue94b', box: '\ue9d9', users: '\ue941', camera: '\ue96c', powerOff: '\ue95c', chevronRight: '\ue901', arrowRight: '\ue91b', globe: '\ue94f', warning: '\ue922', desktop: '', list: '', bars: '', ellipsis: '\ue951', check: '\ue909', chevronDown: '' };
 
 export type IconName = keyof typeof GLYPHS;
 
