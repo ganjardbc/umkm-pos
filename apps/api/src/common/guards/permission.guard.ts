@@ -37,13 +37,13 @@ export class PermissionGuard implements CanActivate {
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     // Get required permission from decorator
-    const requiredPermission = this.reflector.getAllAndOverride<string>(
+    const required = this.reflector.getAllAndOverride<string[]>(
       PERMISSION_KEY,
       [context.getHandler(), context.getClass()],
     );
 
     // If no permission required, allow access
-    if (!requiredPermission) {
+    if (!required?.length) {
       return true;
     }
 
@@ -77,12 +77,16 @@ export class PermissionGuard implements CanActivate {
       rows.flatMap((userRole) =>
         userRole.roles.role_permissions.map((rp) => rp.permissions.code),
       );
+    const allowed = (rows: typeof userPermissions) => {
+      const codes = codesOf(rows);
+      return required.some((code) => codes.includes(code));
+    };
     const denied = new ForbiddenException(
-      `Permission denied. Required: ${requiredPermission}`,
+      `Permission denied. Required: ${required.join(' or ')}`,
     );
 
     // Check if user has required permission
-    if (!codesOf(userPermissions).includes(requiredPermission)) {
+    if (!allowed(userPermissions)) {
       throw denied;
     }
 
@@ -108,7 +112,7 @@ export class PermissionGuard implements CanActivate {
 
     for (const outletId of outletIds) {
       const here = userPermissions.filter((r) => r.outlet_id === outletId);
-      if (!codesOf(here).includes(requiredPermission)) {
+      if (!allowed(here)) {
         throw denied;
       }
     }

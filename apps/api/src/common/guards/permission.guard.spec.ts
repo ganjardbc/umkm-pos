@@ -32,10 +32,11 @@ describe('PermissionGuard outlet scoping', () => {
     request: Record<string, unknown>,
     metadata: Record<string, unknown> = {},
     slug = 'toko',
+    required = ['stock.adjust'],
   ) => {
     const reflector = {
       getAllAndOverride: (key: string) =>
-        key === PERMISSION_KEY ? 'stock.adjust' : metadata[key],
+        key === PERMISSION_KEY ? required : metadata[key],
     } as unknown as Reflector;
     const context = {
       getHandler: () => ({}),
@@ -104,6 +105,19 @@ describe('PermissionGuard outlet scoping', () => {
     ]);
     await expect(run({ body: { outlet_id: 'new' } })).resolves.toBe(true);
     await expect(run({ body: { outlet_id: 'other' } })).rejects.toThrow(
+      ForbiddenException,
+    );
+  });
+
+  it('accepts any one of several codes, still per outlet', async () => {
+    const any = ['report.read', 'stock.adjust'];
+    await expect(
+      run({ body: { outlet_id: 'a' } }, {}, 'toko', any),
+    ).resolves.toBe(true);
+    await expect(
+      run({ body: { outlet_id: 'b' } }, {}, 'toko', any),
+    ).rejects.toThrow(ForbiddenException);
+    await expect(run({}, {}, 'toko', ['report.read'])).rejects.toThrow(
       ForbiddenException,
     );
   });
