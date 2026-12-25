@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 
+import { AlertInfo } from '../../../components/AlertInfo';
 import { ErrorText } from '../../../components/ErrorText';
 import { money, rupiah } from '../../../helpers/format';
 import { Loading } from '../../../components/Loading';
@@ -188,6 +189,13 @@ export default function TransactionDetail() {
           {next && can(UPDATE_STATUS) && <Button title={next.label} variant="outline" disabled={busy} onPress={advance} />}
           {canAddItems(sale) && can(SELL) && <Button title="Tambah item" variant="outline" disabled={busy} onPress={addItems} />}
           {!sale.is_cancelled && can(CANCEL) && <Button title="Batalkan transaksi" variant="danger" disabled={busy} onPress={() => setPanel('cancel')} />}
+          {!sale.is_cancelled && !can(CANCEL) && (
+            <AlertInfo
+              severity="info"
+              icon="info"
+              description="Anda tidak punya akses untuk membatalkan transaksi. Hubungi owner atau pengguna yang berwenang."
+            />
+          )}
         </>
       )}
     </Screen>
