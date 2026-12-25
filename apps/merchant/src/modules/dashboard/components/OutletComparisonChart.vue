@@ -6,6 +6,7 @@
         <Button
           severity="secondary"
           variant="outlined"
+          v-if="canExport"
           icon="pi pi-download"
           :loading="isExporting"
           :disabled="isExporting"
@@ -31,6 +32,8 @@
 </template>
 
 <script setup lang="ts">
+import { isHasPermission } from '@/helpers/auth';
+import { EXPORT } from '@/modules/reports/services/rbac.ts';
 import { ref, watch, onMounted, onBeforeUnmount } from 'vue';
 import { Chart, registerables } from 'chart.js';
 import type { OutletComparisonItem } from '../types/reports';
@@ -73,6 +76,8 @@ const CHART_COLORS = {
   transactions: '#10B981', // Green
   items: '#F59E0B',        // Amber
 };
+
+const canExport = isHasPermission(EXPORT);
 
 const handleExport = async () => {
   if (!props.data || props.data.length === 0) return;

@@ -9,6 +9,7 @@
 
 export const AUTH_KEYS = {
   token: 'APP_TOKEN',
+  refreshToken: 'APP_REFRESH_TOKEN',
   bearer: 'APP_BEARER',
   user: 'APP_USER',
   merchant: 'APP_MERCHANT',
@@ -35,6 +36,13 @@ export const writeJson = (key: string, value: unknown) => {
 
 export const getToken = () => localStorage.getItem(AUTH_KEYS.token) || '';
 
+export const getRefreshToken = () => localStorage.getItem(AUTH_KEYS.refreshToken) || '';
+
+export const setTokens = (data: { access_token?: string; refresh_token?: string }) => {
+  localStorage.setItem(AUTH_KEYS.token, data?.access_token || '');
+  localStorage.setItem(AUTH_KEYS.refreshToken, data?.refresh_token || '');
+};
+
 export const getUser = () => readJson<any>(AUTH_KEYS.user, {});
 
 export const getMerchant = () => readJson<any>(AUTH_KEYS.merchant, {});
@@ -52,7 +60,7 @@ export const isLogin = () => localStorage.getItem(AUTH_KEYS.isLogin) || '';
  */
 export const setSession = (data: any) => {
   localStorage.setItem(AUTH_KEYS.isLogin, 'true');
-  localStorage.setItem(AUTH_KEYS.token, data?.access_token || '');
+  setTokens(data);
   localStorage.setItem(AUTH_KEYS.bearer, data?.token_type || '');
 
   const user = data?.user || {};

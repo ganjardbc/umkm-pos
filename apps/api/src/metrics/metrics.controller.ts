@@ -8,12 +8,14 @@ import {
 import { MetricsService } from './metrics.service';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { RequirePermission } from '../common/decorators/require-permission.decorator';
+import { OutletFrom } from '../common/decorators/outlet-from.decorator';
 import { PermissionGuard } from '../common/guards/permission.guard';
 
 @ApiTags('Metrics')
 @ApiBearerAuth()
 @Controller('shifts/:shift_id/participants/:user_id/metrics')
 @UseGuards(PermissionGuard)
+@OutletFrom('shifts', 'shift_id')
 export class MetricsController {
   constructor(private readonly metricsService: MetricsService) {}
 

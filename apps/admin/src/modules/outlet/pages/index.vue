@@ -44,94 +44,82 @@
       <p class="text-sm">Belum ada outlet.</p>
     </div>
 
-    <div v-else class="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
-      <UiCard
-        v-for="(outlet, index) in outlets"
-        :key="outlet.id"
-        class="relative overflow-hidden"
-      >
-        <div class="flex items-start justify-between gap-3">
-          <div class="flex items-center gap-3 min-w-0 flex-1">
-            <img
-              v-if="outlet.logo"
-              :src="outlet.logo"
-              alt=""
-              class="w-12 h-12 rounded-lg object-cover shrink-0"
-            />
-            <div
-              v-else
-              class="w-12 h-12 rounded-lg bg-gray-100 dark:bg-gray-800 flex items-center justify-center shrink-0"
-            >
-              <i class="pi pi-image text-lg text-gray-400" />
+    <UiCard v-else>
+      <DataTable :value="outlets" dataKey="id" size="small" scrollable tableStyle="min-width: 45rem">
+        <Column header="#">
+          <template #body="{ index }">{{ getNoTable(index, pagination.page, pagination.rows) }}</template>
+        </Column>
+        <Column header="Nama">
+          <template #body="{ data }">
+            <div class="flex items-center gap-3">
+              <img
+                v-if="data.logo"
+                :src="data.logo"
+                alt=""
+                class="w-10 h-10 rounded-lg object-cover shrink-0"
+              />
+              <div
+                v-else
+                class="w-10 h-10 rounded-lg bg-gray-100 dark:bg-gray-800 flex items-center justify-center shrink-0"
+              >
+                <i class="pi pi-image text-gray-400" />
+              </div>
+              <span class="font-semibold">{{ data.name }}</span>
             </div>
-            <div class="min-w-0 flex-1">
-              <p class="truncate text-sm font-semibold text-slate-900 dark:text-slate-50">
-                {{ outlet.name }}
-              </p>
-              <p class="mt-0.5 text-xs text-slate-400">
-                #{{ getNoTable(index, pagination.page, pagination.rows) }}
-              </p>
-            </div>
-          </div>
-          <div class="shrink-0">
+          </template>
+        </Column>
+        <Column header="Merchant">
+          <template #body="{ data }">{{ data.merchants?.name || '-' }}</template>
+        </Column>
+        <Column header="Lokasi">
+          <template #body="{ data }">{{ data.location || '-' }}</template>
+        </Column>
+        <Column header="Status">
+          <template #body="{ data }">
             <Tag
-              :value="outlet.is_active ? 'Aktif' : 'Tidak Aktif'"
-              :severity="outlet.is_active ? 'success' : 'danger'"
-              class="capitalize text-xs!"
+              :value="data.is_active ? 'Aktif' : 'Tidak Aktif'"
+              :severity="data.is_active ? 'success' : 'danger'"
+              class="text-xs!"
             />
-          </div>
-        </div>
-
-        <Divider class="my-0!" />
-
-        <div class="grid grid-cols-2 gap-y-2 text-xs">
-          <span class="text-slate-400">Merchant</span>
-          <span class="text-right truncate text-slate-700 dark:text-slate-300">
-            {{ outlet.merchants?.name || '-' }}
-          </span>
-
-          <span class="text-slate-400">Lokasi</span>
-          <span class="text-right truncate text-slate-700 dark:text-slate-300">
-            {{ outlet.location || '-' }}
-          </span>
-
-          <span class="text-slate-400">Dibuat Pada</span>
-          <span class="text-right text-slate-700 dark:text-slate-300">
-            {{ formatDateTime(outlet.created_at) }}
-          </span>
-        </div>
-
-        <Divider class="my-0!" />
-
-        <div class="flex items-center justify-end">
-          <div class="flex gap-1">
-            <Button
-              severity="secondary"
-              variant="outlined"
-              icon="pi pi-eye"
-              size="small"
-              @click="onDetailOutlet(outlet)"
-            />
-            <Button
-              severity="secondary"
-              variant="outlined"
-              icon="pi pi-pencil"
-              size="small"
-              :disabled="!isCanUpdate"
-              @click="onEditOutlet(outlet)"
-            />
-            <Button
-              severity="danger"
-              variant="outlined"
-              icon="pi pi-trash"
-              size="small"
-              :disabled="!isCanDelete"
-              @click="onDeleteOutlet(outlet)"
-            />
-          </div>
-        </div>
-      </UiCard>
-    </div>
+          </template>
+        </Column>
+        <Column header="Dibuat Pada" bodyClass="whitespace-nowrap">
+          <template #body="{ data }">{{ formatDateTime(data.created_at) }}</template>
+        </Column>
+        <Column header="Aksi">
+          <template #body="{ data }">
+            <div class="flex gap-2">
+              <Button
+                severity="secondary"
+                variant="outlined"
+                icon="pi pi-eye"
+                size="small"
+                aria-label="Detail"
+                @click="onDetailOutlet(data)"
+              />
+              <Button
+                severity="secondary"
+                variant="outlined"
+                icon="pi pi-pencil"
+                size="small"
+                aria-label="Edit"
+                :disabled="!isCanUpdate"
+                @click="onEditOutlet(data)"
+              />
+              <Button
+                severity="danger"
+                variant="outlined"
+                icon="pi pi-trash"
+                size="small"
+                aria-label="Hapus"
+                :disabled="!isCanDelete"
+                @click="onDeleteOutlet(data)"
+              />
+            </div>
+          </template>
+        </Column>
+      </DataTable>
+    </UiCard>
 
     <UiPagination
       v-model="pagination"

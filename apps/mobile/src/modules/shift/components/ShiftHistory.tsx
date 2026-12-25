@@ -1,0 +1,98 @@
+import { router } from 'expo-router';
+import { useEffect, useState, type ReactNode } from 'react';
+import { FlatList, Pressable, Text, View } from 'react-native';
+
+import { usePaginatedList } from '../../../helpers/usePaginatedList';
+import { SearchInput } from '../../../components/SearchInput';
+import { time } from '../../../helpers/format';
+import { Card } from '../../../components/Card';
+import { EmptyState } from '../../../components/EmptyState';
+import { ErrorRetry } from '../../../components/ErrorRetry';
+import { InfoRow } from '../../../components/InfoRow';
+import { Loading } from '../../../components/Loading';
+import { Tag } from '../../../components/Tag';
+import { useAuth } from '../../../helpers/auth';
+import { common } from '../../../styles/common';
+import { differenceSeverity, show, type Closed } from '../helpers/summary';
+
+type Row = Closed & {
+  id: string;
+  status: string;
+  start_time: string;
+  end_time?: string | null;
+  closed_by_system?: boolean;
+  shift_owner?: { name?: string } | null;
+};
+
+const PAGE_SIZE = 10;
+
+// Mirrors the web's /shift?tab=shift-histories and its detail page.
+export function ShiftHistory({ header }: { header: ReactNode }) {
+  const { outlet, request } = useAuth();
+  const [search, setSearch] = useState('');
+  const { rows, error, fetching, load, loadMore, reset } = usePaginatedList<Row>(async (page) => {
+    const { data } = await request<{ data: Row[] }>(
+      `/shifts?outlet_id=${outlet?.id}&page=${page}&limit=${PAGE_SIZE}${search.trim() ? `&search=${encodeURIComponent(search.trim())}` : ''}`,
+    );
+    return { rows: data, more: data.length === PAGE_SIZE };
+  });
+
+  // Not on focus: coming back from the detail keeps the list and its scroll position.
+  useEffect(() => {
+    reset();
+    const timer = setTimeout(() => load(1), 300);
+    return () => clearTimeout(timer);
+  }, [outlet?.id, search]);
+
+  return (
+    <>
+      <FlatList
+        style={common.fill}
+        data={rows ?? []}
+        keyExtractor={(r) => r.id}
+        contentContainerStyle={common.page}
+        keyboardShouldPersistTaps="handled"
+        refreshing={false}
+        onRefresh={() => load(1)}
+        onEndReached={loadMore}
+        ListHeaderComponent={
+          <View style={{ gap: 12 }}>
+            {header}
+            <SearchInput label="Cari riwayat" onChangeText={setSearch} placeholder="Cari riwayat..." value={search} />
+            {!!error && <ErrorRetry message={`Riwayat gagal dimuat. ${error}`} onRetry={() => load(1)} />}
+            {fetching === 1 && !!rows?.length && <Loading />}
+          </View>
+        }
+        ListFooterComponent={fetching > 1 ? <Loading /> : undefined}
+        ListEmptyComponent={error ? undefined : rows && !fetching ? <EmptyState icon="clock" title="Riwayat masih kosong" /> : <Loading />}
+        renderItem={({ item }) => {
+          const severity = differenceSeverity(item.cash_difference);
+          const closed = item.status !== 'open';
+          return (
+            <Pressable accessibilityRole="button" disabled={!closed} onPress={() => router.push(`/shift/${item.id}`)}>
+              <Card>
+                <View style={common.between}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={common.productName}>{new Date(item.start_time).toLocaleDateString('id-ID', { dateStyle: 'medium' })}</Text>
+                    <Text style={common.muted}>{time(item.start_time)} - {time(item.end_time)}</Text>
+                  </View>
+                  <Tag label={closed ? 'Tutup' : 'Buka'} severity={closed ? 'secondary' : 'success'} />
+                </View>
+                <View style={[common.divided, { gap: 8 }]}>
+                  <InfoRow label="Kasir" value={item.shift_owner?.name ?? '-'} />
+                  <InfoRow label="Kas Awal" value={show(item.opening_cash)} />
+                  <InfoRow label="Kas Akhir" value={show(item.closing_cash)} />
+                  <View style={common.between}>
+                    <Text style={common.muted}>Selisih</Text>
+                    {severity ? <Tag label={show(item.cash_difference)} severity={severity} /> : <Text style={common.muted}>-</Text>}
+                  </View>
+                  {item.closed_by_system && <Text style={common.muted}>Ditutup otomatis</Text>}
+                </View>
+              </Card>
+            </Pressable>
+          );
+        }}
+      />
+    </>
+  );
+}

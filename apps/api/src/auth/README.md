@@ -224,7 +224,7 @@ export class ProductsController {
 
 ### JWT Token
 - **Secret**: Configured via `JWT_SECRET` environment variable
-- **Expiration**: 7 days
+- **Expiration**: 15 minutes (`JWT_ACCESS_EXPIRES_IN`)
 - **Payload**: Contains user ID and email
 - **Algorithm**: HS256 (HMAC with SHA-256)
 
@@ -347,7 +347,8 @@ curl -X GET http://localhost:3000/auth/profile \
 ```env
 # JWT Configuration
 JWT_SECRET=your_secret_key_here
-JWT_EXPIRES_IN=7d
+JWT_ACCESS_EXPIRES_IN=15m
+JWT_REFRESH_EXPIRES_DAYS=30
 
 # Database
 DATABASE_URL=mysql://root:@localhost:3306/db_umkm_pos
@@ -360,7 +361,7 @@ DATABASE_URL=mysql://root:@localhost:3306/db_umkm_pos
 JwtModule.register({
   secret: process.env.JWT_SECRET || 'dev_secret_change_me_in_production_2026',
   signOptions: {
-    expiresIn: '7d', // 7 days
+    expiresIn: '15m', // JWT_ACCESS_EXPIRES_IN
   },
 })
 ```
@@ -478,3 +479,7 @@ All errors follow standard format:
 - [x] Swagger documentation
 - [x] Error handling
 - [x] Multi-tenant support
+
+## Refresh tokens
+
+`login` and `register` also return `refresh_token`. `POST /auth/refresh` rotates it (the old one still works for 60s); `POST /auth/logout` revokes it. Only the SHA-256 is stored. Password change and deactivation revoke every token of the user.

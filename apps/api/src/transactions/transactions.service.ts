@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   HttpException,
   HttpStatus,
@@ -143,7 +144,37 @@ export class TransactionsService {
   }
 
   async create(dto: CreateTransactionDto, merchantId: string, userId: string) {
-    return this.createPosTransaction(dto, merchantId, userId);
+    const clientRef = dto.client_ref;
+    if (!clientRef) {
+      return this.createPosTransaction(dto, merchantId, userId);
+    }
+
+    // Matching on the creator keeps the replay inside the caller's tenant and access.
+    const findExisting = () =>
+      this.prisma.transactions.findFirst({
+        where: {
+          client_ref: clientRef,
+          outlet_id: dto.outlet_id,
+          user_id: userId,
+        },
+        include: { transaction_items: true, store_tables: true },
+      });
+
+    // Before any validation: a retry must succeed even if stock or the shift changed since.
+    const existing = await findExisting();
+    if (existing) return existing;
+
+    try {
+      return await this.createPosTransaction(dto, merchantId, userId);
+    } catch (error) {
+      // A concurrent request with the same ref may have committed first.
+      const winner = await findExisting();
+      if (winner) return winner;
+      if ((error as { code?: string })?.code === 'P2002') {
+        throw new ConflictException('client_ref has already been used');
+      }
+      throw error;
+    }
   }
 
   async createCatalogOrder(dto: CreateTransactionDto, merchantId: string) {
@@ -586,6 +617,7 @@ export class TransactionsService {
           accepted_at: new Date(),
           is_offline: dto.is_offline ?? false,
           device_id: dto.device_id ?? null,
+          client_ref: dto.client_ref ?? null,
           created_by: userId,
           updated_by: userId,
         },
@@ -690,18 +722,14 @@ export class TransactionsService {
       true,
     );
 
-    const result = await this.prisma.$transaction(async (tx) => {
-      await this.applyInventorySale(
-        tx,
-        prepared.itemsData,
-        merchantId,
-        transaction.outlet_id,
-        transaction.id,
-        userId,
-      );
-
-      return tx.transactions.update({
-        where: { id: transaction.id },
+    await this.prisma.$transaction(async (tx) => {
+      // Claim the pending row first: of two concurrent pay calls only one may deduct stock.
+      const claimed = await tx.transactions.updateMany({
+        where: {
+          id: transaction.id,
+          payment_method: 'pending',
+          is_cancelled: false,
+        },
         data: {
           payment_method: dto.payment_method,
           cash_received: prepared.cashReceived,
@@ -713,10 +741,22 @@ export class TransactionsService {
           updated_at: new Date(),
         },
       });
+      if (claimed.count !== 1) {
+        throw new ConflictException('Transaction has already been paid');
+      }
+
+      await this.applyInventorySale(
+        tx,
+        prepared.itemsData,
+        merchantId,
+        transaction.outlet_id,
+        transaction.id,
+        userId,
+      );
     });
 
     return this.prisma.transactions.findFirst({
-      where: { id: result.id },
+      where: { id: transaction.id },
       include: {
         transaction_items: true,
         store_tables: true,

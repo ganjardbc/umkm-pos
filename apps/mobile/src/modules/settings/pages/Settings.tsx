@@ -1,0 +1,143 @@
+import { router } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { Alert, StyleSheet, Text, View } from 'react-native';
+
+import { ErrorText } from '../../../components/ErrorText';
+import { Avatar } from '../../../components/Avatar';
+import { Loading } from '../../../components/Loading';
+import { LoadingOverlay } from '../../../components/LoadingOverlay';
+import { useAuth } from '../../../helpers/auth';
+import { useImageEditor } from '../../../helpers/useImageEditor';
+import { PROFILE_UPDATE, UPLOAD_CREATE, USER_UPDATE } from '../services/rbac';
+import { Button } from '../../../components/Button';
+import { Card } from '../../../components/Card';
+import { ImageEditBadge } from '../../../components/ImageEditBadge';
+import { ErrorRetry } from '../../../components/ErrorRetry';
+import { Icon } from '../../../components/Icon';
+import { Screen } from '../../../components/Screen';
+import { common } from '../../../styles/common';
+import { colors, stats } from '../../../styles/theme';
+import { CUSTOMER_READ } from '../../transaction/services/rbac';
+import { PRODUCT_READ } from '../../cashier/services/rbac';
+import { useFocusEffect } from '../../../helpers/useFocusEffect';
+
+type Profile = {
+  name: string;
+  username: string;
+  email: string;
+  avatar?: string | null;
+};
+
+
+// Mirrors the web's /profile. The menu holds the screens the app has.
+export default function Menu() {
+  const { session, outlet, request, signOut } = useAuth();
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [error, setError] = useState('');
+
+  const load = () => {
+    setError('');
+    request<Profile>('/auth/profile')
+      .then(setProfile)
+      .catch((e) => setError(e instanceof Error ? e.message : String(e)));
+  };
+
+  useFocusEffect(useCallback(load, []));
+
+  const image = useImageEditor(`/users/${session?.userId}/avatar`, load);
+
+  if (!session || !outlet) return null;
+
+  // The API has no self-service endpoint: changing your own photo needs user.update.
+  const canEditPhoto = outlet.permissions.includes(USER_UPDATE) && outlet.permissions.includes(UPLOAD_CREATE);
+
+  const groups = [
+    {
+      title: 'Menu',
+      items: [
+        { show: outlet.permissions.includes(PRODUCT_READ), label: 'Produk', description: 'Lihat produk dan sesuaikan stok', icon: 'box', color: stats.purple, route: '/products' },
+        { show: outlet.permissions.includes(CUSTOMER_READ), label: 'Pelanggan', description: 'Cari dan tambah pelanggan', icon: 'users', color: stats.green, route: '/customers' },
+      ],
+    },
+    {
+      title: 'Pengaturan',
+      items: [
+        { show: true, label: 'Printer', description: 'Hubungkan printer struk', icon: 'print', color: stats.green, route: '/printer' },
+      ],
+    },
+  ] as const;
+
+  const confirmSignOut = () =>
+    Alert.alert('Keluar dari Akun?', undefined, [
+      { text: 'Batal', style: 'cancel' },
+      { text: 'Ya, Lanjutkan', style: 'destructive', onPress: signOut },
+    ]);
+
+  return (
+    <Screen title="Lainnya">
+      {!!error && <ErrorRetry message={`Gagal memuat profil. ${error}`} onRetry={load} />}
+      {!profile && !error && <Loading />}
+      {profile && (
+        <Card>
+          <View style={common.between}>
+            <View style={{ flex: 1, gap: 8 }}>
+              <Text style={common.title}>{profile.name}</Text>
+              {outlet.permissions.includes(PROFILE_UPDATE) && (
+                <Button small variant="secondary" title="Edit Profil" onPress={() => router.push('/profile/edit')} />
+              )}
+            </View>
+            <ImageEditBadge label="Ganti foto profil" busy={image.busy} onPress={canEditPhoto ? () => image.edit('Foto Profil', !!profile.avatar) : undefined}>
+              <Avatar uri={profile.avatar} name={profile.name} label="Foto profil" size={56} round />
+            </ImageEditBadge>
+          </View>
+          <LoadingOverlay visible={image.saving} label="Menyimpan..." />
+          {!!image.error &&
+            (image.retry ? (
+              <ErrorRetry message={image.error} onRetry={image.retry} />
+            ) : (
+              <ErrorText>{image.error}</ErrorText>
+            ))}
+          <View style={[common.divided, styles.grid]}>
+            {[
+              ['Nama Pengguna', profile.username],
+              ['Email', profile.email],
+            ].map(([label, value]) => (
+              <View key={label} style={styles.field}>
+                <Text style={common.muted}>{label}</Text>
+                <Text style={common.message}>{value}</Text>
+              </View>
+            ))}
+          </View>
+        </Card>
+      )}
+      {groups.map((group) => {
+        const items = group.items.filter((menu) => menu.show);
+        if (!items.length) return null;
+        return (
+          <View key={group.title} style={{ gap: 12 }}>
+            <Text accessibilityRole="header" style={common.bold}>{group.title}</Text>
+            {items.map((menu) => (
+              <Card key={menu.route} onPress={() => router.push(menu.route)} style={styles.menu}>
+                <Icon name={menu.icon} color={menu.color} />
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={common.productName}>{menu.label}</Text>
+                  <Text style={common.muted}>{menu.description}</Text>
+                </View>
+                <Icon name="chevronRight" size={12} color={colors.muted} />
+              </Card>
+            ))}
+          </View>
+        );
+      })}
+      <View style={styles.separator} />
+      <Button title="Keluar" variant="secondary" onPress={confirmSignOut} />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  separator: { height: 1, backgroundColor: colors.divider },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 12 },
+  field: { width: '50%', gap: 2, paddingRight: 8 },
+  menu: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, paddingHorizontal: 16 },
+});
