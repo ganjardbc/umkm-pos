@@ -1,6 +1,6 @@
 # Rencana Aplikasi Mobile Kasir
 
-**Status:** tahap 0–4 sudah ditulis; tahap 5 (rilis) tertunda. Ringkasan terkini ada di [roadmap](mobile-app-roadmap.md#status-per-16-desember-2026).
+**Status:** tahap 0–4 sudah ditulis; tahap 5 (rilis) tertunda. Ringkasan terkini ada di [roadmap](mobile-app-roadmap.md#status-per-25-desember-2026).
 
 ## Keputusan
 

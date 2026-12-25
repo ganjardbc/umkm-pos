@@ -2,7 +2,7 @@
 
 **Status:** fase 1, 3, 4, 5, dan 6 sudah ditulis, belum diuji di perangkat dengan API berjalan.
 
-## Status per 16 Desember 2026
+## Status per 25 Desember 2026
 
 Semua pekerjaan ada di branch `feat/mobile-kasir`, belum digabung ke `main` dan belum dirilis.
 
@@ -11,11 +11,12 @@ Semua pekerjaan ada di branch `feat/mobile-kasir`, belum digabung ke `main` dan 
 | Area | Isi |
 |---|---|
 | Masuk | Login, pilih outlet, permission per outlet, sesi dengan refresh token, cek versi minimum |
+| Halaman utama | Tampil setiap aplikasi dibuka |
 | Kasir | Buka kasir, produk (cari, kategori, opsi, batas stok), keranjang, catatan item, diskon, meja, pelanggan, bayar, bayar nanti, tambah item |
-| Struk | Cetak BLE, bagikan teks |
+| Struk dan printer | Cetak BLE, bagikan teks, panduan dan pemberitahuan status di halaman printer |
 | Transaksi | Daftar dengan pencarian dan filter seperti web, detail, bayar, ubah status, batal |
-| Shift | Catat kas, peserta, serah terima, tutup kasir dan ringkasan |
-| Di luar v1 | Halaman utama, dashboard ringkas, lihat produk dan riwayat stok, sesuaikan stok, pelanggan, merchant (lihat, edit, logo), profil (nama, foto) |
+| Shift | Tab seperti web dengan riwayat dan detail, catat kas, peserta, serah terima, tutup kasir dan ringkasan. Tutup kasir hanya untuk kasir yang bertugas dan owner (API, web, mobile) |
+| Di luar v1 | Dashboard ringkas, daftar dan detail produk, riwayat stok, sesuaikan stok, pelanggan, merchant (lihat, edit, logo), profil (nama, foto) |
 | Notifikasi | Lonceng, daftar, tandai dibaca, getar saat aplikasi terbuka |
 | Kualitas UI | Indikator muat, popup saat menyimpan, coba lagi hanya untuk aksi yang aman diulang, satu gaya tampilan kosong |
 
@@ -25,23 +26,28 @@ Typecheck dan `pnpm check` lolos. Aplikasi mobile belum punya lint.
 
 | Hal | Keterangan |
 |---|---|
-| Uji di perangkat | Fitur lanjutan dan perubahan UI terbaru belum diuji, terutama lapisan popup di iOS |
-| Rilis (tahap 5) | Akun store dilewati dulu; build production dan TestFlight / Play internal belum dijalankan |
+| Uji di perangkat | Fitur lanjutan dan perubahan UI terbaru belum diuji (halaman utama, tab shift, tutup kasir, halaman printer, detail produk), terutama lapisan popup di iOS |
+| Merge dan deploy | `feat/mobile-kasir` belum digabung ke `main` |
 | Push notification (fase 2) | Pesanan masuk tidak berbunyi saat aplikasi tertutup |
-| Offline (fase 7) | Perlu rencana sendiri |
+| Filter riwayat shift | Tidak menjangkau shift lama; API perlu menerima filter |
 | Ubah dan hapus pelanggan, tambah atau ubah produk, user dan role | Tetap di web |
 | Ganti foto sendiri untuk kasir | Butuh endpoint API baru (`user.update` tidak dimiliki kasir) |
 | Lebih dari 100 user atau outlet | Daftar peserta shift dan outlet merchant hanya memuat 100 pertama |
+
+### Ditunda
+
+| Hal | Keterangan |
+|---|---|
+| Rilis (tahap 5) | Akun store, build production, TestFlight dan Play internal |
+| Offline (fase 7) | Perlu rencana sendiri |
 
 ### Rencana berikutnya (usulan)
 
 1. **Uji di perangkat** (Android dan iPhone, API berjalan): satu hari kerja penuh, cetak struk, popup di atas sheet, ganti foto, pemilih outlet.
 2. **Rilis server:** gabungkan `feat/mobile-kasir` ke `main`. CI men-deploy API dan web otomatis, dan `deploy.sh` menjalankan migrasi `client_ref` dan `refresh_tokens`. Migrasi jalan setelah container API baru menyala, jadi pilih jam sepi dan cek login setelahnya.
-3. **Rilis internal:** pastikan bundle ID `id.insell.kasir`, siapkan akun store, build production, TestFlight dan Play internal testing.
-4. **Uji coba di satu outlet**, kumpulkan masukan.
-5. **Push notification**, lalu rencana **offline**. Urutan bisa berubah sesuai masukan outlet.
+3. **Push notification.**
 
-Langkah rilis rinci ada di [rencana v1, status tahap 5](mobile-app-plan.md#status-tahap-5).
+Saat rilis dilanjutkan, API dan migrasi `client_ref` harus sudah live sebelum build production dibagikan. Langkah rinci ada di [rencana v1, status tahap 5](mobile-app-plan.md#status-tahap-5).
 
 Lanjutan dari [rencana v1](mobile-app-plan.md). "Fase" di sini terpisah dari "tahap" di rencana v1.
 
