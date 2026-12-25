@@ -1,4 +1,4 @@
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 
@@ -25,6 +25,7 @@ import { canAddItems, canPay, nextStatus } from '../helpers/order';
 import { CANCEL, PRINT, UPDATE_STATUS } from '../services/rbac';
 import { STATUS } from '../services/status-labels';
 import { PAYMENT_LABELS, type Sale } from '../utils/receipt';
+import { useFocusEffect } from '../../../helpers/useFocusEffect';
 
 type Detail = Sale & {
   outlet_id: string;
@@ -122,7 +123,7 @@ export default function TransactionDetail() {
       return Alert.alert('Keranjang belum kosong', 'Selesaikan atau kosongkan keranjang dulu.');
     }
     setAddTo({ id: sale.id, label: `#${sale.id.slice(0, 8).toUpperCase()}`, count: sale.transaction_items.length });
-    router.dismissTo('/cashier');
+    router.dismissTo('/');
   };
 
   return (

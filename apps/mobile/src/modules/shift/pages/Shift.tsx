@@ -1,4 +1,3 @@
-import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -28,6 +27,7 @@ import { Participants, type Participant } from '../components/Participants';
 import { ShiftHistory } from '../components/ShiftHistory';
 import { duration, show, type Money } from '../helpers/summary';
 import { SHIFT_UPDATE } from '../services/rbac';
+import { useFocusEffect } from '../../../helpers/useFocusEffect';
 
 type Shift = {
   id: string;

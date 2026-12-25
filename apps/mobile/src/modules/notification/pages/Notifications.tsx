@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -19,6 +19,7 @@ import { common } from '../../../styles/common';
 import { getNotifications, markAllRead, markRead, type Notification } from '../services/api';
 import { UPDATE } from '../services/rbac';
 import { useNotifications } from '../stores/notification-context';
+import { useFocusEffect } from '../../../helpers/useFocusEffect';
 
 const PAGE_SIZE = 20;
 

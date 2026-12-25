@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,6 +15,7 @@ import { useAuth } from '../../../helpers/auth';
 import { common } from '../../../styles/common';
 import { CUSTOMER_CREATE } from '../../transaction/services/rbac';
 import { AddCustomerSheet } from '../components/AddCustomerSheet';
+import { useFocusEffect } from '../../../helpers/useFocusEffect';
 
 type Customer = { id: string; name: string; phone?: string | null };
 

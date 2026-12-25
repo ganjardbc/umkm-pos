@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -23,8 +23,9 @@ import { stockTag, type Product } from '../../cashier/helpers/cart';
 import { useCategoryFilter } from '../../cashier/hooks/useCategoryFilter';
 import { useStockAdjust } from '../../stock/hooks/useStockAdjust';
 import { ADJUST } from '../../stock/services/rbac';
+import { useFocusEffect } from '../../../helpers/useFocusEffect';
 
-type Item = Product & { is_active: boolean; cost: string | number };
+type Item = Product & { is_active: boolean };
 
 const PAGE_SIZE = 20;
 
@@ -86,7 +87,6 @@ export default function Products() {
         ListEmptyComponent={error ? undefined : products && !fetching ? <EmptyState icon="box" title={search || category ? 'Produk tidak ditemukan' : 'Belum ada produk'} description={search || category ? 'Coba kata kunci atau kategori lain.' : 'Tambahkan produk lewat web.'} /> : <Loading />}
         renderItem={({ item }) => {
           const stock = stockTag(item.stock_qty, item.min_stock);
-          const options = item.product_option_groups?.length ?? 0;
           return (
             <Card style={styles.item}>
               <Pressable
@@ -107,10 +107,8 @@ export default function Products() {
                   </View>
                 </View>
                 <View style={[common.divided, { gap: 6 }]}>
-                  <InfoRow label="Modal" value={rupiah(item.cost)} />
                   <InfoRow label="Stok" value={String(item.stock_qty)} />
                   <InfoRow label="Stok Minimum" value={String(item.min_stock ?? 0)} />
-                  {options > 0 && <InfoRow label="Opsi Produk" value={`${options} grup`} />}
                 </View>
               </Pressable>
               {canAdjust && <Button variant="outline" title="Sesuaikan Stok" onPress={() => adjust(item)} />}

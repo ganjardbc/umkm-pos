@@ -1,4 +1,3 @@
-import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { FlatList, Text, View } from 'react-native';
 
@@ -13,10 +12,12 @@ import { OptionDialog } from './OptionDialog';
 import { EmptyState } from '../../../components/EmptyState';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { PageTitle } from '../../../components/PageTitle';
+import { TodaySummary } from '../../dashboard/components/TodaySummary';
 import { CartBar } from './CartBar';
 import { ProductCard } from './ProductCard';
 import { common } from '../../../styles/common';
 import { useCategoryFilter } from '../hooks/useCategoryFilter';
+import { useFocusEffect } from '../../../helpers/useFocusEffect';
 
 const PAGE_SIZE = 20;
 
@@ -70,6 +71,7 @@ export function ProductList() {
         ListHeaderComponent={
           <View style={{ gap: 12 }}>
             <PageTitle title="Kasir" />
+            <TodaySummary />
             <SearchInput
               label="Cari produk"
               onChangeText={setSearch}

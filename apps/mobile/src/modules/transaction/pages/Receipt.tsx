@@ -34,7 +34,7 @@ export default function Receipt() {
         <Text style={{ fontFamily: 'Courier' }}>{receiptText(lastSale, header)}</Text>
       </Card>
       <ReceiptActions sale={lastSale} header={header} />
-      <Button title="Transaksi baru" onPress={() => router.dismissTo('/cashier')} />
+      <Button title="Transaksi baru" onPress={() => router.dismissTo('/')} />
     </Screen>
   );
 }

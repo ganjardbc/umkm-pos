@@ -1,10 +1,9 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, StyleSheet, Text, View } from 'react-native';
 
 import { ErrorText } from '../../../components/ErrorText';
 import { Avatar } from '../../../components/Avatar';
-import { dateTime } from '../../../helpers/format';
 import { Loading } from '../../../components/Loading';
 import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { useAuth } from '../../../helpers/auth';
@@ -18,19 +17,15 @@ import { Icon } from '../../../components/Icon';
 import { Screen } from '../../../components/Screen';
 import { common } from '../../../styles/common';
 import { colors, stats } from '../../../styles/theme';
-import { READ as MERCHANT_READ } from '../../merchants/services/rbac';
 import { CUSTOMER_READ } from '../../transaction/services/rbac';
 import { PRODUCT_READ } from '../../cashier/services/rbac';
-import { READ as STOCK_READ } from '../../stock/services/rbac';
+import { useFocusEffect } from '../../../helpers/useFocusEffect';
 
 type Profile = {
   name: string;
   username: string;
   email: string;
   avatar?: string | null;
-  merchants?: { name?: string };
-  created_at: string;
-  updated_at: string;
 };
 
 
@@ -60,11 +55,8 @@ export default function Menu() {
     {
       title: 'Menu',
       items: [
-        { show: outlet.permissions.includes(MERCHANT_READ), label: 'Merchant', description: 'Informasi usaha', icon: 'building', color: stats.blue, route: '/merchant' },
         { show: outlet.permissions.includes(PRODUCT_READ), label: 'Produk', description: 'Lihat produk dan sesuaikan stok', icon: 'box', color: stats.purple, route: '/products' },
-        // The list comes from the products endpoint, so it needs both.
-        { show: outlet.permissions.includes(STOCK_READ) && outlet.permissions.includes(PRODUCT_READ), label: 'Stok', description: 'Cek dan sesuaikan stok', icon: 'box', color: stats.blue, route: '/stock' },
-        { show: outlet.permissions.includes(CUSTOMER_READ), label: 'Pelanggan', description: 'Daftar dan riwayat belanja', icon: 'users', color: stats.green, route: '/customers' },
+        { show: outlet.permissions.includes(CUSTOMER_READ), label: 'Pelanggan', description: 'Cari dan tambah pelanggan', icon: 'users', color: stats.green, route: '/customers' },
       ],
     },
     {
@@ -108,11 +100,7 @@ export default function Menu() {
           <View style={[common.divided, styles.grid]}>
             {[
               ['Nama Pengguna', profile.username],
-              ['Nama Lengkap', profile.name],
               ['Email', profile.email],
-              ['Merchant', profile.merchants?.name ?? '-'],
-              ['Dibuat Pada', dateTime(profile.created_at)],
-              ['Diperbarui Pada', dateTime(profile.updated_at)],
             ].map(([label, value]) => (
               <View key={label} style={styles.field}>
                 <Text style={common.muted}>{label}</Text>

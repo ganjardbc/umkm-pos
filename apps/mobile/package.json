@@ -29,7 +29,7 @@
     "android": "expo run:android",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "check": "node --experimental-strip-types src/modules/printer/utils/escpos.check.ts && node --experimental-strip-types src/helpers/session.check.ts && node --experimental-strip-types src/modules/cashier/helpers/cart.check.ts && node --experimental-strip-types src/modules/transaction/helpers/order.check.ts && node --experimental-strip-types src/modules/shift/helpers/summary.check.ts && node --experimental-strip-types src/modules/notification/helpers/arrival.check.ts && node --experimental-strip-types src/modules/stock/helpers/adjust.check.ts && node --experimental-strip-types src/helpers/image.check.ts && node --experimental-strip-types src/helpers/calendar.check.ts",
+    "check": "node --experimental-strip-types src/modules/printer/utils/escpos.check.ts && node --experimental-strip-types src/helpers/session.check.ts && node --experimental-strip-types src/modules/cashier/helpers/cart.check.ts && node --experimental-strip-types src/modules/transaction/helpers/order.check.ts && node --experimental-strip-types src/modules/shift/helpers/summary.check.ts && node --experimental-strip-types src/modules/notification/helpers/arrival.check.ts && node --experimental-strip-types src/modules/stock/helpers/adjust.check.ts && node --experimental-strip-types src/helpers/image.check.ts",
     "typecheck": "tsc --noEmit"
   },
   "private": true

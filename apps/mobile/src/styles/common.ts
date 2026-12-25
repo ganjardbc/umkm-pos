@@ -55,8 +55,6 @@ export const common = StyleSheet.create({
   outletOn: { borderColor: colors.primary },
   avatar: { width: 44, height: 44, borderRadius: radius.xl, backgroundColor: colors.primary50, alignItems: 'center', justifyContent: 'center' },
   avatarText: { fontSize: font.lead, fontWeight: '700', color: colors.primary },
-  stepCard: { flexDirection: 'row', gap: 12, paddingVertical: 14, paddingHorizontal: 14 },
   stepNumber: { width: 44, height: 44, borderRadius: radius.full, backgroundColor: colors.primary50, alignItems: 'center', justifyContent: 'center' },
-  logoSmall: { width: 150, height: undefined, aspectRatio: 5 / 2, alignSelf: 'center' },
   version: { fontSize: font.caption, color: colors.faint, textAlign: 'center' },
 });

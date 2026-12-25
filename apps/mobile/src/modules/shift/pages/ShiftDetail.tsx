@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { ErrorText } from '../../../components/ErrorText';
-import { dateTime, rupiah, time } from '../../../helpers/format';
+import { dateTime, time } from '../../../helpers/format';
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
 import { ErrorRetry } from '../../../components/ErrorRetry';
@@ -14,10 +14,9 @@ import { Tag } from '../../../components/Tag';
 import { useAuth } from '../../../helpers/auth';
 import { common } from '../../../styles/common';
 import { colors, radius } from '../../../styles/theme';
-import { Bar } from '../../dashboard/components/Bar';
 import { CashEntries, type CashEntryRow } from '../components/CashEntries';
 import { shareSummary } from '../components/CloseShiftSheet';
-import { closeSummary, duration, show, type Closed } from '../helpers/summary';
+import { closeSummary, type Closed } from '../helpers/summary';
 
 type Detail = Closed & {
   status: string;
@@ -32,47 +31,17 @@ type Detail = Closed & {
   total_transactions?: number;
   cash_entries: CashEntryRow[];
 };
-type Metric = {
-  user_id: string;
-  user_name: string;
-  is_owner: boolean;
-  transaction_count: number;
-  total_amount: number;
-  average_transaction_amount: number;
-  participation_duration_minutes: number;
-  participant_added_at: string;
-};
-
-
-// Mirrors the web's /shift/detail/:id.
+// The web's /shift/detail/:id without the per-cashier metrics.
 export default function ShiftDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { request } = useAuth();
   const [shift, setShift] = useState<Detail | null>(null);
   const [error, setError] = useState('');
-  const [metrics, setMetrics] = useState<Metric[] | null>(null);
-  const [metricsError, setMetricsError] = useState('');
-
-  const loadMetrics = async (detail: Detail) => {
-    setMetricsError('');
-    setMetrics(null);
-    const found = await Promise.all(
-      detail.participants.map((p) =>
-        request<Metric>(`/shifts/${id}/participants/${p.user_id}/metrics`)
-          .then((m) => ({ ...m, is_owner: p.is_owner }))
-          .catch(() => null),
-      ),
-    );
-    setMetrics(found.filter((m) => m !== null));
-    if (found.includes(null)) setMetricsError('Sebagian metrik gagal dimuat.');
-  };
-
   const load = async () => {
     setError('');
     try {
       const detail = await request<Detail>(`/shifts/${id}`);
       setShift(detail);
-      loadMetrics(detail);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
@@ -87,7 +56,6 @@ export default function ShiftDetail() {
   }
 
   const summary = closeSummary(shift);
-  const top = (pick: (m: Metric) => number) => Math.max(0, ...(metrics ?? []).map(pick));
 
   return (
     <Screen
@@ -128,43 +96,6 @@ export default function ShiftDetail() {
 
       <CashEntries entries={shift.cash_entries} />
 
-      <Card>
-        <Text style={common.bold}>Metrik Performa</Text>
-        {!!metricsError && <ErrorRetry message={metricsError} onRetry={() => loadMetrics(shift)} />}
-        {!metrics ? (
-          <Loading />
-        ) : !metrics.length ? (
-          <Text style={common.muted}>Belum ada data metrik</Text>
-        ) : (
-          <>
-            <Text style={common.value}>Transaksi per Kasir</Text>
-            {metrics.map((m) => (
-              <Bar key={m.user_id} label={m.user_name} value={m.transaction_count} text={`${m.transaction_count}x`} max={top((x) => x.transaction_count)} />
-            ))}
-            <Text style={common.value}>Pendapatan per Kasir</Text>
-            {metrics.map((m) => (
-              <Bar key={m.user_id} label={m.user_name} value={m.total_amount} max={top((x) => x.total_amount)} />
-            ))}
-          </>
-        )}
-      </Card>
-
-      {!!metrics?.length && <Text style={common.bold}>Detail Kasir</Text>}
-      {metrics?.map((m, i) => (
-        <Card key={m.user_id}>
-          <View style={common.between}>
-            <Text style={[common.productName, { flex: 1 }]}>#{i + 1} {m.user_name}</Text>
-            {m.is_owner && <Tag label="Penanggung Jawab" severity="info" />}
-          </View>
-          <View style={[common.divided, { gap: 8 }]}>
-            <InfoRow label="Transaksi" value={`${m.transaction_count}x`} />
-            <InfoRow label="Total Pendapatan" value={show(m.total_amount)} />
-            <InfoRow label="Rata-rata" value={rupiah(Math.round(m.average_transaction_amount))} />
-            <InfoRow label="Durasi" value={duration(m.participant_added_at, new Date(m.participant_added_at).getTime() + m.participation_duration_minutes * 60000)} />
-            <InfoRow label="Waktu Ditambahkan" value={dateTime(m.participant_added_at)} />
-          </View>
-        </Card>
-      ))}
     </Screen>
   );
 }

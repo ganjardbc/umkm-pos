@@ -11,12 +11,12 @@ Semua pekerjaan ada di branch `feat/mobile-kasir`, belum digabung ke `main` dan 
 | Area | Isi |
 |---|---|
 | Masuk | Login, pilih outlet, permission per outlet, sesi dengan refresh token, cek versi minimum |
-| Halaman utama | Tampil setiap aplikasi dibuka |
+| Navigasi | Aplikasi langsung membuka Kasir. Tab: Kasir, Transaksi, Shift, Lainnya |
 | Kasir | Buka kasir, produk (cari, kategori, opsi, batas stok), keranjang, catatan item, diskon, meja, pelanggan, bayar, bayar nanti, tambah item |
 | Struk dan printer | Cetak BLE, bagikan teks, panduan dan pemberitahuan status di halaman printer |
 | Transaksi | Daftar dengan pencarian dan filter seperti web, detail, bayar, ubah status, batal |
 | Shift | Tab seperti web dengan riwayat dan detail, catat kas, peserta, serah terima, tutup kasir dan ringkasan. Tutup kasir hanya untuk kasir yang bertugas dan owner (API, web, mobile) |
-| Di luar v1 | Dashboard hari ini, daftar dan detail produk (harga, stok, opsi), sesuaikan stok dari menu Produk, pelanggan, profil (nama, foto) |
+| Di luar v1 | Ringkasan hari ini di layar Kasir (izin `dashboard.read`), daftar dan detail produk (harga, stok, opsi), sesuaikan stok dari menu Produk, pelanggan, profil (nama, foto) |
 | Notifikasi | Lonceng, daftar, tandai dibaca, getar saat aplikasi terbuka |
 | Kualitas UI | Indikator muat, popup saat menyimpan, coba lagi hanya untuk aksi yang aman diulang, satu gaya tampilan kosong |
 
@@ -26,7 +26,7 @@ Typecheck dan `pnpm check` lolos. Aplikasi mobile belum punya lint.
 
 | Hal | Keterangan |
 |---|---|
-| Uji di perangkat | Fitur lanjutan dan perubahan UI terbaru belum diuji (halaman utama, tab shift, tutup kasir, halaman printer, detail produk), terutama lapisan popup di iOS |
+| Uji di perangkat | Fitur lanjutan dan perubahan UI terbaru belum diuji (tab shift, tutup kasir, halaman printer, detail produk), terutama lapisan popup di iOS |
 | Merge dan deploy | `feat/mobile-kasir` belum digabung ke `main` |
 | Push notification (fase 2) | Pesanan masuk tidak berbunyi saat aplikasi tertutup |
 | Merchant, ubah dan hapus pelanggan, tambah atau ubah produk, user dan role | Tetap di web |

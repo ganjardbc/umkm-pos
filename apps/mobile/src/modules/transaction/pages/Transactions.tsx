@@ -1,4 +1,3 @@
-import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { FlatList, View } from 'react-native';
 
@@ -15,6 +14,7 @@ import { ErrorRetry } from '../../../components/ErrorRetry';
 import { PageTitle } from '../../../components/PageTitle';
 import { common } from '../../../styles/common';
 import { TransactionCard, type TransactionRow } from '../components/TransactionCard';
+import { useFocusEffect } from '../../../helpers/useFocusEffect';
 
 const PAGE_SIZE = 20;
 

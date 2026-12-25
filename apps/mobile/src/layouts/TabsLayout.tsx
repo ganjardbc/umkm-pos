@@ -10,7 +10,6 @@ import { common } from '../styles/common';
 import { READ as NOTIFICATION_READ } from '../modules/notification/services/rbac';
 import { useNotifications } from '../modules/notification/stores/notification-context';
 import { SHIFT_READ } from '../modules/shift/services/rbac';
-import { REPORT_READ } from '../modules/dashboard/services/rbac';
 import { READ } from '../modules/transaction/services/rbac';
 
 export default function TabsLayout() {
@@ -26,12 +25,11 @@ export default function TabsLayout() {
   if (!session || !outlet) return null;
   const many = session.outlets.length > 1;
 
-  const icon = (name: 'dashboard' | 'desktop' | 'list' | 'clock' | 'ellipsis') =>
+  const icon = (name: 'desktop' | 'list' | 'clock' | 'ellipsis') =>
     ({ color }: { color: React.ComponentProps<typeof Icon>['color'] }) => <Icon name={name} color={color} size={18} />;
 
   return (
     <Tabs
-      // The landing page is '/' (see app/(tabs)/_layout), so every launch, reload and sign-in starts there.
       screenOptions={{
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.faint,
@@ -40,9 +38,7 @@ export default function TabsLayout() {
         tabBarStyle: { paddingTop: 8, paddingHorizontal: 12, height: 57 + insets.bottom },
         headerTitle: '',
         headerLeft: () => (
-          <Pressable accessibilityRole="button" accessibilityLabel="Halaman utama insell.id" onPress={() => router.navigate('/')}>
-            <Image resizeMode="contain" source={require('../../assets/insell-logo.png')} style={common.headerLogo} />
-          </Pressable>
+          <Image accessibilityLabel="insell.id" resizeMode="contain" source={require('../../assets/insell-logo.png')} style={common.headerLogo} />
         ),
         headerShadowVisible: false,
         // Height includes the status bar; the extra over the default 44 is the top and bottom breathing room.
@@ -82,15 +78,7 @@ export default function TabsLayout() {
         ),
       }}
     >
-      <Tabs.Screen
-        name="dashboard"
-        options={{
-          title: 'Dashbord',
-          tabBarIcon: icon('dashboard'),
-          href: outlet.permissions.includes(REPORT_READ) ? undefined : null,
-        }}
-      />
-      <Tabs.Screen name="cashier" options={{ title: 'Kasir', tabBarIcon: icon('desktop') }} />
+      <Tabs.Screen name="index" options={{ title: 'Kasir', tabBarIcon: icon('desktop') }} />
       <Tabs.Screen
         name="transactions"
         options={{
@@ -107,8 +95,6 @@ export default function TabsLayout() {
           href: outlet.permissions.includes(SHIFT_READ) ? undefined : null,
         }}
       />
-      {/* Landing: reached from the logo only. */}
-      <Tabs.Screen name="index" options={{ href: null }} />
       <Tabs.Screen name="menu" options={{ title: 'Lainnya', tabBarIcon: icon('ellipsis') }} />
     </Tabs>
   );

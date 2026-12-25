@@ -45,18 +45,6 @@ export function duration(start: string, now: number) {
   return hours ? `${hours} jam ${minutes % 60} menit` : `${minutes} menit`;
 }
 
-/** History filters the list endpoint lacks, with the web's rules: whole days, either end optional. */
-export function matchesHistory(
-  shift: { start_time: string; cash_difference: Money },
-  { from, to }: { from: Date | null; to: Date | null },
-  onlyDifference: boolean,
-) {
-  if (onlyDifference && !Number(shift.cash_difference ?? 0)) return false;
-  const start = new Date(shift.start_time).getTime();
-  if (from && start < new Date(from).setHours(0, 0, 0, 0)) return false;
-  return !to || start <= new Date(to).setHours(23, 59, 59, 999);
-}
-
 // Codes match the API's shift-cash.constants.ts.
 export const REASON_CODES = {
   in: [

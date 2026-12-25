@@ -16,7 +16,6 @@ import { ReceiptActions } from './ReceiptActions';
 
 export type TransactionRow = Sale & {
   is_cancelled?: boolean;
-  is_offline?: boolean;
   order_status?: string;
   order_source?: string;
   customer_name_snapshot?: string | null;
@@ -51,10 +50,6 @@ export function TransactionCard({ item, number, busy, onAdvance }: {
           <View style={common.between}>
             <Text style={common.muted}>Sumber</Text>
             <Tag label={fromCatalog ? 'CC' : 'POS'} severity={fromCatalog ? 'warn' : 'info'} />
-          </View>
-          <View style={common.between}>
-            <Text style={common.muted}>Mode</Text>
-            <Tag label={item.is_offline ? 'Offline' : 'Online'} severity={item.is_offline ? 'danger' : 'success'} />
           </View>
           <InfoRow label="Pembayaran" value={PAYMENT_LABELS[item.payment_method] ?? item.payment_method ?? 'Pending'} />
           <InfoRow label="Item" value={`${item.transaction_items.length}x`} />
