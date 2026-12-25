@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Text, View } from 'react-native';
 
+import { dateTime } from '../../../helpers/format';
 import { Card } from '../../../components/Card';
 import { Tag } from '../../../components/Tag';
 import { common } from '../../../styles/common';
@@ -22,7 +23,7 @@ export function CashEntries({ entries, action }: { entries: CashEntryRow[]; acti
           <View style={{ flex: 1, gap: 4 }}>
             <Text style={common.productName}>{entry.reason}</Text>
             <Text style={common.muted}>
-              {entry.created_at ? new Date(entry.created_at).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' }) : '-'} · {entry.created_by_name || '-'}
+              {entry.created_at ? dateTime(entry.created_at) : '-'} · {entry.created_by_name || '-'}
             </Text>
           </View>
           <View style={{ alignItems: 'flex-end', gap: 4 }}>

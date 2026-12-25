@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { Platform, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ChoiceRow } from '../../../components/ChoiceRow';
 import { Button } from '../../../components/Button';
-import { ChoiceMark } from '../../../components/ChoiceMark';
 import { useAuth } from '../../../helpers/auth';
 import { common } from '../../../styles/common';
 import { colors } from '../../../styles/theme';
@@ -41,19 +41,15 @@ export default function Outlets() {
       <Text style={common.muted}>{session?.merchantName} · {session?.outlets.length} outlet</Text>
       <View style={{ gap: 4 }}>
         {session?.outlets.map((item) => (
-          <Pressable
+          <ChoiceRow
             key={item.id}
-            accessibilityRole="radio"
-            accessibilityState={{ checked: item.id === chosen }}
+            checked={item.id === chosen}
             onPress={() => setChosen(item.id)}
-            style={[common.between, { minHeight: 44 }]}
+            hint={item.role}
+            hintStyle={{ textTransform: 'capitalize' }}
           >
-            <View style={{ flex: 1 }}>
-              <Text style={common.message}>{item.name}</Text>
-              <Text style={[common.muted, { textTransform: 'capitalize' }]}>{item.role}</Text>
-            </View>
-            <ChoiceMark on={item.id === chosen} />
-          </Pressable>
+            {item.name}
+          </ChoiceRow>
         ))}
       </View>
       <Button title="Pakai Outlet Ini" disabled={!chosen} onPress={confirm} />

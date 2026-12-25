@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
-import { Share, Text, View } from 'react-native';
+import { Share, View } from 'react-native';
 
+import { ErrorText } from '../../../components/ErrorText';
+import { rupiah } from '../../../helpers/format';
 import { Button } from '../../../components/Button';
 import { Field } from '../../../components/Field';
 import { InfoRow } from '../../../components/InfoRow';
@@ -8,7 +10,6 @@ import { Sheet } from '../../../components/Sheet';
 import { useAuth } from '../../../helpers/auth';
 import { toNumber } from '../../../helpers/number';
 import { common } from '../../../styles/common';
-import { rupiah } from '../../cashier/helpers/cart';
 import { READ as TRANSACTION_READ } from '../../transaction/services/rbac';
 import { closeSummary, type Closed } from '../helpers/summary';
 
@@ -74,7 +75,7 @@ export function CloseShiftSheet(props: { shiftId: string; onClosed: () => void; 
 
   return (
     <Sheet title="Tutup Kasir" busy={busy} onClose={props.onClose}>
-      {!!unpaid && <Text style={common.error}>Ada {unpaid} pesanan belum dibayar. Anda tetap bisa menutup kasir.</Text>}
+      {!!unpaid && <ErrorText>Ada {unpaid} pesanan belum dibayar. Anda tetap bisa menutup kasir.</ErrorText>}
       <Field label="Kas Akhir" keyboardType="number-pad" onChangeText={(text) => setCash(text.replace(/\D/g, ''))} placeholder="Masukkan nominal (boleh 0)" value={cash ? rupiah(cash) : ''} />
       <Button title={counts ? 'Sembunyikan hitung pecahan' : 'Hitung pecahan uang'} variant="secondary" onPress={() => setCounts(counts ? null : {})} />
       {counts && (
@@ -86,7 +87,7 @@ export function CloseShiftSheet(props: { shiftId: string; onClosed: () => void; 
           ))}
         </View>
       )}
-      {!!error && <Text accessibilityLiveRegion="polite" style={common.error}>{error}</Text>}
+      {!!error && <ErrorText>{error}</ErrorText>}
       <Button title="Tutup Kasir" variant="danger" disabled={busy || cash === ''} onPress={save} />
       <Button title="Batal" variant="text" disabled={busy} onPress={props.onClose} />
     </Sheet>

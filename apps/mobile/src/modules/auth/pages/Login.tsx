@@ -1,7 +1,9 @@
 import Constants from 'expo-constants';
 import { useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, ScrollView, Text, View } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, ScrollView, Text } from 'react-native';
 
+import { Card } from '../../../components/Card';
+import { ErrorText } from '../../../components/ErrorText';
 import { ApiError } from '../../../services/api';
 import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { useAuth } from '../../../helpers/auth';
@@ -32,7 +34,7 @@ export default function Login() {
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={common.authScreen} keyboardShouldPersistTaps="handled">
         <LoadingOverlay visible={busy} />
-        <View style={common.card}>
+        <Card style={{ paddingVertical: 32, gap: 16 }}>
           <Image
             accessibilityLabel="insell.id"
             resizeMode="contain"
@@ -57,10 +59,10 @@ export default function Login() {
             secureTextEntry
             value={password}
           />
-          {!!error && <Text accessibilityLiveRegion="assertive" style={common.error}>{error}</Text>}
+          {!!error && <ErrorText assertive>{error}</ErrorText>}
           <Button title={busy ? 'Memproses...' : 'Masuk'} disabled={busy || !email || !password} onPress={submit} />
           <Text style={common.version}>Versi {Constants.expoConfig?.version}</Text>
-        </View>
+        </Card>
       </ScrollView>
     </KeyboardAvoidingView>
   );

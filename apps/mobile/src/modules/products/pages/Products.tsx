@@ -1,8 +1,14 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
-import { FlatList, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { usePaginatedList } from '../../../helpers/usePaginatedList';
+import { Card } from '../../../components/Card';
+import { ErrorText } from '../../../components/ErrorText';
+import { Avatar } from '../../../components/Avatar';
+import { SearchInput } from '../../../components/SearchInput';
+import { rupiah } from '../../../helpers/format';
 import { AlertInfo } from '../../../components/AlertInfo';
 import { Button } from '../../../components/Button';
 import { EmptyState } from '../../../components/EmptyState';
@@ -13,8 +19,7 @@ import { Tag } from '../../../components/Tag';
 import { Loading } from '../../../components/Loading';
 import { useAuth } from '../../../helpers/auth';
 import { common } from '../../../styles/common';
-import { colors } from '../../../styles/theme';
-import { rupiah, stockTag, type Product } from '../../cashier/helpers/cart';
+import { stockTag, type Product } from '../../cashier/helpers/cart';
 import { useStockAdjust } from '../../stock/hooks/useStockAdjust';
 import { ADJUST } from '../../stock/services/rbac';
 
@@ -26,34 +31,14 @@ const PAGE_SIZE = 20;
 export default function Products() {
   const { outlet, request } = useAuth();
   const insets = useSafeAreaInsets();
-  const [products, setProducts] = useState<Item[] | null>(null);
   const [search, setSearch] = useState('');
-  const [error, setError] = useState('');
-  // Page being fetched; 0 when idle.
-  const [fetching, setFetching] = useState(0);
-  const paging = useRef({ page: 1, more: false, request: 0 });
 
-  const load = async (page: number) => {
-    const id = ++paging.current.request;
-    paging.current.more = false;
-    setError('');
-    setFetching(page);
-    try {
-      const { data } = await request<{ data: Item[] }>(
-        `/products?outlet_id=${outlet?.id}&page=${page}&limit=${PAGE_SIZE}${search ? `&search=${encodeURIComponent(search)}` : ''}`,
-      );
-      // An older search answering late must not replace a newer one.
-      if (id !== paging.current.request) return;
-      paging.current = { page, more: data.length === PAGE_SIZE, request: id };
-      setProducts((list) => (page === 1 ? data : [...(list ?? []), ...data]));
-    } catch (e) {
-      if (id !== paging.current.request) return;
-      // Keep paging from where it was, so scrolling again retries.
-      paging.current.more = page > 1;
-      setError(e instanceof Error ? e.message : String(e));
-    }
-    if (id === paging.current.request) setFetching(0);
-  };
+  const { rows: products, setRows: setProducts, error, fetching, load, loadMore } = usePaginatedList<Item>(async (page) => {
+    const { data } = await request<{ data: Item[] }>(
+      `/products?outlet_id=${outlet?.id}&page=${page}&limit=${PAGE_SIZE}${search ? `&search=${encodeURIComponent(search)}` : ''}`,
+    );
+    return { rows: data, more: data.length === PAGE_SIZE };
+  });
 
   useFocusEffect(
     useCallback(() => {
@@ -77,20 +62,19 @@ export default function Products() {
         contentContainerStyle={[common.page, { paddingBottom: Math.max(insets.bottom, 16) }]}
         refreshing={false}
         onRefresh={() => load(1)}
-        onEndReached={() => paging.current.more && load(paging.current.page + 1)}
+        onEndReached={loadMore}
         // An element, not a component, so the search box keeps focus across renders.
         ListHeaderComponent={
           <View style={{ gap: 12 }}>
             <PageTitle title="Produk" />
             <AlertInfo severity="info" icon="info" description="Tambah, ubah, dan hapus produk hanya tersedia di web." />
-            <TextInput
-              accessibilityLabel="Cari produk"
+            <SearchInput
+              label="Cari produk"
               onChangeText={setSearch}
               placeholder="Cari produk..."
-              style={[common.input, { backgroundColor: colors.white }]}
               value={search}
             />
-            {!!notice && <Text accessibilityLiveRegion="polite" style={common.error}>{notice}</Text>}
+            {!!notice && <ErrorText>{notice}</ErrorText>}
             {!!error && <ErrorRetry message={`Produk gagal dimuat. ${error}`} onRetry={() => load(1)} />}
             {fetching === 1 && !!products?.length && <Loading />}
           </View>
@@ -101,20 +85,14 @@ export default function Products() {
           const stock = stockTag(item.stock_qty, item.min_stock);
           const options = item.product_option_groups?.length ?? 0;
           return (
-            <View style={[common.card, styles.item]}>
+            <Card style={styles.item}>
               <Pressable
                 accessibilityRole="button"
                 onPress={() => router.push(`/products/${item.id}`)}
                 style={{ gap: 12 }}
               >
                 <View style={styles.head}>
-                  {item.thumbnail ? (
-                    <Image source={{ uri: item.thumbnail }} style={common.avatar} />
-                  ) : (
-                    <View style={common.avatar}>
-                      <Text style={common.avatarText}>{item.name.charAt(0).toUpperCase()}</Text>
-                    </View>
-                  )}
+                  <Avatar uri={item.thumbnail} name={item.name} />
                   <View style={{ flex: 1, gap: 4 }}>
                     <Text style={common.productName}>{item.name}</Text>
                     <Text style={common.muted}>{item.product_categories?.name ?? '-'}</Text>
@@ -133,7 +111,7 @@ export default function Products() {
                 </View>
               </Pressable>
               {canAdjust && <Button variant="outline" title="Sesuaikan Stok" onPress={() => adjust(item)} />}
-            </View>
+            </Card>
           );
         }}
       />

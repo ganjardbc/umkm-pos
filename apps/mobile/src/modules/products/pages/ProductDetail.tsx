@@ -1,8 +1,13 @@
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
-import { FlatList, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { usePaginatedList } from '../../../helpers/usePaginatedList';
+import { ErrorText } from '../../../components/ErrorText';
+import { Avatar } from '../../../components/Avatar';
+import { SearchInput } from '../../../components/SearchInput';
+import { dateTime, rupiah } from '../../../helpers/format';
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
 import { EmptyState } from '../../../components/EmptyState';
@@ -15,7 +20,7 @@ import { Loading } from '../../../components/Loading';
 import { useAuth } from '../../../helpers/auth';
 import { common } from '../../../styles/common';
 import { colors, radius, tags } from '../../../styles/theme';
-import { rupiah, stockTag, type Product } from '../../cashier/helpers/cart';
+import { stockTag, type Product } from '../../cashier/helpers/cart';
 import { AdjustSheet } from '../../stock/components/AdjustSheet';
 import { REASONS } from '../../stock/helpers/adjust';
 import { ADJUST, READ as STOCK_READ } from '../../stock/services/rbac';
@@ -32,7 +37,6 @@ type Log = { id: string; change_qty: number; stock_after?: number | null; reason
 
 const PAGE_SIZE = 10;
 const LABELS = new Map([...REASONS.increase, ...REASONS.decrease].map((r) => [r.value, r.label]));
-const dateTime = (value: string) => new Date(value).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' });
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 // Mirrors the web's product detail page: information, stock adjustment and stock history.
@@ -42,16 +46,11 @@ export default function ProductDetail() {
   const insets = useSafeAreaInsets();
   const [product, setProduct] = useState<Detail | null>(null);
   const [error, setError] = useState('');
-  const [logs, setLogs] = useState<Log[] | null>(null);
-  const [logsError, setLogsError] = useState('');
-  // Log page being fetched; 0 when idle.
-  const [fetching, setFetching] = useState(0);
   const [search, setSearch] = useState('');
   const [notice, setNotice] = useState('');
   const [adjusting, setAdjusting] = useState(false);
   // Option groups the user has opened or closed.
   const [toggled, setToggled] = useState<Record<string, boolean>>({});
-  const paging = useRef({ page: 1, more: false, request: 0 });
   const permissions = outlet?.permissions ?? [];
   const canSeeLogs = permissions.includes(STOCK_READ);
 
@@ -62,36 +61,24 @@ export default function ProductDetail() {
       .catch((e) => setError(message(e)));
   };
 
-  const loadLogs = async (page: number) => {
-    if (!canSeeLogs) return;
-    const ticket = ++paging.current.request;
-    paging.current.more = false;
-    setLogsError('');
-    setFetching(page);
-    try {
-      const { data } = await request<{ data: Log[] }>(`/stock/logs?product_id=${id}&outlet_id=${outlet?.id}&page=${page}&limit=${PAGE_SIZE}${search ? `&search=${encodeURIComponent(search)}` : ''}`);
-      if (ticket !== paging.current.request) return;
-      paging.current = { page, more: data.length === PAGE_SIZE, request: ticket };
-      setLogs((list) => (page === 1 ? data : [...(list ?? []), ...data]));
-    } catch (e) {
-      if (ticket !== paging.current.request) return;
-      // Keep paging from where it was, so scrolling again retries.
-      paging.current.more = page > 1;
-      setLogsError(message(e));
-    }
-    if (ticket === paging.current.request) setFetching(0);
+  const { rows: logs, error: logsError, fetching, load, loadMore } = usePaginatedList<Log>(async (page) => {
+    const { data } = await request<{ data: Log[] }>(`/stock/logs?product_id=${id}&outlet_id=${outlet?.id}&page=${page}&limit=${PAGE_SIZE}${search ? `&search=${encodeURIComponent(search)}` : ''}`);
+    return { rows: data, more: data.length === PAGE_SIZE };
+  });
+  const loadLogs = () => {
+    if (canSeeLogs) load(1);
   };
 
   const reload = () => {
     loadProduct();
-    loadLogs(1);
+    loadLogs();
   };
 
   // On focus, so the page is fresh when coming back from the edit screen.
   useFocusEffect(useCallback(loadProduct, [id, outlet?.id]));
   useFocusEffect(
     useCallback(() => {
-      const timer = setTimeout(() => loadLogs(1), 300);
+      const timer = setTimeout(loadLogs, 300);
       return () => clearTimeout(timer);
     }, [id, outlet?.id, search]),
   );
@@ -116,24 +103,18 @@ export default function ProductDetail() {
         refreshing={false}
         keyboardShouldPersistTaps="handled"
         onRefresh={reload}
-        onEndReached={() => paging.current.more && loadLogs(paging.current.page + 1)}
+        onEndReached={loadMore}
         ListHeaderComponent={
           <View style={{ gap: 12 }}>
             <PageTitle title="Detail Produk" />
-            {!!notice && <Text accessibilityLiveRegion="polite" style={common.error}>{notice}</Text>}
+            {!!notice && <ErrorText>{notice}</ErrorText>}
             {!!error && <ErrorRetry message={`Gagal memuat produk. ${error}`} onRetry={loadProduct} />}
             {!product && !error && <Loading />}
             {product && (
               <>
                 <Card>
                   <View style={styles.head}>
-                    {product.thumbnail ? (
-                      <Image accessibilityLabel="Foto produk" source={{ uri: product.thumbnail }} style={styles.photo} />
-                    ) : (
-                      <View style={[styles.photo, styles.noPhoto]}>
-                        <Text style={common.avatarText}>{product.name.charAt(0).toUpperCase()}</Text>
-                      </View>
-                    )}
+                    <Avatar uri={product.thumbnail} name={product.name} label="Foto produk" size={72} />
                     <View style={{ flex: 1, gap: 4 }}>
                       <Text accessibilityRole="header" style={common.title}>{product.name}</Text>
                       <Text style={common.muted}>{product.product_categories?.name ?? '-'}</Text>
@@ -213,15 +194,14 @@ export default function ProductDetail() {
             )}
             {canSeeLogs && <Text accessibilityRole="header" style={common.bold}>Riwayat Stok</Text>}
             {canSeeLogs && (
-              <TextInput
-                accessibilityLabel="Cari riwayat stok"
+              <SearchInput
+                label="Cari riwayat stok"
                 onChangeText={setSearch}
                 placeholder="Cari..."
-                style={[common.input, { backgroundColor: colors.white }]}
                 value={search}
               />
             )}
-            {!!logsError && <ErrorRetry message={`Gagal memuat riwayat stok. ${logsError}`} onRetry={() => loadLogs(1)} />}
+            {!!logsError && <ErrorRetry message={`Gagal memuat riwayat stok. ${logsError}`} onRetry={loadLogs} />}
             {fetching === 1 && !!logs?.length && <Loading />}
           </View>
         }
@@ -273,8 +253,6 @@ export default function ProductDetail() {
 const styles = StyleSheet.create({
   bar: { padding: 16, backgroundColor: colors.white, borderTopWidth: 1, borderColor: colors.divider },
   head: { flexDirection: 'row', gap: 12 },
-  photo: { width: 72, height: 72, borderRadius: radius.xl },
-  noPhoto: { backgroundColor: colors.primary50, alignItems: 'center', justifyContent: 'center' },
   groupHead: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 44 },
   groupEnd: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   number: { fontSize: 32, fontWeight: '700', color: colors.text },

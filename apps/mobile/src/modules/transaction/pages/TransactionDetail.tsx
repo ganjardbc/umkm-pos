@@ -2,6 +2,8 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Text, View } from 'react-native';
 
+import { ErrorText } from '../../../components/ErrorText';
+import { money, rupiah } from '../../../helpers/format';
 import { Loading } from '../../../components/Loading';
 import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { useAuth } from '../../../helpers/auth';
@@ -14,7 +16,7 @@ import { InfoRow } from '../../../components/InfoRow';
 import { Screen } from '../../../components/Screen';
 import { common } from '../../../styles/common';
 import { PaymentForm } from '../../cashier/components/PaymentForm';
-import { rupiah, money, type PaymentMethod } from '../../cashier/helpers/cart';
+import { type PaymentMethod } from '../../cashier/helpers/cart';
 import { SELL } from '../../cashier/services/rbac';
 import { useCart } from '../../cashier/stores/cart-context';
 import { CancelForm } from '../components/CancelForm';
@@ -153,7 +155,7 @@ export default function TransactionDetail() {
         </View>
       </Card>
 
-      {!!actionError && <Text accessibilityLiveRegion="assertive" style={common.error}>{actionError}</Text>}
+      {!!actionError && <ErrorText assertive>{actionError}</ErrorText>}
 
       {open && panel === 'pay' && (
         <>

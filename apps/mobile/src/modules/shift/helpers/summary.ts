@@ -1,5 +1,5 @@
+import { money, rupiah } from '../../../helpers/format.ts';
 // Pure shift figures, ported from the web's CashDialog and CashEntryDialog.
-import { money, rupiah } from '../../cashier/helpers/cart.ts';
 
 export type Money = string | number | null | undefined;
 

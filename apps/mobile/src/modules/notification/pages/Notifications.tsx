@@ -1,8 +1,11 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { usePaginatedList } from '../../../helpers/usePaginatedList';
+import { Card } from '../../../components/Card';
+import { dateTime } from '../../../helpers/format';
 import { Button } from '../../../components/Button';
 import { EmptyState } from '../../../components/EmptyState';
 import { ErrorRetry } from '../../../components/ErrorRetry';
@@ -19,7 +22,6 @@ import { useNotifications } from '../stores/notification-context';
 
 const PAGE_SIZE = 20;
 
-const dateTime = (value: string) => new Date(value).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' });
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export default function Notifications() {
@@ -27,34 +29,15 @@ export default function Notifications() {
   const { unread, refresh } = useNotifications();
   const insets = useSafeAreaInsets();
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
-  const [rows, setRows] = useState<Notification[] | null>(null);
-  const [error, setError] = useState('');
-  // Page being fetched; 0 when idle.
-  const [fetching, setFetching] = useState(0);
   const [marking, setMarking] = useState(false);
   const [readError, setReadError] = useState('');
-  const paging = useRef({ page: 1, more: false, request: 0 });
   const seen = useRef(unread);
   const canUpdate = !!outlet?.permissions.includes(UPDATE);
 
-  const load = async (page: number) => {
-    const id = ++paging.current.request;
-    paging.current.more = false;
-    setError('');
-    setFetching(page);
-    try {
-      const { data } = await getNotifications(request, page, PAGE_SIZE, filter === 'unread');
-      if (id !== paging.current.request) return;
-      paging.current = { page, more: data.length === PAGE_SIZE, request: id };
-      setRows((list) => (page === 1 ? data : [...(list ?? []), ...data]));
-    } catch (e) {
-      if (id !== paging.current.request) return;
-      // Keep paging from where it was, so scrolling again retries.
-      paging.current.more = page > 1;
-      setError(message(e));
-    }
-    if (id === paging.current.request) setFetching(0);
-  };
+  const { rows, setRows, error, fetching, load, loadMore } = usePaginatedList<Notification>(async (page) => {
+    const { data } = await getNotifications(request, page, PAGE_SIZE, filter === 'unread');
+    return { rows: data, more: data.length === PAGE_SIZE };
+  });
 
   const reload = () => {
     load(1);
@@ -103,7 +86,7 @@ export default function Notifications() {
       contentContainerStyle={[common.page, { paddingBottom: Math.max(insets.bottom, 16) }]}
       refreshing={false}
       onRefresh={reload}
-      onEndReached={() => paging.current.more && load(paging.current.page + 1)}
+      onEndReached={loadMore}
       ListHeaderComponent={
         <View style={{ gap: 12 }}>
           <PageTitle title="Notifikasi" />
@@ -129,14 +112,14 @@ export default function Notifications() {
         )
       }
       renderItem={({ item }) => (
-        <Pressable accessibilityRole="button" onPress={() => open(item)} style={[common.card, styles.item, !item.is_read && common.outletOn]}>
+        <Card onPress={() => open(item)} style={[styles.item, !item.is_read && common.outletOn]}>
           <View style={common.between}>
             <Text style={[common.productName, { flex: 1 }]}>{item.title}</Text>
             {!item.is_read && <Tag label="Baru" severity="success" />}
           </View>
           <Text style={common.message}>{item.message}</Text>
           <Text style={common.muted}>{dateTime(item.created_at)}</Text>
-        </Pressable>
+        </Card>
       )}
     />
   );

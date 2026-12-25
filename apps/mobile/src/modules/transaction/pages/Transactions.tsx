@@ -1,7 +1,10 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
-import { FlatList, Text, TextInput, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { FlatList, View } from 'react-native';
 
+import { usePaginatedList } from '../../../helpers/usePaginatedList';
+import { ErrorText } from '../../../components/ErrorText';
+import { SearchInput } from '../../../components/SearchInput';
 import { FilterChips } from '../../../components/FilterChips';
 import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { SelectField } from '../../../components/SelectField';
@@ -11,7 +14,6 @@ import { EmptyState } from '../../../components/EmptyState';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { PageTitle } from '../../../components/PageTitle';
 import { common } from '../../../styles/common';
-import { colors } from '../../../styles/theme';
 import { TransactionCard, type TransactionRow } from '../components/TransactionCard';
 
 const PAGE_SIZE = 20;
@@ -33,22 +35,13 @@ const ORDER_FILTERS = [
 
 export default function Transactions() {
   const { outlet, request } = useAuth();
-  const [rows, setRows] = useState<TransactionRow[] | null>(null);
-  const [error, setError] = useState('');
-  // Page being fetched; 0 when idle.
-  const [fetching, setFetching] = useState(0);
   const [search, setSearch] = useState('');
   const [cancelled, setCancelled] = useState('all');
   const [orderStatus, setOrderStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
-  const paging = useRef({ page: 1, more: false, request: 0 });
 
-  const load = async (page: number) => {
-    const id = ++paging.current.request;
-    paging.current.more = false;
-    setError('');
-    setFetching(page);
+  const { rows, error, fetching, load, loadMore, reset } = usePaginatedList<TransactionRow>(async (page) => {
     const query = [
       `outlet_id=${outlet?.id}`,
       `page=${page}`,
@@ -59,26 +52,13 @@ export default function Transactions() {
     ]
       .filter(Boolean)
       .join('&');
-    try {
-      const { data } = await request<{ data: TransactionRow[] }>(`/transactions?${query}`);
-      if (id !== paging.current.request) return;
-      paging.current = { page, more: data.length === PAGE_SIZE, request: id };
-      setRows((list) => (page === 1 ? data : [...(list ?? []), ...data]));
-    } catch (e) {
-      if (id !== paging.current.request) return;
-      // Keep paging from where it was, so scrolling again retries.
-      paging.current.more = page > 1;
-      setError(e instanceof Error ? e.message : String(e));
-    }
-    if (id === paging.current.request) setFetching(0);
-  };
+    const { data } = await request<{ data: TransactionRow[] }>(`/transactions?${query}`);
+    return { rows: data, more: data.length === PAGE_SIZE };
+  });
 
   useFocusEffect(
     useCallback(() => {
-      // Drops an answer still on its way for the previous filter.
-      paging.current.request++;
-      paging.current.more = false;
-      setRows(null);
+      reset();
       setActionError('');
       const timer = setTimeout(() => load(1), 300);
       return () => clearTimeout(timer);
@@ -109,20 +89,19 @@ export default function Transactions() {
       keyboardShouldPersistTaps="handled"
       refreshing={false}
       onRefresh={() => load(1)}
-      onEndReached={() => paging.current.more && load(paging.current.page + 1)}
+      onEndReached={loadMore}
       ListHeaderComponent={
         <View style={{ gap: 12 }}>
           <PageTitle title="Transaksi" />
-          <TextInput
-            accessibilityLabel="Cari transaksi"
+          <SearchInput
+            label="Cari transaksi"
             onChangeText={setSearch}
             placeholder="Cari transaksi..."
-            style={[common.input, { backgroundColor: colors.white }]}
             value={search}
           />
           <SelectField title="Status" hideLabel items={CANCEL_FILTERS} value={cancelled} onChange={setCancelled} />
           <FilterChips items={ORDER_FILTERS} selected={orderStatus} onSelect={setOrderStatus} />
-          {!!actionError && <Text accessibilityLiveRegion="assertive" style={common.error}>{actionError}</Text>}
+          {!!actionError && <ErrorText assertive>{actionError}</ErrorText>}
           <LoadingOverlay visible={busy} />
           {!!error && <ErrorRetry message={error} onRetry={() => load(1)} />}
           {fetching === 1 && !!rows?.length && <Loading />}

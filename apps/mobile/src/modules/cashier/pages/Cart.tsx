@@ -1,6 +1,8 @@
 import { router, Stack } from 'expo-router';
 import { Alert, Text } from 'react-native';
 
+import { ErrorText } from '../../../components/ErrorText';
+import { rupiah } from '../../../helpers/format';
 import { Button } from '../../../components/Button';
 import { EmptyState } from '../../../components/EmptyState';
 import { InfoRow } from '../../../components/InfoRow';
@@ -66,9 +68,9 @@ export default function Cart() {
           // Nothing to total or send while empty.
           !lines.length ? undefined : (
           <>
-            {!shift.canSell && <Text style={common.error}>Kasir belum siap. Kembali ke layar sebelumnya.</Text>}
-            {!!error && <Text accessibilityLiveRegion="assertive" style={common.error}>{error}</Text>}
-            <InfoRow label={`Total (${count})`} value={cart.rupiah(sums.subtotal)} labelStyle={common.message} valueStyle={common.price} />
+            {!shift.canSell && <ErrorText>Kasir belum siap. Kembali ke layar sebelumnya.</ErrorText>}
+            {!!error && <ErrorText assertive>{error}</ErrorText>}
+            <InfoRow label={`Total (${count})`} value={rupiah(sums.subtotal)} labelStyle={common.message} valueStyle={common.price} />
             {addTo ? (
               <Button title={busy ? 'Mengirim...' : `Tambahkan ke pesanan ${addTo.label}`} disabled={blocked} onPress={add} />
             ) : (
@@ -108,7 +110,7 @@ export default function Cart() {
         ))}
         {!addTo && sums.discount > 0 && (
           <>
-            <Text style={common.muted}>Diskon -{cart.rupiah(sums.discount)} terpasang, jadi bayar nanti tidak tersedia.</Text>
+            <Text style={common.muted}>Diskon -{rupiah(sums.discount)} terpasang, jadi bayar nanti tidak tersedia.</Text>
             <Button title="Hapus diskon" variant="text" onPress={() => setDiscount(null)} />
           </>
         )}

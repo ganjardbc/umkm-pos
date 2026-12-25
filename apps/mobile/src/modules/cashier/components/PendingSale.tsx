@@ -1,5 +1,6 @@
 import { Alert, Text } from 'react-native';
 
+import { ErrorText } from '../../../components/ErrorText';
 import { Button } from '../../../components/Button';
 import { Screen } from '../../../components/Screen';
 import { common } from '../../../styles/common';
@@ -19,7 +20,7 @@ export function PendingSale({ busy, error, onRetry }: { busy: boolean; error: st
       <Text style={common.message}>
         Jawaban server tidak diterima. Tekan "Coba lagi": transaksi tidak akan tercatat dua kali.
       </Text>
-      {!!error && <Text style={common.error}>{error}</Text>}
+      {!!error && <ErrorText>{error}</ErrorText>}
       <Button title={busy ? 'Mengirim...' : 'Coba lagi'} disabled={busy} onPress={onRetry} />
       <Button title="Lepas" variant="danger" disabled={busy} onPress={giveUp} />
     </Screen>

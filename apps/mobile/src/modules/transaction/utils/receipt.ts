@@ -1,5 +1,5 @@
 // Ported from printReceipt (bytes) and buildReceiptText in apps/merchant.
-import { rupiah } from '../../cashier/helpers/cart.ts';
+import { rupiah } from '../../../helpers/format.ts';
 import { bold, center, feed, left, line, reset } from '../../printer/utils/escpos.ts';
 
 export type Sale = {

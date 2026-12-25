@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Text } from 'react-native';
 
+import { ErrorText } from '../../../components/ErrorText';
+import { rupiah } from '../../../helpers/format';
 import { Button } from '../../../components/Button';
 import { Field } from '../../../components/Field';
 import { Sheet } from '../../../components/Sheet';
@@ -8,7 +10,6 @@ import { useAuth } from '../../../helpers/auth';
 import { toNumber } from '../../../helpers/number';
 import { lostAnswer } from '../../../services/api';
 import { common } from '../../../styles/common';
-import { rupiah } from '../../cashier/helpers/cart';
 import { lastClosingCash } from '../services/api';
 
 /** `onDone` runs when the shift is open, or when it may be (lost answer). */
@@ -51,7 +52,7 @@ export function OpenShiftSheet(props: { onDone: () => void; onClose: () => void 
           {cash !== '' && toNumber(cash) !== suggested ? ` Selisih ${rupiah(toNumber(cash) - suggested)}.` : ''}
         </Text>
       )}
-      {!!error && <Text accessibilityLiveRegion="polite" style={common.error}>{error}</Text>}
+      {!!error && <ErrorText>{error}</ErrorText>}
       <Button title="Buka Kasir" disabled={busy || cash === ''} onPress={save} />
       <Button title="Batal" variant="text" disabled={busy} onPress={props.onClose} />
     </Sheet>

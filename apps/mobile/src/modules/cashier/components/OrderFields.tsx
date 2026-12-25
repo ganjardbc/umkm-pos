@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { ErrorText } from '../../../components/ErrorText';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { useAuth } from '../../../helpers/auth';
@@ -145,7 +146,7 @@ export function OrderFields() {
               {can(CUSTOMER_CREATE) && !!search.trim() && (
                 <Button title={`Tambah "${search.trim()}"`} variant="outline" disabled={creating} onPress={create} />
               )}
-              {!!createError && <Text accessibilityLiveRegion="polite" style={common.error}>{createError}</Text>}
+              {!!createError && <ErrorText>{createError}</ErrorText>}
               <LoadingOverlay visible={creating} label="Menyimpan..." />
             </>
           }

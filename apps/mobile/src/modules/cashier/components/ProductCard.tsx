@@ -1,5 +1,7 @@
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View } from 'react-native';
 
+import { Card } from '../../../components/Card';
+import { rupiah } from '../../../helpers/format';
 import { Tag } from '../../../components/Tag';
 import { common } from '../../../styles/common';
 import { colors, radius } from '../../../styles/theme';
@@ -11,12 +13,11 @@ export function ProductCard(props: { item: cart.Product; inCart: number; locked:
   // Everything left being in the cart counts as sold out here.
   const stock = cart.stockTag(soldOut ? 0 : item.stock_qty, item.min_stock);
   return (
-    <Pressable
-      accessibilityRole="button"
+    <Card
       accessibilityState={{ disabled: soldOut || props.locked }}
       disabled={soldOut || props.locked}
       onPress={props.onPress}
-      style={[common.card, common.gridCard, soldOut && common.disabled]}
+      style={[common.gridCard, soldOut && common.disabled]}
     >
       <View>
         {item.thumbnail ? (
@@ -39,10 +40,10 @@ export function ProductCard(props: { item: cart.Product; inCart: number; locked:
       <Text numberOfLines={1} style={common.muted}>{item.product_categories?.name ?? '-'}</Text>
       <Text style={common.muted}>Stok: {item.stock_qty}</Text>
       <View style={common.between}>
-        <Text style={common.price}>{cart.rupiah(item.price)}</Text>
+        <Text style={common.price}>{rupiah(item.price)}</Text>
         {inCart > 0 && <Tag label={`${inCart}×`} severity="success" />}
       </View>
-    </Pressable>
+    </Card>
   );
 }
 

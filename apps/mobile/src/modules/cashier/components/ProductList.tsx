@@ -1,13 +1,15 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { FlatList, Text, TextInput, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { FlatList, Text, View } from 'react-native';
 
+import { usePaginatedList } from '../../../helpers/usePaginatedList';
+import { ErrorText } from '../../../components/ErrorText';
+import { SearchInput } from '../../../components/SearchInput';
 import { Loading } from '../../../components/Loading';
 import { useAuth } from '../../../helpers/auth';
 import * as cart from '../helpers/cart';
 import { useCart } from '../stores/cart-context';
 import { OptionDialog } from './OptionDialog';
-import { colors } from '../../../styles/theme';
 import { EmptyState } from '../../../components/EmptyState';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { FilterChips } from '../../../components/FilterChips';
@@ -23,22 +25,12 @@ const PAGE_SIZE = 20;
 export function ProductList() {
   const { outlet, request } = useAuth();
   const { lines, discount, pending, addTo, add } = useCart();
-  const [products, setProducts] = useState<cart.Product[] | null>(null);
-  // Page being fetched; 0 when idle.
-  const [fetching, setFetching] = useState(0);
   const [categories, setCategories] = useState<Category[]>([]);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
-  const [error, setError] = useState('');
   const [configuring, setConfiguring] = useState<cart.Product | null>(null);
-  const paging = useRef({ page: 1, more: true, request: 0 });
 
-  const load = async (page: number) => {
-    const id = ++paging.current.request;
-    // No further pages until the first one of a new filter has landed.
-    if (page === 1) paging.current.more = false;
-    setError('');
-    setFetching(page);
+  const { rows: products, error, fetching, load, loadMore } = usePaginatedList<cart.Product>(async (page) => {
     const query = [
       `outlet_id=${outlet?.id}`,
       `page=${page}`,
@@ -48,17 +40,9 @@ export function ProductList() {
     ]
       .filter(Boolean)
       .join('&');
-    try {
-      const { data } = await request<{ data: cart.Product[] }>(`/products?${query}`);
-      // An older search answering late must not replace a newer one.
-      if (id !== paging.current.request) return;
-      paging.current = { page, more: data.length === PAGE_SIZE, request: id };
-      setProducts((list) => (page === 1 ? data : [...(list ?? []), ...data]));
-    } catch (e) {
-      if (id === paging.current.request) setError(e instanceof Error ? e.message : String(e));
-    }
-    if (id === paging.current.request) setFetching(0);
-  };
+    const { data } = await request<{ data: cart.Product[] }>(`/products?${query}`);
+    return { rows: data, more: data.length === PAGE_SIZE };
+  });
 
   // Also reloads on return, so stock is current after a sale.
   useFocusEffect(
@@ -99,11 +83,10 @@ export function ProductList() {
         ListHeaderComponent={
           <View style={{ gap: 12 }}>
             <PageTitle title="Kasir" />
-            <TextInput
-              accessibilityLabel="Cari produk"
+            <SearchInput
+              label="Cari produk"
               onChangeText={setSearch}
               placeholder="Cari produk..."
-              style={[common.input, { backgroundColor: colors.white }]}
               value={search}
             />
             {categories.length > 0 && (
@@ -116,12 +99,12 @@ export function ProductList() {
             {!!error && <ErrorRetry message={`Produk gagal dimuat. ${error}`} onRetry={() => { load(1); loadCategories(); }} />}
             {fetching === 1 && !!products?.length && <Loading />}
             {!!addTo && <Text style={common.message}>Menambah item ke pesanan {addTo.label}. Buka keranjang untuk mengirim atau membatalkan.</Text>}
-            {!!pending && <Text style={common.error}>Ada pembayaran yang belum pasti. Buka keranjang.</Text>}
+            {!!pending && <ErrorText>Ada pembayaran yang belum pasti. Buka keranjang.</ErrorText>}
           </View>
         }
         ListFooterComponent={fetching > 1 ? <Loading /> : undefined}
         ListEmptyComponent={error ? undefined : products && !fetching ? <EmptyState icon="box" title={search || category ? 'Produk tidak ditemukan' : 'Belum ada produk'} description={search || category ? 'Coba kata kunci atau kategori lain.' : 'Tambahkan produk lewat web.'} /> : <Loading />}
-        onEndReached={() => paging.current.more && load(paging.current.page + 1)}
+        onEndReached={loadMore}
         renderItem={({ item }) => (
           <ProductCard item={item} inCart={cart.qtyInCart(lines, item.id)} locked={!!pending} onPress={() => press(item)} />
         )}

@@ -1,8 +1,12 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { usePaginatedList } from '../../../helpers/usePaginatedList';
+import { Card } from '../../../components/Card';
+import { ErrorText } from '../../../components/ErrorText';
+import { SearchInput } from '../../../components/SearchInput';
 import { EmptyState } from '../../../components/EmptyState';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { PageTitle } from '../../../components/PageTitle';
@@ -10,7 +14,6 @@ import { Tag } from '../../../components/Tag';
 import { Loading } from '../../../components/Loading';
 import { useAuth } from '../../../helpers/auth';
 import { common } from '../../../styles/common';
-import { colors } from '../../../styles/theme';
 import { stockTag, type Product } from '../../cashier/helpers/cart';
 import { useStockAdjust } from '../hooks/useStockAdjust';
 import { ADJUST } from '../services/rbac';
@@ -20,35 +23,15 @@ const PAGE_SIZE = 20;
 export default function Stock() {
   const { outlet, request } = useAuth();
   const insets = useSafeAreaInsets();
-  const [products, setProducts] = useState<Product[] | null>(null);
   const [search, setSearch] = useState('');
-  const [error, setError] = useState('');
-  // Page being fetched; 0 when idle.
-  const [fetching, setFetching] = useState(0);
-  const paging = useRef({ page: 1, more: false, request: 0 });
   const canAdjust = !!outlet?.permissions.includes(ADJUST);
 
-  const load = async (page: number) => {
-    const id = ++paging.current.request;
-    paging.current.more = false;
-    setError('');
-    setFetching(page);
-    try {
-      const { data } = await request<{ data: Product[] }>(
-        `/products?outlet_id=${outlet?.id}&page=${page}&limit=${PAGE_SIZE}${search ? `&search=${encodeURIComponent(search)}` : ''}`,
-      );
-      // An older search answering late must not replace a newer one.
-      if (id !== paging.current.request) return;
-      paging.current = { page, more: data.length === PAGE_SIZE, request: id };
-      setProducts((list) => (page === 1 ? data : [...(list ?? []), ...data]));
-    } catch (e) {
-      if (id !== paging.current.request) return;
-      // Keep paging from where it was, so scrolling again retries.
-      paging.current.more = page > 1;
-      setError(e instanceof Error ? e.message : String(e));
-    }
-    if (id === paging.current.request) setFetching(0);
-  };
+  const { rows: products, setRows: setProducts, error, fetching, load, loadMore } = usePaginatedList<Product>(async (page) => {
+    const { data } = await request<{ data: Product[] }>(
+      `/products?outlet_id=${outlet?.id}&page=${page}&limit=${PAGE_SIZE}${search ? `&search=${encodeURIComponent(search)}` : ''}`,
+    );
+    return { rows: data, more: data.length === PAGE_SIZE };
+  });
 
   useFocusEffect(
     useCallback(() => {
@@ -71,19 +54,18 @@ export default function Stock() {
         contentContainerStyle={[common.page, { paddingBottom: Math.max(insets.bottom, 16) }]}
         refreshing={false}
         onRefresh={() => load(1)}
-        onEndReached={() => paging.current.more && load(paging.current.page + 1)}
+        onEndReached={loadMore}
         // An element, not a component, so the search box keeps focus across renders.
         ListHeaderComponent={
           <View style={{ gap: 12 }}>
             <PageTitle title="Stok" />
-            <TextInput
-              accessibilityLabel="Cari produk"
+            <SearchInput
+              label="Cari produk"
               onChangeText={setSearch}
               placeholder="Cari produk..."
-              style={[common.input, { backgroundColor: colors.white }]}
               value={search}
             />
-            {!!notice && <Text accessibilityLiveRegion="polite" style={common.error}>{notice}</Text>}
+            {!!notice && <ErrorText>{notice}</ErrorText>}
             {!!error && <ErrorRetry message={`Stok gagal dimuat. ${error}`} onRetry={() => load(1)} />}
             {fetching === 1 && !!products?.length && <Loading />}
           </View>
@@ -93,11 +75,10 @@ export default function Stock() {
         renderItem={({ item }) => {
           const stock = stockTag(item.stock_qty, item.min_stock);
           return (
-            <Pressable
-              accessibilityRole={canAdjust ? 'button' : undefined}
-              disabled={!canAdjust}
-              onPress={() => adjust(item)}
-              style={[common.card, styles.item]}
+            <Card
+              // Without the permission it is a plain card, not a dead button.
+              onPress={canAdjust ? () => adjust(item) : undefined}
+              style={styles.item}
             >
               <View style={{ flex: 1, gap: 4 }}>
                 <Text style={common.productName}>{item.name}</Text>
@@ -105,7 +86,7 @@ export default function Stock() {
                 {stock && <Tag {...stock} />}
               </View>
               <Text accessibilityLabel={`Stok ${item.stock_qty}`} style={common.price}>{item.stock_qty}</Text>
-            </Pressable>
+            </Card>
           );
         }}
       />

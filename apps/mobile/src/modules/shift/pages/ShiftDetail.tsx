@@ -2,6 +2,8 @@ import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { ErrorText } from '../../../components/ErrorText';
+import { dateTime, rupiah, time } from '../../../helpers/format';
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
 import { ErrorRetry } from '../../../components/ErrorRetry';
@@ -12,7 +14,6 @@ import { Tag } from '../../../components/Tag';
 import { useAuth } from '../../../helpers/auth';
 import { common } from '../../../styles/common';
 import { colors, radius } from '../../../styles/theme';
-import { rupiah } from '../../cashier/helpers/cart';
 import { Bar } from '../../dashboard/components/Bar';
 import { CashEntries, type CashEntryRow } from '../components/CashEntries';
 import { shareSummary } from '../components/CloseShiftSheet';
@@ -42,8 +43,6 @@ type Metric = {
   participant_added_at: string;
 };
 
-const dateTime = (value: string) => new Date(value).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' });
-const time = (value?: string | null) => (value ? new Date(value).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '-');
 
 // Mirrors the web's /shift/detail/:id.
 export default function ShiftDetail() {
@@ -117,7 +116,7 @@ export default function ShiftDetail() {
           ))}
         </View>
         {shift.closed_by_system && (
-          <Text style={common.error}>Ditutup otomatis oleh sistem. Kas akhir tidak dihitung, jadi selisih tidak tersedia.</Text>
+          <ErrorText>Ditutup otomatis oleh sistem. Kas akhir tidak dihitung, jadi selisih tidak tersedia.</ErrorText>
         )}
         <View style={[common.divided, { gap: 8 }]}>
           {/* Cash sales is not on the web's detail page. */}

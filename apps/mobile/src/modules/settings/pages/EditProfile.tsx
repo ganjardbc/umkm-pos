@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Text } from 'react-native';
 
+import { ErrorText } from '../../../components/ErrorText';
 import { Button } from '../../../components/Button';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { Field } from '../../../components/Field';
@@ -61,7 +62,7 @@ export default function EditProfile() {
           <Field label="Nama Lengkap" maxLength={150} value={name} onChangeText={setName} />
           <Field label="Email" value={email} editable={false} />
           <Text style={common.muted}>Email tidak dapat diubah di sini.</Text>
-          {!!error && <Text accessibilityLiveRegion="polite" style={common.error}>{error}</Text>}
+          {!!error && <ErrorText>{error}</ErrorText>}
         </>
       )}
     </Screen>

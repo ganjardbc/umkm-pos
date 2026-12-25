@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { rupiah } from '../../../helpers/format';
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
 import { Field } from '../../../components/Field';
@@ -68,14 +69,14 @@ export function PaymentForm(props: {
           )}
           {sums.discount > 0 && (
             <Text style={common.muted}>
-              Subtotal {cart.rupiah(sums.subtotal)}, diskon -{cart.rupiah(sums.discount)}
+              Subtotal {rupiah(sums.subtotal)}, diskon -{rupiah(sums.discount)}
             </Text>
           )}
         </>
       )}
 
       <View style={styles.box}>
-  <InfoRow label="Total Pembayaran" value={cart.rupiah(sums.total)} labelStyle={common.message} valueStyle={common.price} />
+  <InfoRow label="Total Pembayaran" value={rupiah(sums.total)} labelStyle={common.message} valueStyle={common.price} />
 </View>
 
       {method === 'cash' ? (
@@ -86,17 +87,17 @@ export function PaymentForm(props: {
             // Shown as rupiah, kept as digits.
             onChangeText={(text) => setCash(text.replace(/\D/g, ''))}
             placeholder="Rp0"
-            value={cash ? cart.rupiah(cash) : ''}
+            value={cash ? rupiah(cash) : ''}
           />
           <View style={common.chips}>
             <Button small title="Uang Pas" onPress={() => setCash(String(Math.ceil(sums.total)))} />
             {CASH_BILLS.map((bill) => (
-              <Button key={bill} small title={`+${cart.rupiah(bill)}`} variant="secondary" onPress={() => setCash(String(received + bill))} />
+              <Button key={bill} small title={`+${rupiah(bill)}`} variant="secondary" onPress={() => setCash(String(received + bill))} />
             ))}
             {!!cash && <Button small title="Hapus" variant="text" onPress={() => setCash('')} />}
           </View>
           <View style={styles.box}>
-  <InfoRow label="Kembalian" value={cart.rupiah(Math.max(0, received - sums.total))} labelStyle={common.message} valueStyle={[common.productName, { color: colors.success }]} />
+  <InfoRow label="Kembalian" value={rupiah(Math.max(0, received - sums.total))} labelStyle={common.message} valueStyle={[common.productName, { color: colors.success }]} />
 </View>
         </>
       ) : (

@@ -2,6 +2,8 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { ErrorText } from '../../../components/ErrorText';
+import { time } from '../../../helpers/format';
 import { Button } from '../../../components/Button';
 import { AlertInfo } from '../../../components/AlertInfo';
 import { Card } from '../../../components/Card';
@@ -148,7 +150,7 @@ export default function ShiftPage() {
     : [];
 
   // Shown next to the pinned buttons when there are any, so it is seen wherever the page is scrolled.
-  const failure = !!actionError && <Text accessibilityLiveRegion="assertive" style={common.error}>{actionError}</Text>;
+  const failure = !!actionError && <ErrorText assertive>{actionError}</ErrorText>;
 
   return (
     <Screen
@@ -203,7 +205,7 @@ export default function ShiftPage() {
             <AlertInfo
               severity="info"
               icon="info"
-              description={`Dibuka ${owner} pukul ${new Date(shift.start_time).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}`}
+              description={`Dibuka ${owner} pukul ${time(shift.start_time)}`}
             />
             {!!state.note && <AlertInfo severity={state.severity} icon={state.icon} description={state.note} />}
           </Card>

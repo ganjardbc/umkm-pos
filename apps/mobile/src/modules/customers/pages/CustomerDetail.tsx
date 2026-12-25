@@ -2,6 +2,7 @@ import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
 
+import { dateTime, rupiah } from '../../../helpers/format';
 import { Card } from '../../../components/Card';
 import { EmptyState } from '../../../components/EmptyState';
 import { ErrorRetry } from '../../../components/ErrorRetry';
@@ -11,7 +12,6 @@ import { Tag } from '../../../components/Tag';
 import { Loading } from '../../../components/Loading';
 import { useAuth } from '../../../helpers/auth';
 import { common } from '../../../styles/common';
-import { rupiah } from '../../cashier/helpers/cart';
 import { PAYMENT_LABELS } from '../../transaction/utils/receipt';
 
 type Detail = {
@@ -29,7 +29,6 @@ type Detail = {
   }[];
 };
 
-const dateTime = (value: string) => new Date(value).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' });
 
 export default function CustomerDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();

@@ -1,15 +1,15 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { rupiah } from '../../../helpers/format';
 import { common } from '../../../styles/common';
 import { colors } from '../../../styles/theme';
-import * as cart from '../helpers/cart';
 
 export function CartBar({ count, total, disabled }: { count: number; total: number; disabled: boolean }) {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Buka keranjang, ${count} item, ${cart.rupiah(total)}`}
+      accessibilityLabel={`Buka keranjang, ${count} item, ${rupiah(total)}`}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={() => router.push('/cart')}
@@ -18,7 +18,7 @@ export function CartBar({ count, total, disabled }: { count: number; total: numb
       <View style={{ gap: 4 }}>
         <Text style={common.muted}>Keranjang Outlet</Text>
         <Text style={common.productName}>
-          {count} Item  |  <Text style={!!total && { color: colors.primary }}>{cart.rupiah(total)}</Text>
+          {count} Item  |  <Text style={!!total && { color: colors.primary }}>{rupiah(total)}</Text>
         </Text>
       </View>
       <View style={common.round}>

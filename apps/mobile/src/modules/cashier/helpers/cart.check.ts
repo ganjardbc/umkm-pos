@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { rupiah } from '../../../helpers/format.ts';
 import * as cart from './cart.ts';
 
 const size: cart.OptionGroup = {
@@ -46,8 +47,8 @@ assert.equal(qris.cash_received, undefined);
 assert.ok(!('discount_type' in qris));
 
 assert.match(cart.uuid(), /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
-assert.equal(cart.rupiah('1377000.00'), 'Rp1.377.000');
-assert.equal(cart.rupiah(-1500.5), '-Rp1.500,50');
+assert.equal(rupiah('1377000.00'), 'Rp1.377.000');
+assert.equal(rupiah(-1500.5), '-Rp1.500,50');
 console.log('cart ok');
 
 // Unpaid order: no discount and no cash, table and customer travel with it.

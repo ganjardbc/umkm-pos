@@ -1,7 +1,9 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
+import { Avatar } from '../../../components/Avatar';
+import { dateTime } from '../../../helpers/format';
 import { Card } from '../../../components/Card';
 import { EmptyState } from '../../../components/EmptyState';
 import { ErrorRetry } from '../../../components/ErrorRetry';
@@ -14,7 +16,6 @@ import { common } from '../../../styles/common';
 import { getOutlets, getOwnMerchant, type Merchant, type Outlet } from '../services/api';
 import { READ as OUTLET_READ } from '../../outlet/services/rbac';
 
-const dateTime = (value: string) => new Date(value).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' });
 
 // Mirrors the web's /merchants, read only: editing stays on the web.
 export default function MerchantDetail() {
@@ -55,13 +56,7 @@ export default function MerchantDetail() {
         <Card>
           <View style={common.between}>
             <Text accessibilityRole="header" style={[common.title, { flex: 1 }]}>{merchant.name}</Text>
-            {merchant.logo ? (
-              <Image accessibilityLabel="Logo merchant" source={{ uri: merchant.logo }} style={[common.avatar, styles.logo]} />
-            ) : (
-              <View style={[common.avatar, styles.logo]}>
-                <Text style={common.avatarText}>{merchant.name.charAt(0).toUpperCase()}</Text>
-              </View>
-            )}
+            <Avatar uri={merchant.logo} name={merchant.name} label="Logo merchant" size={64} round />
           </View>
           <View style={[common.divided, styles.grid]}>
             {[
@@ -89,13 +84,7 @@ export default function MerchantDetail() {
           {outlets?.map((item) => (
             <Card key={item.id}>
               <View style={common.between}>
-                {item.logo ? (
-                  <Image accessibilityLabel={`Logo ${item.name}`} source={{ uri: item.logo }} style={common.avatar} />
-                ) : (
-                  <View style={common.avatar}>
-                    <Text style={common.avatarText}>{item.name.charAt(0).toUpperCase()}</Text>
-                  </View>
-                )}
+                <Avatar uri={item.logo} name={item.name} label={`Logo ${item.name}`} />
                 <Text numberOfLines={1} style={[common.productName, { flex: 1 }]}>{item.name}</Text>
                 <Tag label={item.is_active ? 'Aktif' : 'Tidak Aktif'} severity={item.is_active ? 'success' : 'danger'} />
               </View>
@@ -112,7 +101,6 @@ export default function MerchantDetail() {
 }
 
 const styles = StyleSheet.create({
-  logo: { width: 64, height: 64, borderRadius: 32 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 12 },
   field: { width: '50%', gap: 2, paddingRight: 8 },
   // Long addresses wrap instead of squeezing the label.

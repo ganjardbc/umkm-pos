@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 import { Text } from 'react-native';
 
+import { ErrorText } from '../../../components/ErrorText';
+import { rupiah } from '../../../helpers/format';
 import { useAuth } from '../../../helpers/auth';
-import { rupiah } from '../../cashier/helpers/cart';
 import { useCart } from '../../cashier/stores/cart-context';
 import { receiptText } from '../utils/receipt';
 import { ReceiptActions } from '../components/ReceiptActions';
@@ -22,9 +23,9 @@ export default function Receipt() {
     <Screen title="Transaksi berhasil">
       <Text style={common.title}>{rupiah(lastSale.total_amount)}</Text>
       {expectedTotal !== null && (
-        <Text accessibilityLiveRegion="assertive" style={common.error}>
+        <ErrorText assertive>
           Harga berubah: keranjang menampilkan {rupiah(expectedTotal)}. Tagih sesuai total di struk ini.
-        </Text>
+        </ErrorText>
       )}
       {lastSale.payment_method === 'cash' && (
         <Text style={common.title}>Kembalian {rupiah(lastSale.change_amount ?? 0)}</Text>

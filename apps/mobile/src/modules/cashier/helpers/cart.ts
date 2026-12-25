@@ -1,3 +1,5 @@
+import { money } from '../../../helpers/format.ts';
+
 // Pure cart rules, ported from apps/merchant (cashier store, option dialog, discount) and
 // matched to the API's pricing. No React Native imports: cart.check.ts runs this in Node.
 export type Option = { option_id: string; group_name: string; name: string; price_delta: number };
@@ -34,7 +36,6 @@ export type Line = {
 export type Discount = { type: 'amount' | 'percent'; value: number } | null;
 export type PaymentMethod = 'cash' | 'debit' | 'e-wallet' | 'qris';
 
-export const money = (n: number) => Number(n.toFixed(2));
 
 export const qtyInCart = (lines: Line[], productId: string) =>
   lines.reduce((sum, l) => (l.productId === productId ? sum + l.qty : sum), 0);
@@ -161,13 +162,6 @@ export const itemsPayload = (lines: Line[]) =>
     option_ids: l.options.length ? l.options.map((o) => o.option_id) : undefined,
   }));
 export type CheckoutPayload = ReturnType<typeof checkoutPayload>;
-
-export function rupiah(value: string | number): string {
-  const n = money(Number(value));
-  const [whole, cents] = Math.abs(n).toString().split('.');
-  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  return `${n < 0 ? '-' : ''}Rp${grouped}${cents ? `,${cents.padEnd(2, '0')}` : ''}`;
-}
 
 /** The stock warning to show for a product, if any. Sold out wins over low. */
 export function stockTag(stock: number, min = 0) {

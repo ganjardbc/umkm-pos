@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Modal, ScrollView, Text, View } from 'react-native';
 
 import { common } from '../styles/common';
 import { Button } from './Button';
-import { ChoiceMark } from './ChoiceMark';
+import { ChoiceRow } from './ChoiceRow';
 import { EmptyState } from './EmptyState';
 import { ErrorRetry } from './ErrorRetry';
 import { Loading } from './Loading';
@@ -33,19 +33,9 @@ export function PickerModal(props: {
         {props.items?.length === 0 && <EmptyState icon="list" title="Tidak ada data" />}
         <View style={{ gap: 4 }}>
           {props.items?.map((item) => (
-            <Pressable
-              key={item.id}
-              accessibilityRole="radio"
-              accessibilityState={{ checked: item.id === chosen }}
-              onPress={() => setChosen(item.id)}
-              style={[common.between, { minHeight: 44 }]}
-            >
-              <View style={{ flex: 1 }}>
-                <Text style={common.message}>{item.label}</Text>
-                {!!item.hint && <Text style={common.muted}>{item.hint}</Text>}
-              </View>
-              <ChoiceMark on={item.id === chosen} />
-            </Pressable>
+            <ChoiceRow key={item.id} checked={item.id === chosen} onPress={() => setChosen(item.id)} hint={item.hint}>
+              {item.label}
+            </ChoiceRow>
           ))}
         </View>
         <Button title={props.confirmTitle} disabled={!listed} onPress={() => chosen && props.onPick(chosen)} />

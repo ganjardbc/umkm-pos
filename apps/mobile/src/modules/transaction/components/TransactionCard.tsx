@@ -1,13 +1,13 @@
 import { router } from 'expo-router';
 import { Pressable, Text, View } from 'react-native';
 
+import { rupiah } from '../../../helpers/format';
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
 import { InfoRow } from '../../../components/InfoRow';
 import { Tag } from '../../../components/Tag';
 import { useAuth } from '../../../helpers/auth';
 import { common } from '../../../styles/common';
-import { rupiah } from '../../cashier/helpers/cart';
 import { nextStatus } from '../helpers/order';
 import { PRINT, UPDATE_STATUS } from '../services/rbac';
 import { STATUS } from '../services/status-labels';

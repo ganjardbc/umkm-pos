@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
+import { rupiah } from '../../../helpers/format';
 import { InfoRow } from '../../../components/InfoRow';
-import { rupiah } from '../../cashier/helpers/cart';
 import { colors } from '../../../styles/theme';
 
 /** `text` replaces the rupiah figure, for values that are not money. */

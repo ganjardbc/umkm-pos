@@ -1,7 +1,10 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 
+import { ErrorText } from '../../../components/ErrorText';
+import { Avatar } from '../../../components/Avatar';
+import { dateTime } from '../../../helpers/format';
 import { Loading } from '../../../components/Loading';
 import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { useAuth } from '../../../helpers/auth';
@@ -30,7 +33,6 @@ type Profile = {
   updated_at: string;
 };
 
-const dateTime = (value: string) => new Date(value).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' });
 
 // Mirrors the web's /profile. The menu holds the screens the app has.
 export default function Menu() {
@@ -93,13 +95,7 @@ export default function Menu() {
               )}
             </View>
             <ImageEditBadge label="Ganti foto profil" busy={image.busy} onPress={canEditPhoto ? () => image.edit('Foto Profil', !!profile.avatar) : undefined}>
-              {profile.avatar ? (
-                <Image accessibilityLabel="Foto profil" source={{ uri: profile.avatar }} style={[common.avatar, styles.avatar]} />
-              ) : (
-                <View style={[common.avatar, styles.avatar]}>
-                  <Text style={common.avatarText}>{profile.name.charAt(0).toUpperCase()}</Text>
-                </View>
-              )}
+              <Avatar uri={profile.avatar} name={profile.name} label="Foto profil" size={56} round />
             </ImageEditBadge>
           </View>
           <LoadingOverlay visible={image.saving} label="Menyimpan..." />
@@ -107,7 +103,7 @@ export default function Menu() {
             (image.retry ? (
               <ErrorRetry message={image.error} onRetry={image.retry} />
             ) : (
-              <Text accessibilityLiveRegion="polite" style={common.error}>{image.error}</Text>
+              <ErrorText>{image.error}</ErrorText>
             ))}
           <View style={[common.divided, styles.grid]}>
             {[
@@ -133,19 +129,14 @@ export default function Menu() {
           <View key={group.title} style={{ gap: 12 }}>
             <Text accessibilityRole="header" style={common.bold}>{group.title}</Text>
             {items.map((menu) => (
-              <Pressable
-                key={menu.route}
-                accessibilityRole="button"
-                onPress={() => router.push(menu.route)}
-                style={[common.card, styles.menu]}
-              >
+              <Card key={menu.route} onPress={() => router.push(menu.route)} style={styles.menu}>
                 <Icon name={menu.icon} color={menu.color} />
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={common.productName}>{menu.label}</Text>
                   <Text style={common.muted}>{menu.description}</Text>
                 </View>
                 <Icon name="chevronRight" size={12} color={colors.muted} />
-              </Pressable>
+              </Card>
             ))}
           </View>
         );
@@ -158,7 +149,6 @@ export default function Menu() {
 
 const styles = StyleSheet.create({
   separator: { height: 1, backgroundColor: colors.divider },
-  avatar: { width: 56, height: 56, borderRadius: 28 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 12 },
   field: { width: '50%', gap: 2, paddingRight: 8 },
   menu: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14, paddingHorizontal: 16 },

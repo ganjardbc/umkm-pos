@@ -1,9 +1,12 @@
 import { router } from 'expo-router';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { FlatList, Pressable, Text, View } from 'react-native';
 
+import { usePaginatedList } from '../../../helpers/usePaginatedList';
+import { SearchInput } from '../../../components/SearchInput';
+import { ChoiceRow } from '../../../components/ChoiceRow';
+import { time } from '../../../helpers/format';
 import { Card } from '../../../components/Card';
-import { ChoiceMark } from '../../../components/ChoiceMark';
 import { DateRangeField } from '../../../components/DateRangeField';
 import { EmptyState } from '../../../components/EmptyState';
 import { ErrorRetry } from '../../../components/ErrorRetry';
@@ -12,7 +15,6 @@ import { Loading } from '../../../components/Loading';
 import { Tag } from '../../../components/Tag';
 import { useAuth } from '../../../helpers/auth';
 import { common } from '../../../styles/common';
-import { colors } from '../../../styles/theme';
 import type { Range } from '../../../helpers/calendar';
 import { differenceSeverity, matchesHistory, show, type Closed } from '../helpers/summary';
 
@@ -26,48 +28,28 @@ type Row = Closed & {
 };
 
 const PAGE_SIZE = 10;
-const time = (value?: string | null) => (value ? new Date(value).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '-');
 
 // Mirrors the web's /shift?tab=shift-histories and its detail page.
 export function ShiftHistory({ header }: { header: ReactNode }) {
   const { outlet, request } = useAuth();
-  const [rows, setRows] = useState<Row[] | null>(null);
   const [search, setSearch] = useState('');
   const [period, setPeriod] = useState<Range>({ from: null, to: null });
   const [onlyDifference, setOnlyDifference] = useState(false);
-  const [error, setError] = useState('');
-  const [fetching, setFetching] = useState(0);
-  const paging = useRef({ page: 1, more: false, request: 0 });
   // The list endpoint has no period or difference filter, so those look at the latest 100.
   // shortcut: older shifts are not reached while filtering; add the filters to the API.
   const filtering = !!period.from || onlyDifference;
 
-  const load = async (page: number) => {
-    const id = ++paging.current.request;
-    paging.current.more = false;
-    setError('');
-    setFetching(page);
-    try {
-      const { data } = await request<{ data: Row[] }>(
-        `/shifts?outlet_id=${outlet?.id}&page=${page}&limit=${filtering ? 100 : PAGE_SIZE}${search.trim() ? `&search=${encodeURIComponent(search.trim())}` : ''}`,
-      );
-      if (id !== paging.current.request) return;
-      paging.current = { page, more: !filtering && data.length === PAGE_SIZE, request: id };
-      const found = filtering ? data.filter((s) => matchesHistory(s, period, onlyDifference)) : data;
-      setRows((list) => (page === 1 ? found : [...(list ?? []), ...found]));
-    } catch (e) {
-      if (id !== paging.current.request) return;
-      paging.current.more = page > 1;
-      setError(e instanceof Error ? e.message : String(e));
-    }
-    if (id === paging.current.request) setFetching(0);
-  };
+  const { rows, error, fetching, load, loadMore, reset } = usePaginatedList<Row>(async (page) => {
+    const { data } = await request<{ data: Row[] }>(
+      `/shifts?outlet_id=${outlet?.id}&page=${page}&limit=${filtering ? 100 : PAGE_SIZE}${search.trim() ? `&search=${encodeURIComponent(search.trim())}` : ''}`,
+    );
+    const found = filtering ? data.filter((s) => matchesHistory(s, period, onlyDifference)) : data;
+    return { rows: found, more: !filtering && data.length === PAGE_SIZE };
+  });
 
   // Not on focus: coming back from the detail keeps the list and its scroll position.
   useEffect(() => {
-    paging.current.request++;
-    paging.current.more = false;
-    setRows(null);
+    reset();
     const timer = setTimeout(() => load(1), 300);
     return () => clearTimeout(timer);
   }, [outlet?.id, search, period, onlyDifference]);
@@ -82,21 +64,15 @@ export function ShiftHistory({ header }: { header: ReactNode }) {
         keyboardShouldPersistTaps="handled"
         refreshing={false}
         onRefresh={() => load(1)}
-        onEndReached={() => paging.current.more && load(paging.current.page + 1)}
+        onEndReached={loadMore}
         ListHeaderComponent={
           <View style={{ gap: 12 }}>
             {header}
-            <TextInput accessibilityLabel="Cari riwayat" onChangeText={setSearch} placeholder="Cari riwayat..." style={[common.input, { backgroundColor: colors.white }]} value={search} />
+            <SearchInput label="Cari riwayat" onChangeText={setSearch} placeholder="Cari riwayat..." value={search} />
             <DateRangeField title="Periode" value={period} onChange={setPeriod} />
-            <Pressable
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: onlyDifference }}
-              onPress={() => setOnlyDifference(!onlyDifference)}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44 }}
-            >
-              <ChoiceMark on={onlyDifference} multiple />
-              <Text style={common.message}>Hanya yang ada selisih</Text>
-            </Pressable>
+            <ChoiceRow multiple markFirst checked={onlyDifference} onPress={() => setOnlyDifference(!onlyDifference)}>
+              Hanya yang ada selisih
+            </ChoiceRow>
             {filtering && <Text style={common.muted}>Filter memeriksa 100 catatan terbaru.</Text>}
             {!!error && <ErrorRetry message={`Riwayat gagal dimuat. ${error}`} onRetry={() => load(1)} />}
             {fetching === 1 && !!rows?.length && <Loading />}

@@ -2,11 +2,12 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState, type ReactNode } from 'react';
 import { Text } from 'react-native';
 
+import { ErrorText } from '../../../components/ErrorText';
+import { rupiah } from '../../../helpers/format';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { Loading } from '../../../components/Loading';
 import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { useAuth } from '../../../helpers/auth';
-import { rupiah } from '../helpers/cart';
 import { lostAnswer } from '../../../services/api';
 import { lastClosingCash } from '../../shift/services/api';
 import { useCart } from '../stores/cart-context';
@@ -133,7 +134,7 @@ export function ShiftGate({ children }: { children: ReactNode }) {
         <Text style={[common.muted, { textAlign: 'center' }]}>Buka kasir terlebih dahulu untuk mulai membuat transaksi di {outlet?.name}.</Text>
         {!!state.suggested && <Text style={common.muted}>Kas akhir sebelumnya: {rupiah(state.suggested)}</Text>}
         <Field label="Kas awal (Rp)" keyboardType="number-pad" onChangeText={setOpening} value={opening} />
-        {!!error && <Text style={common.error}>{error}</Text>}
+        {!!error && <ErrorText>{error}</ErrorText>}
         <Button title={busy ? 'Membuka...' : 'Buka Kasir'} disabled={busy || opening === ''} onPress={openShift} />
       </Card>
     </Screen>

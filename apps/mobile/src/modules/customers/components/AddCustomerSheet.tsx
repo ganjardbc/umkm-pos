@@ -1,12 +1,11 @@
 import { useState } from 'react';
-import { Modal, ScrollView, Text } from 'react-native';
 
+import { ErrorText } from '../../../components/ErrorText';
+import { Sheet } from '../../../components/Sheet';
 import { Button } from '../../../components/Button';
 import { Field } from '../../../components/Field';
-import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { useAuth } from '../../../helpers/auth';
 import { lostAnswer } from '../../../services/api';
-import { common } from '../../../styles/common';
 
 /** Mount only while adding, so the form starts empty each time. */
 export function AddCustomerSheet(props: {
@@ -40,17 +39,13 @@ export function AddCustomerSheet(props: {
   };
 
   return (
-    <Modal animationType="slide" presentationStyle="pageSheet" onRequestClose={() => { if (!busy) props.onClose(); }}>
-      <ScrollView contentContainerStyle={[common.screen, { flex: 0 }]} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
-        <LoadingOverlay visible={busy} label="Menyimpan..." />
-        <Text accessibilityRole="header" style={common.title}>Tambah Pelanggan</Text>
-        <Field label="Nama" maxLength={150} value={name} onChangeText={setName} />
-        <Field label="Nomor telepon (opsional)" keyboardType="phone-pad" maxLength={30} value={phone} onChangeText={setPhone} />
-        <Field label="Catatan (opsional)" maxLength={255} value={note} onChangeText={setNote} />
-        {!!error && <Text accessibilityLiveRegion="polite" style={common.error}>{error}</Text>}
-        <Button title={busy ? 'Menyimpan...' : 'Simpan'} disabled={busy || !name.trim()} onPress={save} />
-        <Button title="Batal" variant="text" disabled={busy} onPress={props.onClose} />
-      </ScrollView>
-    </Modal>
+    <Sheet title="Tambah Pelanggan" busy={busy} busyLabel="Menyimpan..." onClose={props.onClose}>
+      <Field label="Nama" maxLength={150} value={name} onChangeText={setName} />
+      <Field label="Nomor telepon (opsional)" keyboardType="phone-pad" maxLength={30} value={phone} onChangeText={setPhone} />
+      <Field label="Catatan (opsional)" maxLength={255} value={note} onChangeText={setNote} />
+      {!!error && <ErrorText>{error}</ErrorText>}
+      <Button title={busy ? 'Menyimpan...' : 'Simpan'} disabled={busy || !name.trim()} onPress={save} />
+      <Button title="Batal" variant="text" disabled={busy} onPress={props.onClose} />
+    </Sheet>
   );
 }

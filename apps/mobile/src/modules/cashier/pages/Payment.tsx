@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { Text } from 'react-native';
 
+import { ErrorText } from '../../../components/ErrorText';
+import { rupiah } from '../../../helpers/format';
 import { Button } from '../../../components/Button';
 import { Screen } from '../../../components/Screen';
 import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { useAuth } from '../../../helpers/auth';
 import { toNumber } from '../../../helpers/number';
-import { common } from '../../../styles/common';
 import { PaymentForm } from '../components/PaymentForm';
 import { PendingSale } from '../components/PendingSale';
 import * as cart from '../helpers/cart';
@@ -41,10 +41,10 @@ export default function Payment() {
       <Screen
         footer={
           <>
-            {!shift.canSell && <Text style={common.error}>Kasir belum siap. Kembali ke layar sebelumnya.</Text>}
-            {!!error && <Text accessibilityLiveRegion="assertive" style={common.error}>{error}</Text>}
+            {!shift.canSell && <ErrorText>Kasir belum siap. Kembali ke layar sebelumnya.</ErrorText>}
+            {!!error && <ErrorText assertive>{error}</ErrorText>}
             <Button
-              title={busy ? 'Memproses...' : `Bayar Sekarang · ${cart.rupiah(sums.total)}`}
+              title={busy ? 'Memproses...' : `Bayar Sekarang · ${rupiah(sums.total)}`}
               disabled={busy || !lines.length || !shift.canSell || short}
               onPress={() => pay(method, received)}
             />

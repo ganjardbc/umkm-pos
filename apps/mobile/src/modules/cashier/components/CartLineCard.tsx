@@ -1,5 +1,6 @@
 import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { rupiah } from '../../../helpers/format';
 import { Card } from '../../../components/Card';
 import { InfoRow } from '../../../components/InfoRow';
 import { common } from '../../../styles/common';
@@ -24,7 +25,7 @@ export function CartLineCard(props: {
           {l.options.map((o) => (
             <Text key={o.option_id} style={common.muted}>
               {o.group_name}: {o.name}
-              {o.price_delta > 0 ? ` (+${cart.rupiah(o.price_delta)})` : ''}
+              {o.price_delta > 0 ? ` (+${rupiah(o.price_delta)})` : ''}
             </Text>
           ))}
         </View>
@@ -33,7 +34,7 @@ export function CartLineCard(props: {
         </Pressable>
       </View>
       <View style={common.between}>
-        <Text style={[common.productName, { color: colors.primary }]}>{cart.rupiah(l.unitPrice)}</Text>
+        <Text style={[common.productName, { color: colors.primary }]}>{rupiah(l.unitPrice)}</Text>
         <View style={[common.line, { gap: 8 }]}>
           <Pressable accessibilityRole="button" accessibilityLabel={`Kurangi ${l.name}`} onPress={() => onQty(l.qty - 1)} hitSlop={7} style={[common.round, styles.step]}>
             <Text style={[common.roundText, styles.stepText]}>−</Text>
@@ -53,7 +54,7 @@ export function CartLineCard(props: {
         </View>
       </View>
       <View style={common.divided}>
-        <InfoRow label="Subtotal" value={cart.rupiah(l.unitPrice * l.qty)} labelStyle={common.message} valueStyle={common.productName} />
+        <InfoRow label="Subtotal" value={rupiah(l.unitPrice * l.qty)} labelStyle={common.message} valueStyle={common.productName} />
       </View>
       <TextInput
         accessibilityLabel={`Catatan untuk ${l.name}`}
