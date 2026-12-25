@@ -1,39 +1,39 @@
-# ADR-005: Role per Merchant
+# ADR-005: Merchant-Scoped Roles
 
-**Status:** Proposed (belum diimplementasikan)
-**Tanggal:** 2026-12-26
+**Status:** Proposed (not implemented)
+**Date:** 2026-12-26
 
 ---
 
-## Konteks
+## Context
 
-Tabel `roles` tidak punya `merchant_id` dan `name` unik secara global. Semua merchant berbagi role yang sama, sehingga mengubah izin kasir untuk satu merchant mengubahnya untuk semua. Saat ini hanya platform admin yang bisa mengelola role (`/admin/roles`).
+The `roles` table has no `merchant_id`, and `name` is unique globally. All merchants share the same roles, so changing the cashier permissions for one merchant changes them for every merchant. Today only platform admins can manage roles (`/admin/roles`).
 
-Kebutuhan tiap merchant berbeda. Contoh: di satu kafe, kasir senior boleh membatalkan transaksi; di toko lain tidak.
+Merchants work differently. For example, one café lets a senior cashier cancel transactions, while another shop does not.
 
-## Keputusan
+## Decision
 
-Setiap merchant boleh membuat role sendiri dengan nama dan kombinasi izin sesuai kebutuhannya. Fitur ini berlaku untuk semua merchant, tidak dibatasi paket.
+Every merchant can create its own roles, with whatever names and permission combinations it needs. The feature is available to all merchants and is not tied to a plan.
 
-- **Role sistem** (`roles.merchant_id IS NULL`): owner, admin, manager, cashier, viewer. Merchant tidak bisa mengubah atau menghapusnya.
-- **Role merchant** (`roles.merchant_id` terisi): hanya terlihat dan bisa dipakai oleh merchant tersebut.
-- **Permission** tetap global, karena setiap kode terikat ke kode program. Merchant hanya menyusun kombinasinya.
-- Penugasan role tetap **per outlet** lewat `user_roles`.
+- **System roles** (`roles.merchant_id IS NULL`): owner, admin, manager, cashier, viewer. Merchants cannot edit or delete them.
+- **Merchant roles** (`roles.merchant_id` set): visible to and usable by that merchant only.
+- **Permissions** stay global, because each code is tied to application code. Merchants only choose combinations of them.
+- Role assignment stays **per outlet** through `user_roles`.
 
-### Aturan
+### Rules
 
-| # | Aturan |
+| # | Rule |
 |---|---|
-| 1 | Mengelola role membutuhkan `role.create`, `role.update`, atau `role.delete`. |
-| 2 | User tidak bisa memberikan izin yang tidak ia miliki. Berlaku saat **mengubah izin role** dan saat **menugaskan role** ke user. |
-| 3 | Karena perubahan role berlaku di semua outlet, pelaku harus owner, atau memiliki izin terkait di semua outlet tempat role itu dipakai (dan minimal di satu outlet). |
-| 4 | Izin yang boleh dipilih merchant dibatasi pada izin milik role owner sistem. Izin platform tidak muncul di pilihan. |
-| 5 | Role `admin` sistem tidak bisa ditugaskan oleh merchant. Penolakan dilakukan di server, bukan hanya disembunyikan di UI. |
-| 6 | Hanya owner yang bisa menugaskan atau mencabut role owner. Owner terakhir di sebuah merchant tidak bisa dicabut. |
-| 7 | Role yang masih dipakai user tidak bisa dihapus. Ini perlu pengecekan eksplisit, karena `user_roles` saat ini ikut terhapus (`onDelete: Cascade`). |
-| 8 | Nama `owner` dan `admin` tidak bisa dipakai untuk role merchant (tanpa membedakan huruf besar/kecil). |
+| 1 | Managing roles requires `role.create`, `role.update`, or `role.delete`. |
+| 2 | A user cannot grant a permission they do not hold. This applies both to **editing a role's permissions** and to **assigning a role** to a user. |
+| 3 | A role change takes effect at every outlet, so the actor must be an owner, or hold the relevant permissions at every outlet where the role is in use (and at one outlet at least). |
+| 4 | Merchants can only pick from the permissions of the system owner role. Platform permissions are not offered. |
+| 5 | Merchants cannot assign the system `admin` role. The server rejects it; hiding it in the UI is not enough. |
+| 6 | Only an owner can assign or revoke the owner role. The last owner of a merchant cannot be revoked. |
+| 7 | A role that is still assigned to a user cannot be deleted. This needs an explicit check, because `user_roles` rows are currently deleted with the role (`onDelete: Cascade`). |
+| 8 | The names `owner` and `admin` cannot be used for merchant roles (case-insensitive). |
 
-## Perubahan data
+## Data changes
 
 ```sql
 ALTER TABLE roles
@@ -46,73 +46,73 @@ ALTER TABLE roles
   ADD CONSTRAINT fk_roles_source FOREIGN KEY (source_role_id) REFERENCES roles(id) ON DELETE SET NULL;
 ```
 
-Konvensi penamaan mengikuti ADR-002. Role yang sudah ada otomatis menjadi role sistem (`merchant_id` NULL), jadi `user_roles` tidak perlu dipindahkan.
+Naming follows ADR-002. Existing roles become system roles automatically (`merchant_id` is NULL), so no `user_roles` rows need to move.
 
-MySQL tidak menganggap dua `NULL` sama, sehingga unique key di atas tidak menjaga keunikan nama role sistem. Penjagaannya ada di service dan seed.
+MySQL does not treat two `NULL` values as equal, so the unique key above does not keep system role names unique. The service and the seed have to enforce that.
 
-### Mengubah role sistem (salin lalu ubah)
+### Changing a system role (copy on edit)
 
-Saat merchant ingin mengubah, misalnya, `cashier`:
+When a merchant wants to change, say, `cashier`:
 
-1. Buat salinan dengan `merchant_id` merchant tersebut dan `source_role_id` mengarah ke role sistem.
-2. Dalam transaksi database yang sama, pindahkan `user_roles` milik merchant itu ke salinan.
-3. Di daftar role merchant, role sistem yang sudah disalin disembunyikan.
+1. Create a copy with that merchant's `merchant_id` and `source_role_id` pointing to the system role.
+2. In the same database transaction, move that merchant's `user_roles` rows to the copy.
+3. Hide the copied system role from that merchant's role list.
 
-Salinan tidak otomatis mendapat izin baru yang ditambahkan ke role sistem. Setiap migrasi yang menambah izin ke role sistem harus menambahkannya juga ke role dengan `source_role_id` yang sama (contoh kasus: penambahan `stock.read` untuk kasir).
+A copy does not automatically receive permissions that are later added to the system role. Every migration that adds a permission to a system role must also add it to the roles whose `source_role_id` points to it (for example, the addition of `stock.read` to cashier).
 
-### Backfill izin owner
+### Owner permission backfill
 
-Seed owner saat ini punya `role.read` dan `role.assign`, tetapi belum punya `role.create`, `role.update`, dan `role.delete`. Tambahkan di seed **dan** lewat SQL untuk database yang sudah berjalan.
+The seeded owner has `role.read` and `role.assign`, but not `role.create`, `role.update`, or `role.delete`. Add them to the seed **and**, through SQL, to databases that already run.
 
-## Perubahan API
+## API changes
 
 **Scoping (`rbac/rbac.service.ts`, `rbac/rbac.controller.ts`)**
 
-- `findAllRoles`, `findOneRole`, dan cek nama duplikat: batasi ke `merchant_id IS NULL OR merchant_id = <dari JWT>`. Gabungkan dengan filter `search` memakai `AND`, karena `search` sudah memakai `OR`.
-- `assignRoleToUser`: tolak `role_id` milik merchant lain, serta terapkan aturan 2, 5, dan 6.
-- `getUserRoles`: batasi ke user milik merchant pemanggil dan aktifkan kembali `@RequirePermission`. **Celah ini sudah ada sekarang** dan sebaiknya diperbaiki lebih dulu, tanpa menunggu ADR ini.
-- Endpoint baru untuk merchant: buat, ubah, hapus role, dan atur izinnya.
-- `/admin/roles` memakai service yang sama. Ia hanya mengelola role sistem dan tetap dijaga `AdminGuard`.
-- `admin/users/admin-users.service.ts` (`assignRole`): role merchant hanya boleh ditugaskan ke user dari merchant yang sama.
+- `findAllRoles`, `findOneRole`, and the duplicate name checks: limit to `merchant_id IS NULL OR merchant_id = <from JWT>`. Combine this with the `search` filter using `AND`, because `search` already uses `OR`.
+- `assignRoleToUser`: reject a `role_id` that belongs to another merchant, and apply rules 2, 5, and 6.
+- `getUserRoles`: limit to users of the calling merchant and restore `@RequirePermission`. **This hole exists today** and should be fixed first, without waiting for this ADR.
+- New merchant endpoints: create, update, and delete roles, and set their permissions.
+- `/admin/roles` uses the same service. It manages system roles only and stays protected by `AdminGuard`.
+- `admin/users/admin-users.service.ts` (`assignRole`): a merchant role can only be assigned to a user of the same merchant.
 
-**Pengecekan owner**
+**Owner checks**
 
-Saat ini owner dikenali dari nama. Ubah menjadi `name = 'owner'` **dan** `merchant_id IS NULL`:
+The owner is currently recognized by name. Change this to `name = 'owner'` **and** `merchant_id IS NULL`:
 
 - `common/guards/permission.guard.ts`
 - `transactions/transactions.service.ts`
 - `shifts/shifts.service.ts`
-- `auth/auth.service.ts` (registrasi: `findFirst` harus mengambil role sistem)
+- `auth/auth.service.ts` (registration: `findFirst` must pick the system role)
 
-Klien (`apps/merchant/src/helpers/auth.ts`, `apps/mobile/src/modules/shift/pages/Shift.tsx`) juga memeriksa nama `owner`. Keduanya tetap aman tanpa diubah karena nama itu dicadangkan (aturan 8), sehingga aplikasi mobile yang sudah terpasang tetap berjalan.
+The clients (`apps/merchant/src/helpers/auth.ts`, `apps/mobile/src/modules/shift/pages/Shift.tsx`) also check for the name `owner`. Both stay safe without changes because the name is reserved (rule 8), so installed mobile apps keep working.
 
-## Perubahan UI
+## UI changes
 
-- **Web merchant:** halaman kelola role (daftar, buat, ubah izin, hapus), dengan izin dikelompokkan per modul.
-- `AssignOutletModal.vue` di merchant dan admin: tampilkan hanya role yang boleh ditugaskan.
-- **Mobile:** tidak ada perubahan. Izin sudah dibaca dari data login.
+- **Merchant web:** a role management page (list, create, edit permissions, delete), with permissions grouped by module.
+- `AssignOutletModal.vue` in merchant and admin: show only the roles that can be assigned.
+- **Mobile:** no change. Permissions already come from the login data.
 
-## Tahapan
+## Phases
 
-1. Perbaiki `getUserRoles` (terpisah, segera).
-2. Migrasi skema dan backfill izin owner.
-3. Scoping API, pengecekan owner, aturan 1–8, beserta tesnya.
-4. Halaman kelola role di web.
+1. Fix `getUserRoles` (separately, right away).
+2. Schema migration and owner permission backfill.
+3. API scoping, owner checks, rules 1–8, and their tests.
+4. Role management page on the web.
 
-### Tes minimum
+### Minimum tests
 
-- Merchant A tidak bisa melihat, mengubah, atau menugaskan role merchant B.
-- User tidak bisa menambah izin yang tidak ia miliki, lewat ubah role maupun penugasan.
-- Merchant tidak bisa menugaskan `admin`, membuat role bernama `owner`, atau mencabut owner terakhir.
-- Menyalin role sistem tidak mengubah izin user merchant lain.
+- Merchant A cannot read, edit, or assign merchant B's roles.
+- A user cannot grant a permission they do not hold, by editing a role or by assigning one.
+- A merchant cannot assign `admin`, create a role named `owner`, or revoke the last owner.
+- Copying a system role does not change the permissions of other merchants' users.
 
-## Konsekuensi
+## Consequences
 
-**Positif:** tiap merchant bisa mengatur akses sesuai cara kerjanya; role yang ada tidak perlu dimigrasikan datanya.
+**Positive:** each merchant can set access to match how it works, and existing roles need no data migration.
 
-**Negatif:** semua query role harus di-scope; izin baru harus ikut ditambahkan ke salinan role; dukungan pelanggan perlu memeriksa role tiap merchant.
+**Negative:** every role query must be scoped, new permissions must also be added to role copies, and customer support has to check each merchant's roles.
 
-## Alternatif yang ditolak
+## Rejected alternatives
 
-- **Izin tambahan per user:** sulit diaudit dan tidak bisa dipakai ulang.
-- **Menyalin semua role sistem ke setiap merchant saat registrasi:** butuh migrasi data besar, dan setiap izin baru harus disebar ke semua merchant.
+- **Extra permissions per user:** hard to audit and not reusable.
+- **Copying all system roles to every merchant at registration:** needs a large data migration, and every new permission has to be pushed to all merchants.
