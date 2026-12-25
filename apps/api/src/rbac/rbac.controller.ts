@@ -22,7 +22,7 @@ import { RequirePermission } from '../common/decorators/require-permission.decor
 import { ScopeByOutlet } from '../common/decorators/scope-by-outlet.decorator';
 import { PermissionGuard } from '../common/guards/permission.guard';
 import { ScopeByOutletGuard } from '../common/guards/scope-by-outlet.guard';
-import { PaginationDto } from '../common/dto/pagination.dto';
+import { PermissionsQueryDto } from './dto/permissions-query.dto';
 
 /**
  * Tenant-facing RBAC endpoints.
@@ -68,8 +68,8 @@ export class RbacController {
     status: 200,
     description: 'Return all permissions (paginated)',
   })
-  findAllPermissions(@Query() pagination: PaginationDto) {
-    return this.rbacService.findAllPermissions(pagination);
+  findAllPermissions(@Query() query: PermissionsQueryDto) {
+    return this.rbacService.findAllPermissions(query);
   }
 
   @Get('permissions/:id')

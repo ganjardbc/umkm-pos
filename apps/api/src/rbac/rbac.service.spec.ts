@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException, ConflictException } from '@nestjs/common';
 import { RbacService } from './rbac.service';
 import { PrismaService } from '../database/prisma.service';
+import { PermissionsQueryDto } from './dto/permissions-query.dto';
 import { AssignRoleDto } from './dto/assign-role.dto';
 import { RolesQueryDto } from './dto/roles-query.dto';
 
@@ -18,6 +19,10 @@ describe('RbacService', () => {
     roles: {
       findFirst: jest.fn(),
       create: jest.fn(),
+      findMany: jest.fn(),
+      count: jest.fn(),
+    },
+    permissions: {
       findMany: jest.fn(),
       count: jest.fn(),
     },
@@ -351,6 +356,27 @@ describe('RbacService', () => {
         limit: 5,
         totalPages: 3,
       });
+    });
+  });
+
+  describe('findAllPermissions', () => {
+    it('filters rows and total by code or description', async () => {
+      mockPrisma.$transaction.mockResolvedValue([[], 0]);
+
+      await service.findAllPermissions(
+        Object.assign(new PermissionsQueryDto(), { search: 'report' }),
+      );
+
+      const where = {
+        OR: [
+          { code: { contains: 'report' } },
+          { description: { contains: 'report' } },
+        ],
+      };
+      expect(mockPrisma.permissions.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where }),
+      );
+      expect(mockPrisma.permissions.count).toHaveBeenCalledWith({ where });
     });
   });
 });
