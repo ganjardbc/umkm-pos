@@ -39,11 +39,14 @@ export default function Cart() {
       { text: 'Ya, Buat Pesanan', onPress: () => pay('pending') },
     ]);
 
+  const clearButton = !pending && !!lines.length ? <Button small title="Kosongkan" variant="danger" onPress={emptyCart} /> : null;
   const header = (
     <Stack.Screen
       options={{
-        headerRight: () =>
-          !pending && !!lines.length ? <Button small title="Kosongkan" variant="danger" onPress={emptyCart} /> : null,
+        headerRight: () => clearButton,
+        // iOS only, overrides headerRight: without it iOS 26 wraps the button in a glass capsule.
+        unstable_headerRightItems: () =>
+          clearButton ? [{ type: 'custom', hidesSharedBackground: true, element: clearButton }] : [],
       }}
     />
   );

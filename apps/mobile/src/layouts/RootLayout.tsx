@@ -1,9 +1,10 @@
 import Constants from 'expo-constants';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
+import { HeaderBackButton } from 'expo-router/react-navigation';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 
 import { Loading } from '../components/Loading';
 import { api } from '../services/api';
@@ -49,13 +50,30 @@ export default function RootLayout() {
   );
 }
 
+// iOS 26 draws the native back button in a glass capsule; older iOS already has the plain one we want.
+const glass = Platform.OS === 'ios' && parseInt(Platform.Version, 10) >= 26;
+
 function Screens() {
   const { ready, session, outlet } = useAuth();
   if (!ready) return <Loading style={[common.screen, common.center]} />;
 
   // Order matters: when a guard closes, the first screen still allowed is shown.
   return (
-    <Stack screenOptions={{ headerTitle: '', headerBackTitle: 'Kembali', headerShadowVisible: false, headerStyle: { backgroundColor: colors.appBg }, headerTintColor: colors.primary }}>
+    <Stack
+      screenOptions={({ navigation }) => ({
+        headerTitle: '',
+        headerBackTitle: 'Kembali',
+        headerShadowVisible: false,
+        headerStyle: { backgroundColor: colors.appBg },
+        headerTintColor: colors.primary,
+        unstable_headerLeftItems: glass
+          ? ({ canGoBack, tintColor }) =>
+              canGoBack
+                ? [{ type: 'custom', hidesSharedBackground: true, element: <HeaderBackButton label="Kembali" tintColor={tintColor} onPress={navigation.goBack} /> }]
+                : []
+          : undefined,
+      })}
+    >
       <Stack.Protected guard={!!outlet}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Kembali' }} />
         <Stack.Screen name="cart" options={{ title: 'Keranjang' }} />
