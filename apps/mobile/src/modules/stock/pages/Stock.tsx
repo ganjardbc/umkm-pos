@@ -15,6 +15,7 @@ import { Loading } from '../../../components/Loading';
 import { useAuth } from '../../../helpers/auth';
 import { common } from '../../../styles/common';
 import { stockTag, type Product } from '../../cashier/helpers/cart';
+import { useCategoryFilter } from '../../cashier/hooks/useCategoryFilter';
 import { useStockAdjust } from '../hooks/useStockAdjust';
 import { ADJUST } from '../services/rbac';
 
@@ -24,11 +25,12 @@ export default function Stock() {
   const { outlet, request } = useAuth();
   const insets = useSafeAreaInsets();
   const [search, setSearch] = useState('');
+  const { category, chips, reload: reloadCategories } = useCategoryFilter();
   const canAdjust = !!outlet?.permissions.includes(ADJUST);
 
   const { rows: products, setRows: setProducts, error, fetching, load, loadMore } = usePaginatedList<Product>(async (page) => {
     const { data } = await request<{ data: Product[] }>(
-      `/products?outlet_id=${outlet?.id}&page=${page}&limit=${PAGE_SIZE}${search ? `&search=${encodeURIComponent(search)}` : ''}`,
+      `/products?outlet_id=${outlet?.id}&page=${page}&limit=${PAGE_SIZE}${search ? `&search=${encodeURIComponent(search)}` : ''}${category ? `&category_id=${category}` : ''}`,
     );
     return { rows: data, more: data.length === PAGE_SIZE };
   });
@@ -37,7 +39,7 @@ export default function Stock() {
     useCallback(() => {
       const timer = setTimeout(() => load(1), 300);
       return () => clearTimeout(timer);
-    }, [outlet?.id, search]),
+    }, [outlet?.id, search, category]),
   );
 
   const { adjust, notice, sheet } = useStockAdjust(
@@ -65,13 +67,14 @@ export default function Stock() {
               placeholder="Cari produk..."
               value={search}
             />
+            {chips}
             {!!notice && <ErrorText>{notice}</ErrorText>}
-            {!!error && <ErrorRetry message={`Stok gagal dimuat. ${error}`} onRetry={() => load(1)} />}
+            {!!error && <ErrorRetry message={`Stok gagal dimuat. ${error}`} onRetry={() => { load(1); reloadCategories(); }} />}
             {fetching === 1 && !!products?.length && <Loading />}
           </View>
         }
         ListFooterComponent={fetching > 1 ? <Loading /> : undefined}
-        ListEmptyComponent={error ? undefined : products && !fetching ? <EmptyState icon="box" title={search ? 'Produk tidak ditemukan' : 'Belum ada produk'} description={search ? 'Coba kata kunci lain.' : 'Tambahkan produk lewat web.'} /> : <Loading />}
+        ListEmptyComponent={error ? undefined : products && !fetching ? <EmptyState icon="box" title={search || category ? 'Produk tidak ditemukan' : 'Belum ada produk'} description={search || category ? 'Coba kata kunci atau kategori lain.' : 'Tambahkan produk lewat web.'} /> : <Loading />}
         renderItem={({ item }) => {
           const stock = stockTag(item.stock_qty, item.min_stock);
           return (
