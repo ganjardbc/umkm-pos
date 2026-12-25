@@ -16,7 +16,7 @@ Semua pekerjaan ada di branch `feat/mobile-kasir`, belum digabung ke `main` dan 
 | Struk dan printer | Cetak BLE, bagikan teks, panduan dan pemberitahuan status di halaman printer |
 | Transaksi | Daftar dengan pencarian dan filter seperti web, detail, bayar, ubah status, batal |
 | Shift | Tab seperti web dengan riwayat dan detail, catat kas, peserta, serah terima, tutup kasir dan ringkasan. Tutup kasir hanya untuk kasir yang bertugas dan owner (API, web, mobile) |
-| Di luar v1 | Dashboard ringkas, daftar dan detail produk, riwayat stok, sesuaikan stok, pelanggan, merchant (lihat saja), profil (nama, foto) |
+| Di luar v1 | Dashboard hari ini, daftar dan detail produk (harga, stok, opsi), sesuaikan stok dari menu Produk, pelanggan, profil (nama, foto) |
 | Notifikasi | Lonceng, daftar, tandai dibaca, getar saat aplikasi terbuka |
 | Kualitas UI | Indikator muat, popup saat menyimpan, coba lagi hanya untuk aksi yang aman diulang, satu gaya tampilan kosong |
 
@@ -29,10 +29,9 @@ Typecheck dan `pnpm check` lolos. Aplikasi mobile belum punya lint.
 | Uji di perangkat | Fitur lanjutan dan perubahan UI terbaru belum diuji (halaman utama, tab shift, tutup kasir, halaman printer, detail produk), terutama lapisan popup di iOS |
 | Merge dan deploy | `feat/mobile-kasir` belum digabung ke `main` |
 | Push notification (fase 2) | Pesanan masuk tidak berbunyi saat aplikasi tertutup |
-| Filter riwayat shift | Tidak menjangkau shift lama; API perlu menerima filter |
-| Ubah merchant dan logonya, ubah dan hapus pelanggan, tambah atau ubah produk, user dan role | Tetap di web |
+| Merchant, ubah dan hapus pelanggan, tambah atau ubah produk, user dan role | Tetap di web |
 | Ganti foto sendiri untuk kasir | Butuh endpoint API baru (`user.update` tidak dimiliki kasir) |
-| Lebih dari 100 user atau outlet | Daftar peserta shift dan outlet merchant hanya memuat 100 pertama |
+| Lebih dari 100 user atau outlet | Daftar peserta shift hanya memuat 100 pertama |
 
 ### Ditunda
 
@@ -62,8 +61,8 @@ Kasir bisa menjalankan outlet dari ponsel tanpa harus membuka web untuk kejadian
 | 1 | Notifikasi pesanan self-order | Kasir tidak tahu ada pesanan masuk tanpa membuka Transaksi | API yang sudah ada | Pesanan dari katalog muncul sebagai badge dalam 30 detik dan bisa dibuka |
 | 2 | Push notification | Pesanan terlewat saat aplikasi di latar belakang | Token perangkat di API, `expo-notifications`, build native | Notifikasi masuk saat aplikasi tertutup |
 | 3 | Ganti dan hapus foto profil | Masih harus lewat web | Image picker, build native | Foto berubah di mobile dan web |
-| 4 | Cek dan ubah stok cepat | Barang habis di jam ramai | Layar stok, endpoint yang sudah ada | Stok bisa disesuaikan dari ponsel |
-| 5 | Pelanggan: daftar, tambah, riwayat | Data pelanggan hanya bisa dikelola di web | Layar pelanggan | Kasir menambah dan melihat pelanggan |
+| 4 | Cek dan ubah stok cepat | Barang habis di jam ramai | Layar produk, endpoint yang sudah ada | Stok bisa disesuaikan dari ponsel |
+| 5 | Pelanggan: daftar, tambah, ringkasan kunjungan | Data pelanggan hanya bisa dikelola di web | Layar pelanggan | Kasir menambah dan melihat pelanggan |
 | 6 | Refresh token | Login ulang tiap 7 hari | Perubahan API | Sesi tetap hidup selama dipakai |
 | 7 | Offline | Internet outlet putus | Antrean transaksi, sinkron stok | Perlu rencana sendiri |
 
@@ -103,7 +102,7 @@ Push notification, suara, notifikasi stok dan shift.
 ### Cakupan
 
 - Ganti atau hapus foto profil di Lainnya.
-- Data dan logo merchant hanya dilihat di mobile; mengubahnya di web.
+- Data dan logo merchant dikelola di web.
 - Dari galeri, dipotong persegi, JPG/PNG/WebP, maksimal 5 MB.
 - Butuh development build baru (`expo-image-picker`).
 
@@ -126,8 +125,8 @@ Dikerjakan sebelum fase 2 dan 3 karena tidak butuh perubahan API atau build nati
 
 ### Cakupan
 
-- Layar Stok (Lainnya): cari produk, stok outlet aktif, tanda Habis dan Stok Menipis, 20 per halaman.
-- Tekan produk: tambah atau kurangi stok, dengan alasan dan catatan, lalu konfirmasi.
+- Layar Produk (Lainnya): cari produk, stok outlet aktif, tanda Habis dan Stok Menipis, 20 per halaman.
+- Tombol "Sesuaikan Stok": tambah atau kurangi stok, dengan alasan dan catatan, lalu konfirmasi.
 - Alasan dan batasnya sama dengan web. Stok tidak bisa di bawah 0.
 - `POST /stock/adjust` tidak punya idempotency. Kalau jawaban server tidak diterima, aplikasi membaca ulang stok produk dan tidak mengirim ulang sendiri.
 
@@ -135,7 +134,7 @@ Dikerjakan sebelum fase 2 dan 3 karena tidak butuh perubahan API atau build nati
 
 | Aksi | Permission |
 |---|---|
-| Layar Stok | `stock.read` dan `product.read` |
+| Layar Produk | `product.read` |
 | Sesuaikan stok | `stock.adjust` |
 
 ### API (sudah ada)
@@ -154,7 +153,7 @@ Filter stok menipis, riwayat pergerakan stok, stock opname.
 
 - Layar Pelanggan (Lainnya): daftar, cari nama atau nomor, 20 per halaman.
 - Tambah pelanggan: nama, nomor, catatan. Nomor unik per merchant.
-- Detail: jumlah transaksi, total belanja, kunjungan terakhir, dan 10 transaksi terakhir dari semua outlet.
+- Detail: telepon, catatan, jumlah transaksi, dan kunjungan terakhir.
 - Kalau jawaban server tidak diterima saat menambah, aplikasi mencari nama itu dan tidak mengirim ulang sendiri.
 
 ### Permission
@@ -172,7 +171,7 @@ Filter stok menipis, riwayat pergerakan stok, stock opname.
 
 ### Tidak termasuk
 
-Ubah dan hapus pelanggan (tetap di web), membuka detail transaksi dari riwayat.
+Ubah dan hapus pelanggan (tetap di web), riwayat transaksi.
 
 ## Fase 6: Refresh token
 
@@ -200,4 +199,6 @@ Berlaku untuk web merchant, web admin, dan mobile.
 
 ## Tetap di web
 
-Ubah merchant dan logo, laporan lengkap, export, kelola produk, user dan role, stock opname.
+Merchant, laporan lengkap (rata-rata, tren, produk terlaris, perbandingan outlet, metrik per kasir, filter riwayat shift), export, riwayat stok, modal produk, belanja dan riwayat pelanggan, kelola produk, user dan role, stock opname.
+
+Modal hanya disembunyikan di tampilan mobile; API masih mengirimnya ke siapa pun dengan `product.read`.
