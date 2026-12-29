@@ -91,6 +91,7 @@ function Screens() {
         <Stack.Screen name="categories/index" options={{ title: 'Kategori' }} />
         <Stack.Screen name="stock/index" options={{ title: 'Stok' }} />
         <Stack.Screen name="stock/opname" options={{ title: 'Opname' }} />
+        <Stack.Screen name="dashboard" options={{ title: 'Dashboard' }} />
         <Stack.Screen name="reports/sales" options={{ title: 'Penjualan' }} />
         <Stack.Screen name="reports/outlets" options={{ title: 'Outlet' }} />
         <Stack.Screen name="reports/shift-daily" options={{ title: 'Shift Harian' }} />

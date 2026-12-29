@@ -12,7 +12,6 @@ import { OptionDialog } from './OptionDialog';
 import { EmptyState } from '../../../components/EmptyState';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { PageTitle } from '../../../components/PageTitle';
-import { TodaySummary } from '../../dashboard/components/TodaySummary';
 import { CartBar } from './CartBar';
 import { ProductCard } from './ProductCard';
 import { common } from '../../../styles/common';
@@ -71,7 +70,6 @@ export function ProductList() {
         ListHeaderComponent={
           <View style={{ gap: 12 }}>
             <PageTitle title="Kasir" />
-            <TodaySummary />
             <SearchInput
               label="Cari produk"
               onChangeText={setSearch}

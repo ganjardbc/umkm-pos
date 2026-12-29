@@ -2,12 +2,12 @@ import { router, Tabs } from 'expo-router';
 import { useEffect } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Path } from 'react-native-svg';
 
 import { Icon } from '../components/Icon';
 import { useAuth } from '../helpers/auth';
 import { colors } from '../styles/theme';
 import { common } from '../styles/common';
-import { DASHBOARD_READ } from '../modules/dashboard/services/rbac';
 import { READ as NOTIFICATION_READ } from '../modules/notification/services/rbac';
 import { useNotifications } from '../modules/notification/stores/notification-context';
 import { SHIFT_READ } from '../modules/shift/services/rbac';
@@ -28,8 +28,24 @@ export default function TabsLayout() {
   if (!session || !outlet) return null;
   const many = session.outlets.length > 1;
 
-  const icon = (name: 'dashboard' | 'desktop' | 'list' | 'clock' | 'ellipsis') =>
+  const icon = (name: 'desktop' | 'list' | 'clock' | 'user') =>
     ({ color }: { color: React.ComponentProps<typeof Icon>['color'] }) => <Icon name={name} color={color} size={18} />;
+
+  const homeIcon = ({ color, focused }: { color: React.ComponentProps<typeof Icon>['color']; focused: boolean }) => {
+    const tint = typeof color === 'string' ? color : colors.faint;
+    return (
+      <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
+        <Path
+          d="M3 10.5L12 3l9 7.5V19.5a2 2 0 0 1-2 2h-4.5v-5.5a1.5 1.5 0 0 0-1.5-1.5h-2a1.5 1.5 0 0 0-1.5 1.5v5.5H5a2 2 0 0 1-2-2V10.5Z"
+          fill={focused ? tint : 'none'}
+          stroke={tint}
+          strokeWidth={1.9}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </Svg>
+    );
+  };
 
   return (
     <Tabs
@@ -83,14 +99,7 @@ export default function TabsLayout() {
         ),
       }}
     >
-      <Tabs.Screen
-        name="dashboard"
-        options={{
-          title: 'Dashboard',
-          tabBarIcon: icon('dashboard'),
-          href: outlet.permissions.includes(DASHBOARD_READ) ? undefined : null,
-        }}
-      />
+      <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: homeIcon }} />
       <Tabs.Screen name="cashier" options={{ title: 'Kasir', tabBarIcon: icon('desktop') }} />
       <Tabs.Screen
         name="transactions"
@@ -108,9 +117,7 @@ export default function TabsLayout() {
           href: outlet.permissions.includes(SHIFT_READ) ? undefined : null,
         }}
       />
-      {/* Landing: default after login, reached from the logo. */}
-      <Tabs.Screen name="index" options={{ href: null }} />
-      <Tabs.Screen name="menu" options={{ title: 'Lainnya', tabBarIcon: icon('ellipsis') }} />
+      <Tabs.Screen name="menu" options={{ title: 'Akun', tabBarIcon: icon('user') }} />
     </Tabs>
   );
 }

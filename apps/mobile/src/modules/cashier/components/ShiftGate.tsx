@@ -16,7 +16,6 @@ import { Card } from '../../../components/Card';
 import { Screen } from '../../../components/Screen';
 import { common } from '../../../styles/common';
 import { toNumber } from '../../../helpers/number';
-import { TodaySummary } from '../../dashboard/components/TodaySummary';
 import { SHIFT_OPEN } from '../services/rbac';
 import { useFocusEffect } from '../../../helpers/useFocusEffect';
 
@@ -113,7 +112,6 @@ export function ShiftGate({ children }: { children: ReactNode }) {
   if (state.kind === 'error') {
     return (
       <Screen title="Kasir">
-        <TodaySummary />
         <ErrorRetry message={state.message} onRetry={reload} />
       </Screen>
     );
@@ -121,7 +119,6 @@ export function ShiftGate({ children }: { children: ReactNode }) {
   if (state.kind === 'blocked') {
     return (
       <Screen title="Kasir">
-        <TodaySummary />
         <Card>
           <Text style={common.message}>{state.message}</Text>
           <Button title="Muat ulang" onPress={reload} />
@@ -131,7 +128,6 @@ export function ShiftGate({ children }: { children: ReactNode }) {
   }
   return (
     <Screen title="Kasir">
-        <TodaySummary />
       <Card>
         <LoadingOverlay visible={busy} label="Membuka kasir..." />
         <Text accessibilityRole="header" style={[common.title, { textAlign: 'center' }]}>Kasir Belum Dibuka</Text>

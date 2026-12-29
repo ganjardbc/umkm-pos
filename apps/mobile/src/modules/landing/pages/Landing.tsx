@@ -1,68 +1,403 @@
 import { router } from 'expo-router';
-import { Image, Pressable, Text, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Icon } from '../../../components/Icon';
+import { Card } from '../../../components/Card';
+import { Icon, type IconName } from '../../../components/Icon';
 import { Screen } from '../../../components/Screen';
 import { useAuth } from '../../../helpers/auth';
+import { ymd } from '../../../helpers/calendar';
+import { rupiah } from '../../../helpers/format';
+import { useFocusEffect } from '../../../helpers/useFocusEffect';
 import { common } from '../../../styles/common';
-import { colors } from '../../../styles/theme';
-import { PRODUCT_READ, SELL } from '../../cashier/services/rbac';
+import { colors, font, radius, tags } from '../../../styles/theme';
+import { CATEGORY_READ, PRODUCT_READ, SELL } from '../../cashier/services/rbac';
+import { DASHBOARD_READ, STOCK_READ } from '../../dashboard/services/rbac';
+import { READ as MERCHANT_READ } from '../../merchants/services/rbac';
+import { READ as OUTLET_READ } from '../../outlet/services/rbac';
+import { EXPORT as REPORT_EXPORT, READ as REPORT_READ } from '../../reports/services/rbac';
+import { SHIFT_READ } from '../../shift/services/rbac';
+import { CUSTOMER_READ } from '../../transaction/services/rbac';
+import { READ as USER_READ } from '../../user/services/rbac';
 import { PRODUCT_CREATE, USER_CREATE } from '../services/rbac';
 
-// Mirrors the web's /landing.
-export default function Landing() {
-  const { outlet } = useAuth();
+type Today = { sales: number; transactions: number; lowStock: number };
+type Tile = {
+  show: boolean;
+  label: string;
+  icon: IconName;
+  tint: string;
+  bg: string;
+  route: string;
+};
+
+function greeting(hour: number) {
+  if (hour < 11) return 'Selamat pagi';
+  if (hour < 15) return 'Selamat siang';
+  if (hour < 18) return 'Selamat sore';
+  return 'Selamat malam';
+}
+
+const TINT = {
+  orange: { fg: colors.primary600, bg: colors.primary50 },
+  blue: { fg: '#2563eb', bg: '#eff6ff' },
+  green: { fg: '#16a34a', bg: '#f0fdf4' },
+  purple: { fg: '#7c3aed', bg: '#f5f3ff' },
+  amber: { fg: '#d97706', bg: '#fffbeb' },
+  slate: { fg: '#475569', bg: '#f1f5f9' },
+};
+
+// Home hub: today's snapshot, quick actions, and grouped icon-grid launcher for all merchant menus.
+export default function Home() {
+  const { session, outlet, request } = useAuth();
+  const [today, setToday] = useState<Today | null>(null);
+
   const can = (code: string) => !!outlet?.permissions.includes(code);
+  const canDashboard = can(DASHBOARD_READ);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (!canDashboard || !outlet) {
+        setToday(null);
+        return;
+      }
+      let active = true;
+      const date = ymd(new Date());
+      Promise.all([
+        request<{ total_sales: number; total_transactions: number }>(
+          `/reports/summary?date_from=${date}&date_to=${date}&outlet_id=${outlet.id}`,
+        ).catch(() => null),
+        can(STOCK_READ)
+          ? request<{ meta: { total: number } }>(
+              `/stock/inventory?outlet_id=${outlet.id}&low_stock_only=true&limit=1`,
+            ).catch(() => null)
+          : null,
+      ]).then(([summary, stock]) => {
+        if (!active || !summary) return;
+        setToday({
+          sales: summary.total_sales,
+          transactions: summary.total_transactions,
+          lowStock: stock?.meta.total ?? 0,
+        });
+      });
+      return () => {
+        active = false;
+      };
+    }, [outlet?.id, canDashboard]),
+  );
+
+  if (!session || !outlet) return null;
+
+  const firstName = session.userName.trim().split(/\s+/)[0] || session.userName;
+  const low = today?.lowStock ?? 0;
+
+  const groups: { title: string; items: Tile[] }[] = [
+    {
+      title: 'Katalog',
+      items: [
+        { show: can(PRODUCT_READ), label: 'Produk', icon: 'box', tint: TINT.orange.fg, bg: TINT.orange.bg, route: '/products' },
+        { show: can(CATEGORY_READ), label: 'Kategori', icon: 'tags', tint: TINT.purple.fg, bg: TINT.purple.bg, route: '/categories' },
+        { show: can(STOCK_READ), label: 'Stok', icon: 'warehouse', tint: TINT.green.fg, bg: TINT.green.bg, route: '/stock' },
+        { show: can(PRODUCT_CREATE), label: 'Impor', icon: 'fileExport', tint: TINT.blue.fg, bg: TINT.blue.bg, route: '/products/import' },
+      ],
+    },
+    {
+      title: 'Operasional',
+      items: [
+        { show: can(CUSTOMER_READ), label: 'Pelanggan', icon: 'users', tint: TINT.green.fg, bg: TINT.green.bg, route: '/customers' },
+        { show: true, label: 'Printer', icon: 'print', tint: TINT.slate.fg, bg: TINT.slate.bg, route: '/printer' },
+        { show: can(OUTLET_READ), label: 'QR Outlet', icon: 'qrcode', tint: TINT.orange.fg, bg: TINT.orange.bg, route: `/outlet/${outlet.id}` },
+      ],
+    },
+    {
+      title: 'Laporan',
+      items: [
+        { show: canDashboard, label: 'Dashboard', icon: 'dashboard', tint: TINT.blue.fg, bg: TINT.blue.bg, route: '/dashboard' },
+        { show: can(REPORT_READ), label: 'Penjualan', icon: 'chartLine', tint: TINT.purple.fg, bg: TINT.purple.bg, route: '/reports/sales' },
+        { show: can(REPORT_READ), label: 'Outlet', icon: 'chartBar', tint: TINT.green.fg, bg: TINT.green.bg, route: '/reports/outlets' },
+        { show: can(SHIFT_READ), label: 'Shift Harian', icon: 'clock', tint: TINT.amber.fg, bg: TINT.amber.bg, route: '/reports/shift-daily' },
+        { show: can(REPORT_EXPORT), label: 'Export', icon: 'download', tint: TINT.blue.fg, bg: TINT.blue.bg, route: '/reports/exports' },
+      ],
+    },
+    {
+      title: 'Kelola Usaha',
+      items: [
+        { show: can(MERCHANT_READ), label: 'Merchant', icon: 'shop', tint: TINT.purple.fg, bg: TINT.purple.bg, route: '/merchant' },
+        { show: can(OUTLET_READ), label: 'Outlet', icon: 'sitemap', tint: TINT.green.fg, bg: TINT.green.bg, route: '/outlet' },
+        { show: can(USER_READ), label: 'Pengguna', icon: 'users', tint: TINT.blue.fg, bg: TINT.blue.bg, route: '/users' },
+      ],
+    },
+  ];
+
   const steps = [
     {
       show: can(PRODUCT_CREATE),
       title: 'Tambah produk pertama',
-      description: 'Isi nama, harga, dan stok awal. Stok bisa diubah kapan saja.',
-      label: 'Tambah Produk',
-      action: () => router.push('/products/new'),
+      description: 'Isi nama, harga, dan stok awal.',
+      route: '/products/new',
     },
     {
       show: can(USER_CREATE),
       title: 'Tambah staf',
-      description: 'Buat akun kasir dan atur perannya per outlet.',
-      label: 'Tambah Staf',
-      action: () => router.push('/users/new'),
+      description: 'Buat akun kasir dan atur perannya.',
+      route: '/users/new',
     },
     {
       show: can(SELL) && can(PRODUCT_READ),
       title: 'Buat transaksi pertama',
       description: 'Buka kasir, pilih produk, lalu bayar.',
-      label: 'Buka Kasir',
-      action: () => router.navigate('/cashier'),
+      route: '/cashier',
     },
-  ].filter((step) => step.show);
+  ].filter((s) => s.show);
 
   return (
     <Screen>
-      <View style={[common.fill, common.center, { gap: 12 }]}>
-        <Image
-          accessibilityLabel="insell.id"
-          resizeMode="contain"
-          source={require('../../../../assets/insell-logo.png')}
-          style={common.logoSmall}
-        />
-        <Text style={[common.muted, { textAlign: 'center', marginBottom: 12 }]}>The simple point of sale for UMKM.</Text>
-        {steps.length > 0 && <Text style={[common.productName, { textAlign: 'center' }]}>Langkah awal</Text>}
-        {steps.map((step, i) => (
-          <View key={step.title} style={[common.card, common.stepCard, { alignItems: 'center' }]}>
-            <View style={common.stepNumber}>
-              <Text style={common.avatarText}>{i + 1}</Text>
-            </View>
-            <View style={{ flex: 1, gap: 6 }}>
-              <Text style={common.productName}>{step.title}</Text>
-              <Text style={common.muted}>{step.description}</Text>
-            </View>
-            <Pressable accessibilityRole="button" accessibilityLabel={step.label} onPress={step.action} style={common.round}>
-              <Icon name="arrowRight" size={18} color={colors.primary} />
-            </Pressable>
-          </View>
-        ))}
+      {/* Greeting */}
+      <View style={styles.greeting}>
+        <Text style={styles.greetSub}>{greeting(new Date().getHours())},</Text>
+        <Text style={styles.greetName} numberOfLines={1}>{firstName}</Text>
+        <Text style={common.muted} numberOfLines={1}>{session.merchantName} · {outlet.name}</Text>
       </View>
+
+      {/* Hero Summary Card */}
+      {canDashboard ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Buka Dashboard"
+          onPress={() => router.push('/dashboard')}
+          style={({ pressed }) => [styles.hero, pressed && { opacity: 0.94 }]}
+        >
+          <View style={[styles.ring, { width: 150, height: 150, top: -60, right: -35 }]} />
+          <View style={[styles.ring, { width: 96, height: 96, bottom: -48, right: 64 }]} />
+          <View style={common.between}>
+            <Text style={styles.heroLabel}>Penjualan hari ini</Text>
+            <View style={[styles.pill, styles.glass]}>
+              <Text style={styles.pillText}>Dashboard</Text>
+              <Icon name="chevronRight" size={10} color={colors.white} />
+            </View>
+          </View>
+          <Text adjustsFontSizeToFit numberOfLines={1} style={styles.heroValue}>
+            {today ? rupiah(today.sales) : 'Rp—'}
+          </Text>
+          <View style={styles.pills}>
+            <View style={[styles.pill, styles.glass]}>
+              <Icon name="cart" size={12} color={colors.white} />
+              <Text style={styles.pillText}>{today ? today.transactions : '—'} transaksi</Text>
+            </View>
+            {low > 0 && (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`${low} stok menipis, buka Produk`}
+                hitSlop={8}
+                onPress={() => router.push('/products')}
+                style={[styles.pill, styles.lowPill]}
+              >
+                <Icon name="warning" size={12} color={tags.danger.fg} />
+                <Text style={[styles.pillText, { color: tags.danger.fg }]}>{low} stok menipis</Text>
+                <Icon name="chevronRight" size={10} color={tags.danger.fg} />
+              </Pressable>
+            )}
+          </View>
+        </Pressable>
+      ) : (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => router.navigate('/cashier')}
+          style={({ pressed }) => [styles.hero, pressed && { opacity: 0.94 }]}
+        >
+          <View style={[styles.ring, { width: 140, height: 140, top: -55, right: -30 }]} />
+          <Text style={styles.heroLabel}>Siap berjualan?</Text>
+          <Text style={styles.heroTitle}>Buka Kasir Sekarang</Text>
+          <View style={[styles.pill, styles.glass, { alignSelf: 'flex-start', marginTop: 4 }]}>
+            <Icon name="desktop" size={12} color={colors.white} />
+            <Text style={styles.pillText}>Mulai Transaksi</Text>
+            <Icon name="chevronRight" size={10} color={colors.white} />
+          </View>
+        </Pressable>
+      )}
+
+      {/* Quick Actions */}
+      <View style={styles.quickRow}>
+        {can(SELL) && can(PRODUCT_READ) && (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.navigate('/cashier')}
+            style={({ pressed }) => [styles.quickCard, styles.quickPrimaryCard, pressed && styles.quickPressed]}
+          >
+            <View style={[styles.quickIcon, { backgroundColor: colors.primary }]}>
+              <Icon name="desktop" size={18} color={colors.white} />
+            </View>
+            <View style={{ flex: 1, gap: 1 }}>
+              <Text style={styles.quickTitle} numberOfLines={1}>Buka Kasir</Text>
+              <Text style={styles.quickSub} numberOfLines={1}>Mulai transaksi</Text>
+            </View>
+          </Pressable>
+        )}
+        {can(PRODUCT_CREATE) ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/products/new')}
+            style={({ pressed }) => [styles.quickCard, pressed && styles.quickPressed]}
+          >
+            <View style={[styles.quickIcon, { backgroundColor: TINT.green.bg }]}>
+              <Icon name="plus" size={16} color={TINT.green.fg} />
+            </View>
+            <View style={{ flex: 1, gap: 1 }}>
+              <Text style={styles.quickTitle} numberOfLines={1}>Tambah Produk</Text>
+              <Text style={styles.quickSub} numberOfLines={1}>Input item baru</Text>
+            </View>
+          </Pressable>
+        ) : can(SHIFT_READ) ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.navigate('/shift')}
+            style={({ pressed }) => [styles.quickCard, pressed && styles.quickPressed]}
+          >
+            <View style={[styles.quickIcon, { backgroundColor: TINT.amber.bg }]}>
+              <Icon name="clock" size={17} color={TINT.amber.fg} />
+            </View>
+            <View style={{ flex: 1, gap: 1 }}>
+              <Text style={styles.quickTitle} numberOfLines={1}>Shift Kasir</Text>
+              <Text style={styles.quickSub} numberOfLines={1}>Kelola kas aktif</Text>
+            </View>
+          </Pressable>
+        ) : null}
+      </View>
+
+      {/* Grouped Icon-Grid Menu */}
+      {groups.map((group) => {
+        const items = group.items.filter((m) => m.show);
+        if (!items.length) return null;
+        return (
+          <Card key={group.title} style={styles.groupCard}>
+            <Text accessibilityRole="header" style={styles.groupTitle}>{group.title}</Text>
+            <View style={styles.grid}>
+              {items.map((item) => (
+                <Pressable
+                  key={item.route}
+                  accessibilityRole="button"
+                  accessibilityLabel={item.label}
+                  onPress={() => router.push(item.route as never)}
+                  style={({ pressed }) => [styles.tile, pressed && { opacity: 0.7 }]}
+                >
+                  <View style={[styles.tileIcon, { backgroundColor: item.bg }]}>
+                    <Icon name={item.icon} size={20} color={item.tint} />
+                  </View>
+                  <Text numberOfLines={2} style={styles.tileLabel}>{item.label}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </Card>
+        );
+      })}
+
+      {/* Compact Onboarding Steps */}
+      {steps.length > 0 && (
+        <Card style={styles.groupCard}>
+          <Text accessibilityRole="header" style={styles.groupTitle}>Langkah Awal</Text>
+          {steps.map((step, i) => (
+            <Pressable
+              key={step.title}
+              accessibilityRole="button"
+              onPress={() => (step.route === '/cashier' ? router.navigate('/cashier') : router.push(step.route as never))}
+              style={({ pressed }) => [
+                styles.stepRow,
+                i > 0 && styles.stepDivider,
+                pressed && { opacity: 0.7 },
+              ]}
+            >
+              <View style={styles.stepNum}>
+                <Text style={styles.stepNumText}>{i + 1}</Text>
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={common.productName}>{step.title}</Text>
+                <Text style={common.muted}>{step.description}</Text>
+              </View>
+              <Icon name="chevronRight" size={12} color={colors.faint} />
+            </Pressable>
+          ))}
+        </Card>
+      )}
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  greeting: { gap: 2, paddingHorizontal: 2 },
+  greetSub: { fontSize: font.label, color: colors.muted },
+  greetName: { fontSize: 24, fontWeight: '800', color: colors.text },
+
+  hero: {
+    backgroundColor: colors.primary,
+    borderRadius: 20,
+    padding: 18,
+    gap: 6,
+    overflow: 'hidden',
+    shadowColor: colors.primary600,
+    shadowOpacity: 0.22,
+    shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 4,
+  },
+  ring: { position: 'absolute', borderRadius: radius.full, backgroundColor: 'rgba(255,255,255,0.14)' },
+  heroLabel: { fontSize: font.label, fontWeight: '600', color: 'rgba(255,255,255,0.92)' },
+  heroTitle: { fontSize: 22, fontWeight: '800', color: colors.white },
+  heroValue: { fontSize: 32, fontWeight: '800', color: colors.white, letterSpacing: -0.5 },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 5, paddingHorizontal: 10, borderRadius: radius.full },
+  glass: { backgroundColor: 'rgba(255,255,255,0.2)' },
+  lowPill: { backgroundColor: colors.white },
+  pillText: { fontSize: font.caption, fontWeight: '600', color: colors.white },
+
+  quickRow: { flexDirection: 'row', gap: 10 },
+  quickCard: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 13,
+    paddingHorizontal: 12,
+    borderRadius: 16,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.divider,
+    shadowColor: '#000',
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+  },
+  quickPrimaryCard: {
+    borderColor: colors.primary50,
+    backgroundColor: '#FFF9F5',
+  },
+  quickPressed: { opacity: 0.88, transform: [{ scale: 0.98 }] },
+  quickIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quickTitle: { fontSize: font.label, fontWeight: '700', color: colors.text },
+  quickSub: { fontSize: 11, color: colors.muted },
+
+  groupCard: { paddingVertical: 16, paddingHorizontal: 14, gap: 12 },
+  groupTitle: { fontSize: font.label, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.6 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 16 },
+  tile: { width: '25%', alignItems: 'center', gap: 6, paddingHorizontal: 4 },
+  tileIcon: { width: 48, height: 48, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  tileLabel: { fontSize: font.caption, fontWeight: '600', color: colors.text, textAlign: 'center' },
+
+  stepRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
+  stepDivider: { borderTopWidth: 1, borderColor: colors.divider, paddingTop: 12 },
+  stepNum: {
+    width: 30,
+    height: 30,
+    borderRadius: radius.full,
+    backgroundColor: colors.primary50,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepNumText: { fontSize: font.label, fontWeight: '700', color: colors.primary },
+});
