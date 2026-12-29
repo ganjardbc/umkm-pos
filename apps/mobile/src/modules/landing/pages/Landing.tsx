@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Card } from '../../../components/Card';
@@ -54,6 +54,11 @@ export default function Home() {
 
   const can = (code: string) => !!outlet?.permissions.includes(code);
   const canDashboard = can(DASHBOARD_READ);
+
+  // Clear previous outlet's figures immediately when switching outlets.
+  useEffect(() => {
+    setToday(null);
+  }, [outlet?.id]);
 
   useFocusEffect(
     useCallback(() => {
@@ -112,7 +117,6 @@ export default function Home() {
     {
       title: 'Laporan',
       items: [
-        { show: canDashboard, label: 'Dashboard', icon: 'dashboard', tint: TINT.blue.fg, bg: TINT.blue.bg, route: '/dashboard' },
         { show: can(REPORT_READ), label: 'Penjualan', icon: 'chartLine', tint: TINT.purple.fg, bg: TINT.purple.bg, route: '/reports/sales' },
         { show: can(REPORT_READ), label: 'Outlet', icon: 'chartBar', tint: TINT.green.fg, bg: TINT.green.bg, route: '/reports/outlets' },
         { show: can(SHIFT_READ), label: 'Shift Harian', icon: 'clock', tint: TINT.amber.fg, bg: TINT.amber.bg, route: '/reports/shift-daily' },
@@ -152,11 +156,24 @@ export default function Home() {
 
   return (
     <Screen>
-      {/* Greeting */}
-      <View style={styles.greeting}>
-        <Text style={styles.greetSub}>{greeting(new Date().getHours())},</Text>
-        <Text style={styles.greetName} numberOfLines={1}>{firstName}</Text>
-        <Text style={common.muted} numberOfLines={1}>{session.merchantName} · {outlet.name}</Text>
+      {/* Greeting & Store Info */}
+      <View style={styles.headerRow}>
+        <View style={styles.greeting}>
+          <Text style={styles.greetSub}>{greeting(new Date().getHours())},</Text>
+          <Text style={styles.greetName} numberOfLines={1}>{firstName}</Text>
+        </View>
+        <View style={styles.storeInfo}>
+          <View style={styles.storeText}>
+            <Text style={styles.storeMerchant} numberOfLines={1}>{session.merchantName}</Text>
+            <View style={styles.storeBottom}>
+              <View style={styles.liveDot} />
+              <Text style={styles.storeOutlet} numberOfLines={1}>{outlet.name}</Text>
+            </View>
+          </View>
+          <View style={styles.storeCircle}>
+            <Icon name="shop" size={16} color={colors.primary600} />
+          </View>
+        </View>
       </View>
 
       {/* Hero Summary Card */}
@@ -189,7 +206,10 @@ export default function Home() {
                 accessibilityRole="button"
                 accessibilityLabel={`${low} stok menipis, buka Produk`}
                 hitSlop={8}
-                onPress={() => router.push('/products')}
+                onPress={(e) => {
+                  e.stopPropagation();
+                  router.push('/products');
+                }}
                 style={[styles.pill, styles.lowPill]}
               >
                 <Icon name="warning" size={12} color={tags.danger.fg} />
@@ -217,52 +237,60 @@ export default function Home() {
       )}
 
       {/* Quick Actions */}
-      <View style={styles.quickRow}>
-        {can(SELL) && can(PRODUCT_READ) && (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.navigate('/cashier')}
-            style={({ pressed }) => [styles.quickCard, styles.quickPrimaryCard, pressed && styles.quickPressed]}
-          >
-            <View style={[styles.quickIcon, { backgroundColor: colors.primary }]}>
-              <Icon name="desktop" size={18} color={colors.white} />
-            </View>
-            <View style={{ flex: 1, gap: 1 }}>
-              <Text style={styles.quickTitle} numberOfLines={1}>Buka Kasir</Text>
-              <Text style={styles.quickSub} numberOfLines={1}>Mulai transaksi</Text>
-            </View>
-          </Pressable>
-        )}
-        {can(PRODUCT_CREATE) ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.push('/products/new')}
-            style={({ pressed }) => [styles.quickCard, pressed && styles.quickPressed]}
-          >
-            <View style={[styles.quickIcon, { backgroundColor: TINT.green.bg }]}>
-              <Icon name="plus" size={16} color={TINT.green.fg} />
-            </View>
-            <View style={{ flex: 1, gap: 1 }}>
-              <Text style={styles.quickTitle} numberOfLines={1}>Tambah Produk</Text>
-              <Text style={styles.quickSub} numberOfLines={1}>Input item baru</Text>
-            </View>
-          </Pressable>
-        ) : can(SHIFT_READ) ? (
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => router.navigate('/shift')}
-            style={({ pressed }) => [styles.quickCard, pressed && styles.quickPressed]}
-          >
-            <View style={[styles.quickIcon, { backgroundColor: TINT.amber.bg }]}>
-              <Icon name="clock" size={17} color={TINT.amber.fg} />
-            </View>
-            <View style={{ flex: 1, gap: 1 }}>
-              <Text style={styles.quickTitle} numberOfLines={1}>Shift Kasir</Text>
-              <Text style={styles.quickSub} numberOfLines={1}>Kelola kas aktif</Text>
-            </View>
-          </Pressable>
-        ) : null}
-      </View>
+      {(() => {
+        const showCashier = canDashboard && can(SELL) && can(PRODUCT_READ);
+        const showAddProduct = can(PRODUCT_CREATE);
+        const showShift = !showAddProduct && can(SHIFT_READ);
+        if (!showCashier && !showAddProduct && !showShift) return null;
+        return (
+          <View style={styles.quickRow}>
+            {showCashier && (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.navigate('/cashier')}
+                style={({ pressed }) => [styles.quickCard, styles.quickPrimaryCard, pressed && styles.quickPressed]}
+              >
+                <View style={[styles.quickIcon, { backgroundColor: colors.primary }]}>
+                  <Icon name="desktop" size={18} color={colors.white} />
+                </View>
+                <View style={{ flex: 1, gap: 1 }}>
+                  <Text style={styles.quickTitle} numberOfLines={1}>Buka Kasir</Text>
+                  <Text style={styles.quickSub} numberOfLines={1}>Mulai transaksi</Text>
+                </View>
+              </Pressable>
+            )}
+            {showAddProduct ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.push('/products/new')}
+                style={({ pressed }) => [styles.quickCard, pressed && styles.quickPressed]}
+              >
+                <View style={[styles.quickIcon, { backgroundColor: TINT.green.bg }]}>
+                  <Icon name="plus" size={16} color={TINT.green.fg} />
+                </View>
+                <View style={{ flex: 1, gap: 1 }}>
+                  <Text style={styles.quickTitle} numberOfLines={1}>Tambah Produk</Text>
+                  <Text style={styles.quickSub} numberOfLines={1}>Input item baru</Text>
+                </View>
+              </Pressable>
+            ) : showShift ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.navigate('/shift')}
+                style={({ pressed }) => [styles.quickCard, pressed && styles.quickPressed]}
+              >
+                <View style={[styles.quickIcon, { backgroundColor: TINT.amber.bg }]}>
+                  <Icon name="clock" size={17} color={TINT.amber.fg} />
+                </View>
+                <View style={{ flex: 1, gap: 1 }}>
+                  <Text style={styles.quickTitle} numberOfLines={1}>Shift Kasir</Text>
+                  <Text style={styles.quickSub} numberOfLines={1}>Kelola kas aktif</Text>
+                </View>
+              </Pressable>
+            ) : null}
+          </View>
+        );
+      })()}
 
       {/* Grouped Icon-Grid Menu */}
       {groups.map((group) => {
@@ -323,17 +351,33 @@ export default function Home() {
 }
 
 const styles = StyleSheet.create({
-  greeting: { gap: 2, paddingHorizontal: 2 },
-  greetSub: { fontSize: font.label, color: colors.muted },
-  greetName: { fontSize: 24, fontWeight: '800', color: colors.text },
+  headerRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 2 },
+  greeting: { flex: 1, gap: 1 },
+  greetSub: { fontSize: font.caption, color: colors.muted },
+  greetName: { fontSize: 22, fontWeight: '800', color: colors.text },
+  storeInfo: { maxWidth: '54%', flexDirection: 'row', alignItems: 'center', gap: 10 },
+  storeText: { flexShrink: 1, alignItems: 'flex-end', gap: 2 },
+  storeMerchant: { fontSize: font.caption, fontWeight: '700', color: colors.text },
+  storeBottom: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  liveDot: { width: 6, height: 6, borderRadius: radius.full, backgroundColor: colors.success },
+  storeOutlet: { fontSize: 11, color: colors.muted, flexShrink: 1 },
+  storeCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.full,
+    backgroundColor: colors.primary50,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 
   hero: {
-    backgroundColor: colors.primary,
+    // Darker than brand orange so white text meets WCAG contrast.
+    backgroundColor: tags.warn.fg,
     borderRadius: 20,
     padding: 18,
     gap: 6,
     overflow: 'hidden',
-    shadowColor: colors.primary600,
+    shadowColor: tags.warn.fg,
     shadowOpacity: 0.22,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
