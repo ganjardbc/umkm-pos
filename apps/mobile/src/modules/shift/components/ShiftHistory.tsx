@@ -15,7 +15,7 @@ import type { Range } from '../../../helpers/calendar';
 import { time } from '../../../helpers/format';
 import { usePaginatedList } from '../../../helpers/usePaginatedList';
 import { common } from '../../../styles/common';
-import { colors, font, radius, tags } from '../../../styles/theme';
+import { colors, font } from '../../../styles/theme';
 import { differenceSeverity, matchesHistory, show, type Closed } from '../helpers/summary';
 
 type Row = Closed & {
@@ -122,33 +122,33 @@ export function ShiftHistory({ header }: { header: ReactNode }) {
       }
       renderItem={({ item }) => {
         const severity = differenceSeverity(item.cash_difference);
-        const closed = item.status !== 'open';
-        const diffColor = severity === 'danger' ? colors.danger : severity === 'success' ? tags.success.fg : colors.text;
+        const diffVal = Number(item.cash_difference ?? 0);
+        const diffLabel = severity ? (diffVal === 0 ? 'Pas' : show(item.cash_difference)) : null;
+
         return (
           <Pressable
             accessibilityRole="button"
-            disabled={!closed}
             onPress={() => router.push(`/shift/${item.id}`)}
-            style={({ pressed }) => [pressed && closed && { opacity: 0.78 }]}
+            style={({ pressed }) => [pressed && { opacity: 0.78 }]}
           >
             <Card style={styles.card}>
-              {/* Top: Date + Time + Cashier | Status */}
+              {/* Top: Date + Time + Cashier | Difference Badge + Chevron */}
               <View style={styles.cardTop}>
                 <View style={styles.cardIdentity}>
                   <Text style={styles.dateTitle}>
                     {new Date(item.start_time).toLocaleDateString('id-ID', { dateStyle: 'medium' })}
                   </Text>
                   <Text style={styles.subMeta} numberOfLines={1}>
-                    {time(item.start_time)} – {item.end_time ? time(item.end_time) : 'Sekarang'} · {item.shift_owner?.name ?? '-'}
+                    {time(item.start_time)} – {item.end_time ? time(item.end_time) : '-'} · {item.shift_owner?.name ?? '-'}
                   </Text>
                 </View>
                 <View style={styles.cardRight}>
-                  <Tag label={closed ? 'Tutup' : 'Buka'} severity={closed ? 'secondary' : 'success'} />
-                  {closed && <Icon name="chevronRight" size={12} color={colors.faint} />}
+                  {severity && diffLabel && <Tag label={diffLabel} severity={severity} />}
+                  <Icon name="chevronRight" size={12} color={colors.faint} />
                 </View>
               </View>
 
-              {/* 3-Column Cash Summary Strip */}
+              {/* Spacious 2-Column Cash Summary */}
               <View style={styles.summaryStrip}>
                 <View style={styles.sumCol}>
                   <Text style={styles.sumLabel}>Kas Awal</Text>
@@ -156,16 +156,10 @@ export function ShiftHistory({ header }: { header: ReactNode }) {
                     {show(item.opening_cash)}
                   </Text>
                 </View>
-                <View style={styles.sumCol}>
+                <View style={[styles.sumCol, styles.sumColRight]}>
                   <Text style={styles.sumLabel}>Kas Akhir</Text>
                   <Text adjustsFontSizeToFit numberOfLines={1} style={styles.sumValue}>
                     {show(item.closing_cash)}
-                  </Text>
-                </View>
-                <View style={[styles.sumCol, styles.sumColRight]}>
-                  <Text style={styles.sumLabel}>Selisih</Text>
-                  <Text adjustsFontSizeToFit numberOfLines={1} style={[styles.sumValue, { color: diffColor }]}>
-                    {severity ? show(item.cash_difference) : '-'}
                   </Text>
                 </View>
               </View>
@@ -215,7 +209,7 @@ const styles = StyleSheet.create({
 
   summaryStrip: {
     flexDirection: 'row',
-    gap: 8,
+    gap: 12,
     paddingTop: 10,
     borderTopWidth: 1,
     borderTopColor: colors.divider,
@@ -223,6 +217,6 @@ const styles = StyleSheet.create({
   sumCol: { flex: 1, gap: 2 },
   sumColRight: { alignItems: 'flex-end' },
   sumLabel: { fontSize: 11, color: colors.muted },
-  sumValue: { fontSize: font.label, fontWeight: '700', color: colors.text },
+  sumValue: { fontSize: font.body, fontWeight: '700', color: colors.text },
   autoClosed: { fontSize: 11, color: colors.muted, fontStyle: 'italic' },
 });
