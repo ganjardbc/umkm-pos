@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '../../../components/Button';
@@ -12,6 +12,7 @@ import { Icon } from '../../../components/Icon';
 import { Loading } from '../../../components/Loading';
 import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { PageTitle } from '../../../components/PageTitle';
+import { QtyStepper } from '../../../components/QtyStepper';
 import { SearchInput } from '../../../components/SearchInput';
 import { useAuth } from '../../../helpers/auth';
 import { lostAnswer } from '../../../services/api';
@@ -218,38 +219,16 @@ export default function Opname() {
                   )}
                 </View>
               </View>
-              <View style={[common.line, { gap: 8 }]}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Kurangi hitungan ${item.name}`}
-                  accessibilityState={{ disabled: atZero }}
-                  disabled={atZero}
-                  onPress={() => stepBy(-1)}
-                  hitSlop={7}
-                  style={[common.round, styles.step, atZero && common.disabled]}
-                >
-                  <Text style={[common.roundText, styles.stepText]}>−</Text>
-                </Pressable>
-                <TextInput
-                  accessibilityLabel={`Hitungan ${item.name}`}
-                  keyboardType="number-pad"
-                  maxLength={6}
-                  placeholder="-"
-                  placeholderTextColor={colors.faint}
-                  value={item.counted}
-                  onChangeText={(text) => setCounted(text.replace(/\D/g, ''))}
-                  style={styles.input}
-                />
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Tambah hitungan ${item.name}`}
-                  onPress={() => stepBy(1)}
-                  hitSlop={7}
-                  style={[common.round, styles.step]}
-                >
-                  <Text style={[common.roundText, styles.stepText]}>+</Text>
-                </Pressable>
-              </View>
+              <QtyStepper
+                value={item.counted}
+                onDecrement={() => stepBy(-1)}
+                onIncrement={() => stepBy(1)}
+                onChangeText={setCounted}
+                disableDecrement={atZero}
+                decrementLabel={`Kurangi hitungan ${item.name}`}
+                incrementLabel={`Tambah hitungan ${item.name}`}
+                inputLabel={`Hitungan ${item.name}`}
+              />
             </Card>
           );
         }}
@@ -307,8 +286,5 @@ const styles = StyleSheet.create({
   },
   matchText: { fontSize: 11, fontWeight: '700', color: colors.success },
   resetText: { fontSize: 11, fontWeight: '600', color: colors.faint },
-  step: { width: 30, height: 30 },
-  stepText: { fontSize: font.lead },
-  input: { minWidth: 34, paddingVertical: 4, paddingHorizontal: 4, textAlign: 'center', fontSize: font.lead, fontWeight: '700', color: colors.text },
   footer: { padding: 16, gap: 8, backgroundColor: colors.white, borderTopWidth: 1, borderColor: colors.divider },
 });
