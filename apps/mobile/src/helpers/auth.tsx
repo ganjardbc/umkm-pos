@@ -28,6 +28,7 @@ type Auth = {
   signIn(email: string, password: string): Promise<void>;
   signOut(): Promise<void>;
   selectOutlet(id: string): Promise<void>;
+  renameMerchant(merchantName: string): Promise<void>;
   renameUser(userName: string): Promise<void>;
   /** Re-reads outlets and permissions, so role changes apply without signing in again. */
   refreshOutlets(): Promise<void>;
@@ -153,6 +154,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       renewing.current = null;
     }));
 
+  const renameMerchant = async (merchantName: string) => {
+    if (!session) return;
+    const next = { ...session, merchantName };
+    await saveProfile(next);
+    setSession(next);
+  };
+
   const renameUser = async (userName: string) => {
     if (!session) return;
     const next = { ...session, userName };
@@ -199,7 +207,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ ready, session, outlet, notice, signIn, signOut, selectOutlet, renameUser, refreshOutlets, request }}
+      value={{ ready, session, outlet, notice, signIn, signOut, selectOutlet, renameMerchant, renameUser, refreshOutlets, request }}
     >
       {children}
     </AuthContext.Provider>

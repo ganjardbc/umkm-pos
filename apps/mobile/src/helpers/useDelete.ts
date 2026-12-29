@@ -11,17 +11,17 @@ export function useDelete(onDeleted: () => void) {
   const [error, setError] = useState('');
 
   /** `refused` replaces the server's message when the API cannot say why (a 500). */
-  const remove = (path: string, title: string, message: string, refused?: string) =>
+  const remove = (path: string, title: string, message: string, refused?: string, options: { body?: unknown; action?: string } = {}) =>
     Alert.alert(title, message, [
       { text: 'Batal', style: 'cancel' },
       {
-        text: 'Hapus',
+        text: options.action ?? 'Hapus',
         style: 'destructive',
         onPress: async () => {
           setDeleting(true);
           setError('');
           try {
-            await request(path, { method: 'DELETE' });
+            await request(path, { method: 'DELETE', body: options.body });
             onDeleted();
           } catch (e) {
             setError(refused && e instanceof ApiError && e.status === 500 ? refused : e instanceof Error ? e.message : String(e));

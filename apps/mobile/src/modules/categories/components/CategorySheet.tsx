@@ -45,7 +45,7 @@ export function CategorySheet(props: { category?: Category; onDone: () => void; 
 
   return (
     <Sheet title={category ? 'Ubah Kategori' : 'Tambah Kategori'} busy={busy || deleting} busyLabel={deleting ? 'Menghapus...' : 'Menyimpan...'} onClose={props.onClose}>
-      <Field label="Nama" maxLength={100} value={name} onChangeText={setName} />
+      <Field label="Nama" autoCorrect={false} maxLength={100} value={name} onChangeText={setName} />
       {invalid && <ErrorText>Nama hanya boleh huruf, angka, spasi, - dan _.</ErrorText>}
       <Field label="Deskripsi (opsional)" maxLength={500} value={description} onChangeText={setDescription} />
       <ChoiceRow multiple checked={active} onPress={() => setActive(!active)}>Aktif</ChoiceRow>

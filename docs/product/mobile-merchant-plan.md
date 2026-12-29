@@ -1,6 +1,6 @@
 # Aplikasi Mobile Merchant: Paritas dengan Web
 
-**Status:** kode fase 0 dan 1 selesai; fase 1 diuji di simulator iOS. Perangkat fisik dan Android belum.
+**Status:** kode fase 0, 1, dan 2 selesai; fase 1 dan 2 diuji di simulator iOS. Perangkat fisik dan Android belum.
 **Branch:** `feat/mobile-merchant` (dari `feat/mobile-kasir`).
 
 ## Tujuan

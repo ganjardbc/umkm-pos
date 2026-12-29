@@ -20,6 +20,9 @@ import { colors, stats } from '../../../styles/theme';
 import { CUSTOMER_READ } from '../../transaction/services/rbac';
 import { CATEGORY_READ, PRODUCT_READ } from '../../cashier/services/rbac';
 import { STOCK_READ } from '../../dashboard/services/rbac';
+import { READ as MERCHANT_READ } from '../../merchants/services/rbac';
+import { READ as OUTLET_READ } from '../../outlet/services/rbac';
+import { READ as USER_READ } from '../../user/services/rbac';
 import { useFocusEffect } from '../../../helpers/useFocusEffect';
 
 type Profile = {
@@ -70,6 +73,9 @@ export default function Menu() {
     {
       title: 'Pengaturan',
       items: [
+        { show: outlet.permissions.includes(MERCHANT_READ), label: 'Merchant', description: 'Profil dan logo usaha', icon: 'building', color: stats.purple, route: '/merchant' },
+        { show: outlet.permissions.includes(OUTLET_READ), label: 'Outlet', description: 'Cabang dan meja', icon: 'sitemap', color: stats.green, route: '/outlet' },
+        { show: outlet.permissions.includes(USER_READ), label: 'Pengguna', description: 'Akun staf dan role', icon: 'users', color: stats.purple, route: '/users' },
         { show: true, label: 'Printer', description: 'Hubungkan printer struk', icon: 'print', color: stats.green, route: '/printer' },
       ],
     },

@@ -92,6 +92,16 @@ function Screens() {
         <Stack.Screen name="stock/opname" options={{ title: 'Opname' }} />
         <Stack.Screen name="shift/[id]" options={{ title: 'Detail' }} />
         <Stack.Screen name="profile/edit" options={{ title: 'Edit' }} />
+        <Stack.Screen name="merchant/index" options={{ title: 'Merchant' }} />
+        <Stack.Screen name="merchant/edit" options={{ title: 'Edit' }} />
+        <Stack.Screen name="outlet/index" options={{ title: 'Outlet' }} />
+        <Stack.Screen name="outlet/new" options={{ title: 'Outlet' }} />
+        <Stack.Screen name="outlet/[id]" options={{ title: 'Detail' }} />
+        <Stack.Screen name="outlet/edit/[id]" options={{ title: 'Edit' }} />
+        <Stack.Screen name="users/index" options={{ title: 'Pengguna' }} />
+        <Stack.Screen name="users/new" options={{ title: 'Pengguna' }} />
+        <Stack.Screen name="users/[id]" options={{ title: 'Detail' }} />
+        <Stack.Screen name="users/edit/[id]" options={{ title: 'Edit' }} />
       </Stack.Protected>
       <Stack.Protected guard={!!session}>
         <Stack.Screen name="outlets" options={{ presentation: 'modal', headerShown: false }} />

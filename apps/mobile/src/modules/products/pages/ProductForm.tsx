@@ -124,7 +124,7 @@ export default function ProductForm() {
         {!values && !loadError && <Loading />}
         {values && (
           <>
-            <Field label="Nama produk" maxLength={150} value={values.name} onChangeText={(name) => set({ name })} />
+            <Field label="Nama produk" autoCorrect={false} maxLength={150} value={values.name} onChangeText={(name) => set({ name })} />
             <SelectField
               title="Kategori"
               placeholder="Tanpa kategori"

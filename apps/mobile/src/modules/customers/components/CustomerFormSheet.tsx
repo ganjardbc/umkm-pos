@@ -45,7 +45,7 @@ export function CustomerFormSheet(props: {
 
   return (
     <Sheet title={customer ? 'Ubah Pelanggan' : 'Tambah Pelanggan'} busy={busy} busyLabel="Menyimpan..." onClose={props.onClose}>
-      <Field label="Nama" maxLength={150} value={name} onChangeText={setName} />
+      <Field label="Nama" autoCorrect={false} maxLength={150} value={name} onChangeText={setName} />
       <Field label="Nomor telepon (opsional)" keyboardType="phone-pad" maxLength={30} value={phone} onChangeText={setPhone} />
       <Field label="Catatan (opsional)" maxLength={255} value={note} onChangeText={setNote} />
       {!!error && <ErrorText>{error}</ErrorText>}
