@@ -21,6 +21,7 @@ import { useFocusEffect } from '../../../helpers/useFocusEffect';
 import { useImageEditor } from '../../../helpers/useImageEditor';
 import { common } from '../../../styles/common';
 import { UPLOAD_CREATE } from '../../settings/services/rbac';
+import { QrSheet } from '../components/QrSheet';
 import { TableSheet, type Table } from '../components/TableSheet';
 import { DELETE, UPDATE } from '../services/rbac';
 
@@ -46,6 +47,7 @@ export default function OutletDetail() {
   const [tableError, setTableError] = useState('');
   // null = closed, {} = adding.
   const [editing, setEditing] = useState<{ table?: Table } | null>(null);
+  const [qrOpen, setQrOpen] = useState(false);
   const permissions = outlet?.permissions ?? [];
   const canUpdate = permissions.includes(UPDATE);
   // The active outlet cannot be deleted from under the session.
@@ -106,6 +108,7 @@ export default function OutletDetail() {
               <InfoRow label="Tutup otomatis" value={detail.auto_close_time || 'Mati'} />
               {!assigned && <Text style={common.muted}>Outlet ini belum ada di daftar outlet Anda. Tetapkan role lewat menu Pengguna.</Text>}
               {!!image.error && (image.retry ? <ErrorRetry message={image.error} onRetry={image.retry} /> : <ErrorText>{image.error}</ErrorText>)}
+              <Button title="QR Katalog Pelanggan" variant="outline" onPress={() => setQrOpen(true)} />
             </Card>
             <Text accessibilityRole="header" style={common.bold}>Meja{tables ? ` (${tables.length})` : ''}</Text>
             {canUpdate && <Button title="Tambah Meja" variant="outline" onPress={() => setEditing({})} />}
@@ -142,6 +145,14 @@ export default function OutletDetail() {
             setEditing(null);
             loadTables();
           }}
+        />
+      )}
+      {qrOpen && detail && (
+        <QrSheet
+          outletId={id}
+          outletName={detail.name}
+          guestSessionSecret={detail.guest_session_secret}
+          onClose={() => setQrOpen(false)}
         />
       )}
     </View>

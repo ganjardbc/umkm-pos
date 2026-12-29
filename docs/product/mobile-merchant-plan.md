@@ -1,6 +1,6 @@
 # Aplikasi Mobile Merchant: Paritas dengan Web
 
-**Status:** kode fase 0, 1, 2, 3, 4, dan 5 selesai; fase 1, 2, dan 3 diuji di simulator iOS, fase 4 dan 5 belum diuji di perangkat/simulator. Ganti email: API mengirim kode lewat SMTP; variabel SMTP harus diisi di server dan belum dicoba dengan server email asli. Perangkat fisik dan Android belum. Dengan role bawaan seed, PIN persetujuan tidak pernah diminta (kasir tidak boleh membatalkan; owner dan manager langsung menyetujui).
+**Status:** kode fase 0–6 selesai; fase 1, 2, dan 3 diuji di simulator iOS, fase 4–6 belum diuji di perangkat/simulator (fase 6 butuh development build baru karena menambah `expo-sharing`, `expo-document-picker`, `react-native-svg`). Ganti email: API mengirim kode lewat SMTP; variabel SMTP harus diisi di server dan belum dicoba dengan server email asli. Perangkat fisik dan Android belum. Dengan role bawaan seed, PIN persetujuan tidak pernah diminta (kasir tidak boleh membatalkan; owner dan manager langsung menyetujui).
 **Branch:** `feat/mobile-merchant` (dari `feat/mobile-kasir`).
 
 ## Tujuan

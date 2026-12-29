@@ -77,7 +77,16 @@ export default function Products() {
               value={search}
             />
             {chips}
-            {outlet?.permissions.includes(PRODUCT_CREATE) && <Button title="+ Tambah Produk" variant="outline" onPress={() => router.push('/products/new')} />}
+            {outlet?.permissions.includes(PRODUCT_CREATE) && (
+              <View style={{ flexDirection: 'row', gap: 8 }}>
+                <View style={{ flex: 1 }}>
+                  <Button title="+ Tambah Produk" variant="outline" onPress={() => router.push('/products/new')} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Button title="Impor Produk" variant="secondary" onPress={() => router.push('/products/import')} />
+                </View>
+              </View>
+            )}
             {!!notice && <ErrorText>{notice}</ErrorText>}
             {!!error && <ErrorRetry message={`Produk gagal dimuat. ${error}`} onRetry={() => { load(1); reloadCategories(); }} />}
             {fetching === 1 && !!products?.length && <Loading />}

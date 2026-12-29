@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 
-import { api, ApiError, type RequestOptions } from '../services/api';
+import { api, ApiError, downloadBinary, type RequestOptions } from '../services/api';
 import type { RegisterPayload } from '../modules/auth/helpers/register';
 import { fromUserRole, toOutlets, type Outlet, type RbacEntry, type UserRoleRow } from './session';
 
@@ -37,6 +37,7 @@ type Auth = {
   /** Re-reads outlets and permissions, so role changes apply without signing in again. */
   refreshOutlets(): Promise<void>;
   request<T>(path: string, options?: RequestOptions): Promise<T>;
+  download(path: string): Promise<ArrayBuffer>;
 };
 
 const AuthContext = createContext<Auth | null>(null);
@@ -201,6 +202,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const download = async (path: string) => {
+    const send = () =>
+      downloadBinary(path, { token: tokens.current.access, outletId: session?.outletId ?? undefined });
+    const used = tokens.current.access;
+    try {
+      return await send();
+    } catch (error) {
+      if (!session || !(error instanceof ApiError) || error.status !== 401) throw error;
+      if (tokens.current.access === used) await renew();
+      return send();
+    }
+  };
+
   const refreshOutlets = async () => {
     if (!session) return;
     const { userId } = session;
@@ -224,7 +238,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ ready, session, outlet, notice, signIn, register, signOut, endSession, selectOutlet, renameMerchant, renameUser, refreshOutlets, request }}
+      value={{ ready, session, outlet, notice, signIn, register, signOut, endSession, selectOutlet, renameMerchant, renameUser, refreshOutlets, request, download }}
     >
       {children}
     </AuthContext.Provider>

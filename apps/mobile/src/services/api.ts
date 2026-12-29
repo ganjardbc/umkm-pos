@@ -44,3 +44,33 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
     clearTimeout(timeout);
   }
 }
+
+/** Binary download (XLSX/CSV exports): no JSON parsing and a longer timeout. */
+export async function downloadBinary(
+  path: string,
+  options: { token?: string; outletId?: string } = {},
+): Promise<ArrayBuffer> {
+  const { token, outletId } = options;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 60000);
+  try {
+    const response = await fetch(`${BASE_URL}${path}`, {
+      method: 'GET',
+      signal: controller.signal,
+      headers: {
+        ...(token && { Authorization: `Bearer ${token}` }),
+        ...(outletId && { 'X-Outlet-Id': outletId }),
+      },
+    });
+    if (!response.ok) {
+      const json = await response.json().catch(() => null);
+      throw new ApiError(json?.message ?? `Server menolak (${response.status}).`, response.status);
+    }
+    return await response.arrayBuffer();
+  } catch (error) {
+    if (error instanceof ApiError) throw error;
+    throw new ApiError('Tidak bisa terhubung ke server. Cek koneksi.', 0);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
