@@ -1,12 +1,12 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { Share, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '../../../components/Button';
 import { Icon } from '../../../components/Icon';
 import { useAuth } from '../../../helpers/auth';
 import { common } from '../../../styles/common';
-import { colors, font, radius, tags } from '../../../styles/theme';
+import { font, radius, tags } from '../../../styles/theme';
 import { isPrinterConnected, print } from '../../printer/utils/ble';
 import { PRINT } from '../services/rbac';
 import { receiptBytes, receiptText, type Header, type Sale } from '../utils/receipt';
@@ -37,7 +37,7 @@ export function ReceiptActions({ sale, header, printOnly, disabled }: { sale: Sa
     return (
       <>
         {!!status && <Text accessibilityLiveRegion="polite" style={common.message}>{status.text}</Text>}
-        {canPrint && <Button title={busy ? 'Mencetak...' : 'Cetak Struk'} disabled={busy || disabled} onPress={printReceipt} />}
+        {canPrint && <Button title={busy ? 'Mencetak...' : 'Cetak Struk'} icon="print" disabled={busy || disabled} onPress={printReceipt} />}
       </>
     );
   }
@@ -55,32 +55,22 @@ export function ReceiptActions({ sale, header, printOnly, disabled }: { sale: Sa
       )}
       <View style={styles.row}>
         {canPrint && (
-          <Pressable
-            accessibilityRole="button"
+          <Button
+            title={busy ? 'Mencetak...' : 'Cetak Struk'}
+            icon="print"
+            variant="outline"
             disabled={busy || disabled}
             onPress={printReceipt}
-            style={({ pressed }) => [
-              styles.actionBtn,
-              styles.actionBtnPrimary,
-              pressed && styles.actionBtnPressed,
-              (busy || disabled) && common.disabled,
-            ]}
-          >
-            <Icon name="print" size={16} color={colors.primary} />
-            <Text style={[styles.actionLabel, { color: colors.primary }]}>{busy ? 'Mencetak...' : 'Cetak Struk'}</Text>
-          </Pressable>
+            style={styles.flexBtn}
+          />
         )}
-        <Pressable
-          accessibilityRole="button"
+        <Button
+          title="Bagikan"
+          icon="share"
+          variant="secondary"
           onPress={() => Share.share({ message: receiptText(sale, header) })}
-          style={({ pressed }) => [
-            styles.actionBtn,
-            pressed && styles.actionBtnNeutralPressed,
-          ]}
-        >
-          <Icon name="share" size={16} color={colors.text} />
-          <Text style={styles.actionLabel}>Bagikan</Text>
-        </Pressable>
+          style={styles.flexBtn}
+        />
       </View>
     </View>
   );
@@ -98,25 +88,5 @@ const styles = StyleSheet.create({
   },
   statusText: { flex: 1, fontSize: font.caption, fontWeight: '600', lineHeight: 17 },
   row: { flexDirection: 'row', gap: 10 },
-  actionBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    minHeight: 46,
-    paddingVertical: 11,
-    paddingHorizontal: 14,
-    borderRadius: radius.xl,
-    backgroundColor: colors.white,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  actionBtnPrimary: {
-    borderColor: colors.primary,
-    backgroundColor: colors.primary50,
-  },
-  actionBtnPressed: { backgroundColor: colors.primary50, opacity: 0.85 },
-  actionBtnNeutralPressed: { backgroundColor: colors.imageBg },
-  actionLabel: { fontSize: font.body, fontWeight: '600', color: colors.text },
+  flexBtn: { flex: 1 },
 });
