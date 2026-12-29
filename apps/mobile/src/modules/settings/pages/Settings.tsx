@@ -1,11 +1,12 @@
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Avatar } from '../../../components/Avatar';
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
+import { showConfirm } from '../../../components/ConfirmDialog';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { ErrorText } from '../../../components/ErrorText';
 import { Icon, type IconName } from '../../../components/Icon';
@@ -116,10 +117,14 @@ export default function Account() {
   const items = allItems.filter((item) => item.show);
 
   const confirmSignOut = () =>
-    Alert.alert('Keluar dari Akun?', undefined, [
-      { text: 'Batal', style: 'cancel' },
-      { text: 'Ya, Lanjutkan', style: 'destructive', onPress: signOut },
-    ]);
+    showConfirm({
+      title: 'Keluar dari Akun?',
+      message: 'Anda perlu masuk kembali untuk melanjutkan transaksi.',
+      confirmText: 'Keluar',
+      tone: 'danger',
+      icon: 'powerOff',
+      onConfirm: signOut,
+    });
 
   return (
     <View style={common.fill}>

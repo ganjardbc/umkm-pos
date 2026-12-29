@@ -1,8 +1,9 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { AlertInfo } from '../../../components/AlertInfo';
+import { showAlert } from '../../../components/ConfirmDialog';
 import { ErrorText } from '../../../components/ErrorText';
 import { money, rupiah } from '../../../helpers/format';
 import { Loading } from '../../../components/Loading';
@@ -121,7 +122,11 @@ export default function TransactionDetail() {
 
   const addItems = () => {
     if (pending || (lines.length && addTo?.id !== sale.id)) {
-      return Alert.alert('Keranjang belum kosong', 'Selesaikan atau kosongkan keranjang dulu.');
+      return showAlert({
+        title: 'Keranjang belum kosong',
+        message: 'Selesaikan atau kosongkan keranjang dulu.',
+        tone: 'warn',
+      });
     }
     setAddTo({ id: sale.id, label: `#${sale.id.slice(0, 8).toUpperCase()}`, count: sale.transaction_items.length });
     router.dismissTo('/cashier');

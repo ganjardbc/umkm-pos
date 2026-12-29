@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
-import { useAuth } from '../../../helpers/auth';
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
+import { showActions, showConfirm } from '../../../components/ConfirmDialog';
 import { Icon } from '../../../components/Icon';
 import { PickerModal } from '../../../components/PickerModal';
+import { useAuth } from '../../../helpers/auth';
 import { common } from '../../../styles/common';
 import { colors } from '../../../styles/theme';
 import { SHIFT_UPDATE, USER_READ } from '../services/rbac';
@@ -33,29 +34,38 @@ export function Participants(props: {
   const manage = session?.userId === ownerId && !!outlet?.permissions.includes(SHIFT_UPDATE);
   const path = `/shifts/${shiftId}/participants`;
 
-  const confirm = (title: string, message: string, send: () => Promise<unknown>) =>
-    Alert.alert(title, message, [
-      { text: 'Batal', style: 'cancel' },
-      { text: title, onPress: () => act(send) },
-    ]);
+  const confirm = (title: string, message: string, tone: 'primary' | 'danger', send: () => Promise<unknown>) =>
+    showConfirm({
+      title,
+      message,
+      confirmText: title,
+      tone,
+      onConfirm: () => {
+        act(send);
+      },
+    });
 
-  // Android shows three alert buttons at most, so no more actions fit here.
   const actions = (p: Participant) =>
-    Alert.alert(p.user_name, undefined, [
-      { text: 'Batal', style: 'cancel' },
-      {
-        text: 'Serahkan',
-        onPress: () =>
-          confirm('Serah terima', `Serahkan kasir ke ${p.user_name}?`, () =>
-            request(`/shifts/${shiftId}/handoff`, { method: 'POST', body: { target_user_id: p.user_id } }),
-          ),
-      },
-      {
-        text: 'Keluarkan',
-        style: 'destructive',
-        onPress: () => confirm('Keluarkan', `Keluarkan ${p.user_name} dari shift?`, () => request(`${path}/${p.user_id}`, { method: 'DELETE' })),
-      },
-    ]);
+    showActions({
+      title: p.user_name,
+      options: [
+        {
+          label: 'Serahkan Kasir',
+          onPress: () =>
+            confirm('Serah Terima', `Serahkan kasir ke ${p.user_name}?`, 'primary', () =>
+              request(`/shifts/${shiftId}/handoff`, { method: 'POST', body: { target_user_id: p.user_id } }),
+            ),
+        },
+        {
+          label: 'Keluarkan dari Shift',
+          tone: 'danger',
+          onPress: () =>
+            confirm('Keluarkan', `Keluarkan ${p.user_name} dari shift?`, 'danger', () =>
+              request(`${path}/${p.user_id}`, { method: 'DELETE' }),
+            ),
+        },
+      ],
+    });
 
   const openPicker = async () => {
     setUsers(null);

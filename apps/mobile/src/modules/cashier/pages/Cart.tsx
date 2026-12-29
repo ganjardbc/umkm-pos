@@ -1,7 +1,8 @@
 import { router, Stack } from 'expo-router';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '../../../components/Button';
+import { showConfirm } from '../../../components/ConfirmDialog';
 import { EmptyState } from '../../../components/EmptyState';
 import { ErrorText } from '../../../components/ErrorText';
 import { Icon } from '../../../components/Icon';
@@ -28,16 +29,21 @@ export default function Cart() {
   const blocked = busy || !lines.length || !shift.canSell;
 
   const emptyCart = () =>
-    Alert.alert('Kosongkan Keranjang', 'Apakah Anda yakin ingin mengosongkan keranjang?', [
-      { text: 'Batal', style: 'cancel' },
-      { text: 'Kosongkan', style: 'destructive', onPress: clear },
-    ]);
+    showConfirm({
+      title: 'Kosongkan Keranjang',
+      message: 'Apakah Anda yakin ingin mengosongkan keranjang?',
+      confirmText: 'Kosongkan',
+      tone: 'danger',
+      onConfirm: clear,
+    });
 
   const order = () =>
-    Alert.alert('Buat Pesanan', 'Pesanan dibuat tanpa pembayaran dan bisa dibayar nanti.', [
-      { text: 'Batal', style: 'cancel' },
-      { text: 'Ya, Buat Pesanan', onPress: () => pay('pending') },
-    ]);
+    showConfirm({
+      title: 'Buat Pesanan',
+      message: 'Pesanan dibuat tanpa pembayaran dan bisa dibayar nanti.',
+      confirmText: 'Buat Pesanan',
+      onConfirm: () => pay('pending'),
+    });
 
   const clearButton = !pending && !!lines.length ? (
     <Button small title="Kosongkan" variant="danger" onPress={emptyCart} />

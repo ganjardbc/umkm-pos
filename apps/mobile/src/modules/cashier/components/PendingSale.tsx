@@ -1,7 +1,8 @@
-import { Alert, Text } from 'react-native';
+import { Text } from 'react-native';
 
-import { ErrorText } from '../../../components/ErrorText';
 import { Button } from '../../../components/Button';
+import { showConfirm } from '../../../components/ConfirmDialog';
+import { ErrorText } from '../../../components/ErrorText';
 import { Screen } from '../../../components/Screen';
 import { common } from '../../../styles/common';
 import { useCart } from '../stores/cart-context';
@@ -10,10 +11,14 @@ import { useCart } from '../stores/cart-context';
 export function PendingSale({ busy, error, onRetry }: { busy: boolean; error: string; onRetry: () => void }) {
   const { discardPending } = useCart();
   const giveUp = () =>
-    Alert.alert('Lepas pembayaran ini?', 'Cek dulu di web apakah transaksinya sudah tercatat, supaya tidak tercatat dua kali.', [
-      { text: 'Kembali', style: 'cancel' },
-      { text: 'Lepas', style: 'destructive', onPress: discardPending },
-    ]);
+    showConfirm({
+      title: 'Lepas pembayaran ini?',
+      message: 'Cek dulu di web apakah transaksinya sudah tercatat, supaya tidak tercatat dua kali.',
+      cancelText: 'Kembali',
+      confirmText: 'Lepas',
+      tone: 'danger',
+      onConfirm: discardPending,
+    });
 
   return (
     <Screen title="Pengiriman belum pasti">

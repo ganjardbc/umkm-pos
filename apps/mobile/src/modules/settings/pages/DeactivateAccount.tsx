@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Alert, Text } from 'react-native';
+import { Text } from 'react-native';
 
 import { Button } from '../../../components/Button';
+import { showConfirm } from '../../../components/ConfirmDialog';
 import { ErrorText } from '../../../components/ErrorText';
 import { Field } from '../../../components/Field';
 import { LoadingOverlay } from '../../../components/LoadingOverlay';
@@ -32,10 +33,13 @@ export default function DeactivateAccount() {
   };
 
   const confirm = () =>
-    Alert.alert('Nonaktifkan Akun?', 'Anda langsung keluar dan tidak bisa masuk lagi sampai diaktifkan pengguna lain.', [
-      { text: 'Batal', style: 'cancel' },
-      { text: 'Ya, Nonaktifkan', style: 'destructive', onPress: deactivate },
-    ]);
+    showConfirm({
+      title: 'Nonaktifkan Akun?',
+      message: 'Anda langsung keluar dan tidak bisa masuk lagi sampai diaktifkan pengguna lain.',
+      confirmText: 'Nonaktifkan',
+      tone: 'danger',
+      onConfirm: deactivate,
+    });
 
   return (
     <Screen title="Nonaktifkan Akun" footer={<Button title="Nonaktifkan Akun" variant="danger" disabled={busy || !password} onPress={confirm} />}>

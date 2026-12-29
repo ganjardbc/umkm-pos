@@ -3,10 +3,11 @@ import { File, Paths } from 'expo-file-system';
 import { Redirect, router } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
+import { showAlert } from '../../../components/ConfirmDialog';
 import { ErrorText } from '../../../components/ErrorText';
 import { Icon } from '../../../components/Icon';
 import { LoadingOverlay } from '../../../components/LoadingOverlay';
@@ -63,7 +64,7 @@ export default function ImportProducts() {
     setTemplateBusy(true);
     try {
       if (!(await Sharing.isAvailableAsync())) {
-        Alert.alert('Tidak didukung', 'Perangkat ini tidak mendukung berbagi file.');
+        showAlert({ title: 'Tidak didukung', message: 'Perangkat ini tidak mendukung berbagi file.', tone: 'warn' });
         return;
       }
       const file = new File(Paths.cache, 'template-impor-produk.csv');
@@ -72,7 +73,7 @@ export default function ImportProducts() {
       await file.write(TEMPLATE_CSV);
       await Sharing.shareAsync(file.uri, { mimeType: 'text/csv', dialogTitle: 'Template Impor Produk' });
     } catch (e) {
-      Alert.alert('Gagal', e instanceof Error ? e.message : 'Gagal membuat template.');
+      showAlert({ title: 'Gagal', message: e instanceof Error ? e.message : 'Gagal membuat template.', tone: 'danger' });
     } finally {
       setTemplateBusy(false);
     }
@@ -87,7 +88,7 @@ export default function ImportProducts() {
         body: { outlet_id: outlet.id, rows },
       });
       const detail = `${data.created} produk ditambahkan${data.categories_created ? `, ${data.categories_created} kategori baru` : ''}.`;
-      Alert.alert('Impor Berhasil', detail, [{ text: 'OK', onPress: () => router.back() }]);
+      showAlert({ title: 'Impor Berhasil', message: detail, tone: 'success', onOk: () => router.back() });
     } catch (e) {
       if (lostAnswer(e)) {
         setErrors(['Koneksi terputus saat mengimpor. Periksa daftar produk terlebih dulu sebelum mencoba lagi agar tidak duplikat.']);

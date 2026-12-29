@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Text } from 'react-native';
+import { Text } from 'react-native';
 
 import { Button } from '../../../components/Button';
+import { showAlert } from '../../../components/ConfirmDialog';
 import { ErrorText } from '../../../components/ErrorText';
 import { Field } from '../../../components/Field';
 import { LoadingOverlay } from '../../../components/LoadingOverlay';
@@ -48,7 +49,7 @@ export default function ChangeEmail() {
   const confirm = () =>
     run(async () => {
       await request('/settings/email', { method: 'PUT', body: { newEmail, verificationCode: code } });
-      Alert.alert('Email diubah', `Masuk berikutnya pakai ${newEmail}.`);
+      showAlert({ title: 'Email diubah', message: `Masuk berikutnya pakai ${newEmail}.`, tone: 'success' });
       router.back();
     });
 

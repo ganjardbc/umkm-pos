@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Text } from 'react-native';
+import { Text } from 'react-native';
 
 import { Button } from '../../../components/Button';
+import { showAlert } from '../../../components/ConfirmDialog';
 import { ErrorText } from '../../../components/ErrorText';
 import { Field } from '../../../components/Field';
 import { LoadingOverlay } from '../../../components/LoadingOverlay';
@@ -28,7 +29,7 @@ export default function SetPin() {
     setError('');
     try {
       await request('/settings/pin', { method: 'PUT', body: { currentPassword: password, pin } });
-      Alert.alert('PIN disimpan');
+      showAlert({ title: 'PIN disimpan', tone: 'success' });
       router.back();
     } catch (e) {
       setError(e instanceof ApiError && e.status === 400 ? 'Kata sandi saat ini salah.' : e instanceof Error ? e.message : String(e));

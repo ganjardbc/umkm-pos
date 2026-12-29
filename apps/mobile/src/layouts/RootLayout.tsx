@@ -6,6 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Platform, Text, View } from 'react-native';
 
+import { DialogHost } from '../components/ConfirmDialog';
 import { Loading } from '../components/Loading';
 import { api } from '../services/api';
 import { AuthProvider, useAuth } from '../helpers/auth';
@@ -45,6 +46,7 @@ export default function RootLayout() {
           <Screens />
         </NotificationProvider>
       </CartProvider>
+      <DialogHost />
       <StatusBar style="dark" />
     </AuthProvider>
   );

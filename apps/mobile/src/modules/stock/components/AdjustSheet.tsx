@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '../../../components/Button';
+import { showConfirm } from '../../../components/ConfirmDialog';
 import { ErrorText } from '../../../components/ErrorText';
 import { Field } from '../../../components/Field';
 import { FilterChips } from '../../../components/FilterChips';
@@ -56,10 +57,12 @@ export function AdjustSheet(props: {
   };
 
   const confirm = () =>
-    Alert.alert('Konfirmasi Penyesuaian Stok', `Sesuaikan stok ${props.product.name} dari ${stock} menjadi ${next}?`, [
-      { text: 'Batal', style: 'cancel' },
-      { text: 'Konfirmasi', onPress: save },
-    ]);
+    showConfirm({
+      title: 'Konfirmasi Penyesuaian Stok',
+      message: `Sesuaikan stok ${props.product.name} dari ${stock} menjadi ${next}?`,
+      confirmText: 'Konfirmasi',
+      onConfirm: save,
+    });
 
   return (
     <Sheet

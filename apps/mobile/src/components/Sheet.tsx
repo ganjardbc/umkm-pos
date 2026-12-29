@@ -3,6 +3,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-nati
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { colors, font, radius } from '../styles/theme';
+import { DialogHost } from './ConfirmDialog';
 import { Icon } from './Icon';
 import { LoadingOverlay } from './LoadingOverlay';
 
@@ -57,6 +58,7 @@ export function Sheet(props: {
         )}
 
         <LoadingOverlay visible={!!props.busy} label={props.busyLabel} />
+        <DialogHost />
       </View>
     </Modal>
   );

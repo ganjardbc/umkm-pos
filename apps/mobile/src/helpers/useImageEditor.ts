@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Alert } from 'react-native';
 
+import { showActions } from '../components/ConfirmDialog';
 import { lostAnswer } from '../services/api';
 import { pickAndUpload } from '../services/uploads';
 import { useAuth } from './auth';
@@ -49,11 +49,13 @@ export function useImageEditor(path: string, onChanged: () => void) {
     });
 
   const edit = (title: string, hasImage: boolean) =>
-    Alert.alert(title, undefined, [
-      { text: 'Pilih dari Galeri', onPress: replace },
-      ...(hasImage ? [{ text: 'Hapus', style: 'destructive' as const, onPress: remove }] : []),
-      { text: 'Batal', style: 'cancel' },
-    ]);
+    showActions({
+      title,
+      options: [
+        { label: 'Pilih dari Galeri', icon: 'camera', onPress: replace },
+        ...(hasImage ? [{ label: 'Hapus', tone: 'danger' as const, icon: 'times' as const, onPress: remove }] : []),
+      ],
+    });
 
   return { edit, busy, saving, error, retry };
 }

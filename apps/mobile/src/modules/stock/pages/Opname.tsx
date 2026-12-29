@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
+import { showConfirm } from '../../../components/ConfirmDialog';
 import { EmptyState } from '../../../components/EmptyState';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { ErrorText } from '../../../components/ErrorText';
@@ -97,10 +98,12 @@ export default function Opname() {
   };
 
   const confirm = () =>
-    Alert.alert('Simpan Stok Opname', `${counts.length} produk dihitung, ${differing} berbeda dengan stok sistem dan akan disesuaikan.`, [
-      { text: 'Batal', style: 'cancel' },
-      { text: 'Simpan', onPress: submit },
-    ]);
+    showConfirm({
+      title: 'Simpan Stok Opname',
+      message: `${counts.length} produk dihitung, ${differing} berbeda dengan stok sistem dan akan disesuaikan.`,
+      confirmText: 'Simpan',
+      onConfirm: submit,
+    });
 
   return (
     <View style={common.fill}>
