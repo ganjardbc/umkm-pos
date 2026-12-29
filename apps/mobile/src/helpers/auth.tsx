@@ -27,6 +27,8 @@ type Auth = {
   notice: string;
   signIn(email: string, password: string): Promise<void>;
   signOut(): Promise<void>;
+  /** Signs out and says why on the login screen. */
+  endSession(notice: string): Promise<void>;
   selectOutlet(id: string): Promise<void>;
   renameMerchant(merchantName: string): Promise<void>;
   renameUser(userName: string): Promise<void>;
@@ -106,6 +108,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (refresh_token) api('/auth/logout', { method: 'POST', body: { refresh_token } }).catch(() => {});
     setSession(null);
     await Promise.all([dropTokens(), AsyncStorage.removeItem(SESSION_KEY)]);
+  };
+
+  const endSession = async (reason: string) => {
+    setNotice(reason);
+    await signOut();
   };
 
   const signIn = async (email: string, password: string) => {
@@ -189,8 +196,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const rows = await request<UserRoleRow[]>(`/rbac/users/${userId}/roles`);
     const outlets = toOutlets(rows.map(fromUserRole));
     if (!outlets.length) {
-      setNotice('Akun ini tidak lagi punya akses ke outlet mana pun.');
-      await signOut();
+      await endSession('Akun ini tidak lagi punya akses ke outlet mana pun.');
       return;
     }
     // The session may have changed while waiting: build on the newest one.
@@ -207,7 +213,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ ready, session, outlet, notice, signIn, signOut, selectOutlet, renameMerchant, renameUser, refreshOutlets, request }}
+      value={{ ready, session, outlet, notice, signIn, signOut, endSession, selectOutlet, renameMerchant, renameUser, refreshOutlets, request }}
     >
       {children}
     </AuthContext.Provider>

@@ -8,7 +8,7 @@ import { Loading } from '../../../components/Loading';
 import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { useAuth } from '../../../helpers/auth';
 import { useImageEditor } from '../../../helpers/useImageEditor';
-import { PROFILE_UPDATE, UPLOAD_CREATE, USER_UPDATE } from '../services/rbac';
+import { ACCOUNT_DEACTIVATE, EMAIL_UPDATE, PASSWORD_UPDATE, PROFILE_UPDATE, UPLOAD_CREATE, USER_UPDATE } from '../services/rbac';
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
 import { ImageEditBadge } from '../../../components/ImageEditBadge';
@@ -77,6 +77,15 @@ export default function Menu() {
         { show: outlet.permissions.includes(OUTLET_READ), label: 'Outlet', description: 'Cabang dan meja', icon: 'sitemap', color: stats.green, route: '/outlet' },
         { show: outlet.permissions.includes(USER_READ), label: 'Pengguna', description: 'Akun staf dan role', icon: 'users', color: stats.purple, route: '/users' },
         { show: true, label: 'Printer', description: 'Hubungkan printer struk', icon: 'print', color: stats.green, route: '/printer' },
+      ],
+    },
+    {
+      title: 'Akun',
+      items: [
+        { show: outlet.permissions.includes(PASSWORD_UPDATE), label: 'Kata Sandi', description: 'Ganti kata sandi', icon: 'lock', color: stats.purple, route: '/profile/password' },
+        { show: outlet.permissions.includes(PASSWORD_UPDATE), label: 'PIN Persetujuan', description: 'Untuk pembatalan transaksi', icon: 'lockOpen', color: stats.green, route: '/profile/pin' },
+        { show: outlet.permissions.includes(EMAIL_UPDATE), label: 'Email', description: 'Ganti email masuk', icon: 'globe', color: stats.purple, route: '/profile/email' },
+        { show: outlet.permissions.includes(ACCOUNT_DEACTIVATE), label: 'Nonaktifkan Akun', description: 'Tutup akses akun ini', icon: 'ban', color: stats.green, route: '/profile/deactivate' },
       ],
     },
   ] as const;

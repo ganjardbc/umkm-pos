@@ -92,6 +92,10 @@ function Screens() {
         <Stack.Screen name="stock/opname" options={{ title: 'Opname' }} />
         <Stack.Screen name="shift/[id]" options={{ title: 'Detail' }} />
         <Stack.Screen name="profile/edit" options={{ title: 'Edit' }} />
+        <Stack.Screen name="profile/password" options={{ title: 'Kata Sandi' }} />
+        <Stack.Screen name="profile/pin" options={{ title: 'PIN' }} />
+        <Stack.Screen name="profile/email" options={{ title: 'Email' }} />
+        <Stack.Screen name="profile/deactivate" options={{ title: 'Akun' }} />
         <Stack.Screen name="merchant/index" options={{ title: 'Merchant' }} />
         <Stack.Screen name="merchant/edit" options={{ title: 'Edit' }} />
         <Stack.Screen name="outlet/index" options={{ title: 'Outlet' }} />

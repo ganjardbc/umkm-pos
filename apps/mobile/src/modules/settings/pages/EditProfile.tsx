@@ -61,7 +61,7 @@ export default function EditProfile() {
         <>
           <Field label="Nama Lengkap" maxLength={150} value={name} onChangeText={setName} />
           <Field label="Email" value={email} editable={false} />
-          <Text style={common.muted}>Email tidak dapat diubah di sini.</Text>
+          <Text style={common.muted}>Ganti email lewat menu Lainnya, Email.</Text>
           {!!error && <ErrorText>{error}</ErrorText>}
         </>
       )}
