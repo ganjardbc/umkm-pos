@@ -29,7 +29,7 @@ Typecheck dan `pnpm check` lolos. Aplikasi mobile belum punya lint.
 | Uji di perangkat | Fitur lanjutan dan perubahan UI terbaru belum diuji (tab shift, tutup kasir, halaman printer, detail produk), terutama lapisan popup di iOS |
 | Merge dan deploy | `feat/mobile-kasir` belum digabung ke `main` |
 | Push notification (fase 2) | Pesanan masuk tidak berbunyi saat aplikasi tertutup |
-| Merchant, ubah dan hapus pelanggan, tambah atau ubah produk, user dan role | Tetap di web |
+| Merchant, ubah dan hapus pelanggan, tambah atau ubah produk, user dan role | Masuk [rencana paritas merchant](mobile-merchant-plan.md) |
 | Ganti foto sendiri untuk kasir | Butuh endpoint API baru (`user.update` tidak dimiliki kasir) |
 | Lebih dari 100 user atau outlet | Daftar peserta shift hanya memuat 100 pertama |
 
@@ -198,6 +198,8 @@ Berlaku untuk web merchant, web admin, dan mobile.
 3. Env opsional di API: `JWT_ACCESS_EXPIRES_IN` (default `15m`), `JWT_REFRESH_EXPIRES_DAYS` (default `30`). `JWT_EXPIRES_IN` tidak dipakai.
 
 ## Tetap di web
+
+> Diganti [rencana paritas merchant](mobile-merchant-plan.md): daftar di bawah akan dibawa ke mobile per fase.
 
 Merchant, laporan lengkap (rata-rata, tren, produk terlaris, perbandingan outlet, metrik per kasir, filter riwayat shift), export, riwayat stok, modal produk, belanja dan riwayat pelanggan, kelola produk, user dan role, stock opname.
 
