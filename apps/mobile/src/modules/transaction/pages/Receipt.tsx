@@ -4,13 +4,13 @@ import { StyleSheet, Text, View } from 'react-native';
 import { AlertInfo } from '../../../components/AlertInfo';
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
-import { Icon } from '../../../components/Icon';
 import { Screen } from '../../../components/Screen';
 import { useAuth } from '../../../helpers/auth';
 import { dateTime, rupiah } from '../../../helpers/format';
 import { colors, font, radius, tags } from '../../../styles/theme';
 import { useCart } from '../../cashier/stores/cart-context';
 import { ReceiptActions } from '../components/ReceiptActions';
+import { SuccessBadge } from '../components/SuccessBadge';
 import { PAYMENT_LABELS } from '../utils/receipt';
 
 export default function Receipt() {
@@ -31,9 +31,7 @@ export default function Receipt() {
     <Screen footer={<Button title="Transaksi Baru" onPress={() => router.dismissTo('/cashier')} />}>
       {/* Success Hero */}
       <View style={styles.hero}>
-        <View style={styles.checkCircle}>
-          <Icon name="check" size={26} color={tags.success.fg} />
-        </View>
+        <SuccessBadge />
         <Text style={styles.subtitle}>Transaksi Berhasil</Text>
         <Text adjustsFontSizeToFit numberOfLines={1} style={styles.total}>
           {rupiah(total)}
@@ -157,16 +155,7 @@ export default function Receipt() {
 }
 
 const styles = StyleSheet.create({
-  hero: { alignItems: 'center', gap: 6, paddingTop: 8, paddingBottom: 4 },
-  checkCircle: {
-    width: 58,
-    height: 58,
-    borderRadius: radius.full,
-    backgroundColor: tags.success.bg,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 4,
-  },
+  hero: { alignItems: 'center', gap: 6, paddingTop: 4, paddingBottom: 4 },
   subtitle: { fontSize: font.lead, fontWeight: '700', color: colors.text },
   total: { fontSize: 32, fontWeight: '800', color: colors.text, letterSpacing: -0.5 },
   metaPill: {
