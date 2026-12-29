@@ -6,6 +6,7 @@ import { Field } from '../../../components/Field';
 import { SelectField } from '../../../components/SelectField';
 import { Sheet } from '../../../components/Sheet';
 import { Tabs } from '../../../components/Tabs';
+import { rupiah } from '../../../helpers/format';
 import { toNumber } from '../../../helpers/number';
 import { cashReason, REASON_CODES } from '../helpers/summary';
 
@@ -70,7 +71,13 @@ export function CashEntryForm({
         value={code || 'none'}
         onChange={(id) => setCode(id === 'none' ? '' : id)}
       />
-      <Field label="Nominal (Rp)" keyboardType="number-pad" onChangeText={setAmount} value={amount} />
+      <Field
+        label="Nominal (Rp)"
+        keyboardType="number-pad"
+        placeholder="Rp0"
+        onChangeText={(text) => setAmount(text.replace(/\D/g, ''))}
+        value={amount ? rupiah(amount) : ''}
+      />
       <Field label="Alasan" maxLength={255} onChangeText={setTyped} value={typed} />
     </Sheet>
   );

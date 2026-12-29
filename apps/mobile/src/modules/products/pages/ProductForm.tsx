@@ -12,10 +12,11 @@ import { Screen } from '../../../components/Screen';
 import { SelectField } from '../../../components/SelectField';
 import { SwitchCard } from '../../../components/SwitchCard';
 import { useAuth } from '../../../helpers/auth';
+import { rupiah } from '../../../helpers/format';
 import { toNumber } from '../../../helpers/number';
 import { ApiError, lostAnswer } from '../../../services/api';
 import { OptionGroupsEditor } from '../components/OptionGroupsEditor';
-import { optionError, parseAmount, slugify, toOptionGroups, type OptionGroup } from '../helpers/form';
+import { optionError, slugify, toOptionGroups, type OptionGroup } from '../helpers/form';
 
 type Detail = {
   name: string;
@@ -117,6 +118,17 @@ export default function ProductForm() {
     <Field label={label} keyboardType="number-pad" maxLength={13} placeholder="0" value={value === null ? '' : String(value)} onChangeText={onChange} />
   );
 
+  const moneyField = (label: string, value: number | null, onChange: (digits: string) => void) => (
+    <Field
+      label={label}
+      keyboardType="number-pad"
+      maxLength={18}
+      placeholder="Rp0"
+      value={value === null ? '' : rupiah(value)}
+      onChangeText={(text) => onChange(text.replace(/\D/g, ''))}
+    />
+  );
+
   return (
     <View style={{ flex: 1 }}>
       <Screen title={title} footer={values && <Button title="Simpan" disabled={busy || !values.name.trim() || values.price === null} onPress={save} />}>
@@ -133,8 +145,12 @@ export default function ProductForm() {
               onChange={(category_id) => set({ category_id })}
             />
             <View style={styles.row}>
-              <View style={styles.col}>{field('Harga jual', values.price, (text) => set({ price: parseAmount(text) }))}</View>
-              <View style={styles.col}>{field('Modal', values.cost, (text) => set({ cost: parseAmount(text) ?? 0 }))}</View>
+              <View style={styles.col}>
+                {moneyField('Harga jual', values.price, (d) => set({ price: d ? Number(d) : null }))}
+              </View>
+              <View style={styles.col}>
+                {moneyField('Modal', values.cost, (d) => set({ cost: d ? Number(d) : 0 }))}
+              </View>
             </View>
             {!id ? (
               <View style={styles.row}>

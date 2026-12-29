@@ -7,10 +7,11 @@ import { ErrorText } from '../../../components/ErrorText';
 import { Field } from '../../../components/Field';
 import { Icon } from '../../../components/Icon';
 import { Sheet } from '../../../components/Sheet';
-import { rupiah } from '../../../helpers/format';
+import { rupiah, thousands } from '../../../helpers/format';
+import { toNumber } from '../../../helpers/number';
 import { common } from '../../../styles/common';
 import { colors, font, radius, tags } from '../../../styles/theme';
-import { parseAmount, type OptionGroup } from '../helpers/form';
+import { type OptionGroup } from '../helpers/form';
 
 const newGroup = (): OptionGroup => ({
   name: '',
@@ -212,11 +213,11 @@ export function OptionGroupsEditor(props: { groups: OptionGroup[]; onChange: (gr
                   <TextInput
                     accessibilityLabel={`Tambahan harga opsi ${n + 1}`}
                     keyboardType="number-pad"
-                    maxLength={9}
+                    maxLength={12}
                     placeholder="0"
                     placeholderTextColor={colors.faint}
-                    value={option.price_delta ? String(option.price_delta) : ''}
-                    onChangeText={(text) => setOption(n, { price_delta: parseAmount(text) ?? 0 })}
+                    value={option.price_delta ? thousands(option.price_delta) : ''}
+                    onChangeText={(text) => setOption(n, { price_delta: toNumber(text) })}
                     style={styles.priceInput}
                   />
                 </View>

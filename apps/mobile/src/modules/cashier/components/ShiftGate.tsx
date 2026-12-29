@@ -133,7 +133,13 @@ export function ShiftGate({ children }: { children: ReactNode }) {
         <Text accessibilityRole="header" style={[common.title, { textAlign: 'center' }]}>Kasir Belum Dibuka</Text>
         <Text style={[common.muted, { textAlign: 'center' }]}>Buka kasir terlebih dahulu untuk mulai membuat transaksi di {outlet?.name}.</Text>
         {!!state.suggested && <Text style={common.muted}>Kas akhir sebelumnya: {rupiah(state.suggested)}</Text>}
-        <Field label="Kas awal (Rp)" keyboardType="number-pad" onChangeText={setOpening} value={opening} />
+        <Field
+          label="Kas awal (Rp)"
+          keyboardType="number-pad"
+          placeholder="Rp0"
+          onChangeText={(text) => setOpening(text.replace(/\D/g, ''))}
+          value={opening ? rupiah(opening) : ''}
+        />
         {!!error && <ErrorText>{error}</ErrorText>}
         <Button title={busy ? 'Membuka...' : 'Buka Kasir'} disabled={busy || opening === ''} onPress={openShift} />
       </Card>

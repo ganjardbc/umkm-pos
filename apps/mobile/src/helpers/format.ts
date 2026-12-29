@@ -9,6 +9,12 @@ export function rupiah(value: string | number): string {
   return `${n < 0 ? '-' : ''}Rp${grouped}${cents ? `,${cents.padEnd(2, '0')}` : ''}`;
 }
 
+/** Thousand-separated whole number without the "Rp" prefix (for inputs that render their own prefix). */
+export function thousands(value: string | number): string {
+  const n = Math.round(Math.abs(Number(value) || 0));
+  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
 export const dateTime = (value: string) => new Date(value).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' });
 
 export const time = (value?: string | null) =>

@@ -11,8 +11,9 @@ import { Loading } from '../../../components/Loading';
 import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { Screen } from '../../../components/Screen';
 import { useAuth } from '../../../helpers/auth';
+import { rupiah } from '../../../helpers/format';
 import { lostAnswer } from '../../../services/api';
-import { parseAmount, slugify } from '../../products/helpers/form';
+import { slugify } from '../../products/helpers/form';
 import { outletBody, outletError, type OutletValues } from '../helpers/form';
 
 type Detail = Partial<Record<'location' | 'guest_session_secret' | 'auto_close_time', string | null>> & {
@@ -95,7 +96,17 @@ export default function OutletForm() {
             <Field label="Kode rahasia pelanggan (menu QR)" autoCapitalize="characters" autoCorrect={false} maxLength={50} value={values.guest_session_secret} onChangeText={(guest_session_secret) => set({ guest_session_secret })} />
             <ChoiceRow multiple checked={values.is_active} onPress={() => set({ is_active: !values.is_active })} hint="Outlet nonaktif tidak bisa dipakai berjualan.">Outlet aktif</ChoiceRow>
             <ChoiceRow multiple checked={values.shift_required} onPress={() => set({ shift_required: !values.shift_required })} hint="Bila dimatikan, kasir langsung berjualan dan kas tidak dicatat.">Wajibkan buka/tutup kasir</ChoiceRow>
-            <Field label="Batas kas keluar harian (kosong = tanpa batas)" keyboardType="number-pad" maxLength={12} value={values.cash_out_daily_limit === null ? '' : String(values.cash_out_daily_limit)} onChangeText={(text) => set({ cash_out_daily_limit: parseAmount(text) })} />
+            <Field
+              label="Batas kas keluar harian (kosong = tanpa batas)"
+              keyboardType="number-pad"
+              maxLength={18}
+              placeholder="Rp0"
+              value={values.cash_out_daily_limit === null ? '' : rupiah(values.cash_out_daily_limit)}
+              onChangeText={(text) => {
+                const d = text.replace(/\D/g, '');
+                set({ cash_out_daily_limit: d ? Number(d) : null });
+              }}
+            />
             <Field label="Tutup kasir otomatis (HH:mm, kosong = mati)" keyboardType="numbers-and-punctuation" maxLength={5} placeholder="mis. 23:00" value={values.auto_close_time} onChangeText={(auto_close_time) => set({ auto_close_time })} />
             {!!error && <ErrorText assertive>{error}</ErrorText>}
           </>

@@ -242,7 +242,7 @@ export function PaymentForm(props: {
               <Field
                 label={discount.type === 'percent' ? 'Nilai diskon (%)' : 'Nilai diskon (Rp)'}
                 keyboardType="number-pad"
-                placeholder="0"
+                placeholder={discount.type === 'percent' ? '0' : 'Rp0'}
                 onChangeText={(text) => {
                   const value = toNumber(text);
                   setDiscount({
@@ -250,7 +250,13 @@ export function PaymentForm(props: {
                     value: discount.type === 'percent' ? Math.min(value, 100) : value,
                   });
                 }}
-                value={discount.value ? String(discount.value) : ''}
+                value={
+                  discount.value
+                    ? discount.type === 'percent'
+                      ? String(discount.value)
+                      : rupiah(discount.value)
+                    : ''
+                }
               />
             </>
           )}
