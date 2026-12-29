@@ -82,10 +82,17 @@ export class TransactionsService {
     }
 
     const { page = 1, limit = 10 } = pagination;
+    const orderStatuses = orderStatus
+      ? orderStatus
+          .split(',')
+          .map((s) => s.trim())
+          .filter(Boolean)
+      : [];
     const where = {
       outlet_id: outletId ? outletId : { in: allowedOutletIds },
       ...(is_cancelled !== undefined && { is_cancelled }),
-      ...(orderStatus && { order_status: orderStatus }),
+      ...(orderStatuses.length === 1 && { order_status: orderStatuses[0] }),
+      ...(orderStatuses.length > 1 && { order_status: { in: orderStatuses } }),
       ...(orderSource && { order_source: orderSource }),
       ...(tableId && { table_id: tableId }),
       ...(search && {

@@ -37,8 +37,8 @@ export class FindAllTransactionsDto extends PaginationDto {
   is_cancelled?: boolean;
 
   @ApiPropertyOptional({
-    description: 'Filter by order status',
-    example: 'menunggu_konfirmasi',
+    description: 'Filter by order status (single or comma-separated list)',
+    example: 'diterima,diproses,sampai',
   })
   @IsOptional()
   @IsString()

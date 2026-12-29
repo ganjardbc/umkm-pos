@@ -1,42 +1,36 @@
 import { useCallback, useState } from 'react';
 import { FlatList, View } from 'react-native';
 
-import { usePaginatedList } from '../../../helpers/usePaginatedList';
-import { ErrorText } from '../../../components/ErrorText';
-import { SearchInput } from '../../../components/SearchInput';
-import { FilterChips } from '../../../components/FilterChips';
-import { LoadingOverlay } from '../../../components/LoadingOverlay';
-import { SelectField } from '../../../components/SelectField';
-import { Loading } from '../../../components/Loading';
-import { useAuth } from '../../../helpers/auth';
 import { EmptyState } from '../../../components/EmptyState';
 import { ErrorRetry } from '../../../components/ErrorRetry';
+import { ErrorText } from '../../../components/ErrorText';
+import { FilterChips } from '../../../components/FilterChips';
+import { Loading } from '../../../components/Loading';
+import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { PageTitle } from '../../../components/PageTitle';
+import { SearchInput } from '../../../components/SearchInput';
+import { Tabs } from '../../../components/Tabs';
+import { useAuth } from '../../../helpers/auth';
+import { useFocusEffect } from '../../../helpers/useFocusEffect';
+import { usePaginatedList } from '../../../helpers/usePaginatedList';
 import { common } from '../../../styles/common';
 import { TransactionCard, type TransactionRow } from '../components/TransactionCard';
-import { useFocusEffect } from '../../../helpers/useFocusEffect';
 
 const PAGE_SIZE = 20;
 
-// Same options as the web's /transaction.
-const CANCEL_FILTERS = [
-  { id: 'all', label: 'Semua Status' },
-  { id: 'false', label: 'Aktif' },
-  { id: 'true', label: 'Dibatalkan' },
-];
+type Tab = 'active' | 'cancelled';
+
 const ORDER_FILTERS = [
-  { value: '', label: 'Semua Pesanan' },
+  { value: '', label: 'Semua' },
   { value: 'menunggu_konfirmasi', label: 'Menunggu' },
-  { value: 'diterima', label: 'Diterima' },
-  { value: 'diproses', label: 'Diproses' },
-  { value: 'sampai', label: 'Sampai' },
+  { value: 'diterima,diproses,sampai', label: 'Berjalan' },
   { value: 'selesai', label: 'Selesai' },
 ];
 
 export default function Transactions() {
   const { outlet, request } = useAuth();
+  const [tab, setTab] = useState<Tab>('active');
   const [search, setSearch] = useState('');
-  const [cancelled, setCancelled] = useState('all');
   const [orderStatus, setOrderStatus] = useState('');
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
@@ -46,8 +40,8 @@ export default function Transactions() {
       `outlet_id=${outlet?.id}`,
       `page=${page}`,
       `limit=${PAGE_SIZE}`,
-      cancelled !== 'all' && `is_cancelled=${cancelled}`,
-      orderStatus && `order_status=${orderStatus}`,
+      `is_cancelled=${tab === 'cancelled'}`,
+      tab === 'active' && orderStatus && `order_status=${encodeURIComponent(orderStatus)}`,
       search.trim() && `search=${encodeURIComponent(search.trim())}`,
     ]
       .filter(Boolean)
@@ -62,7 +56,7 @@ export default function Transactions() {
       setActionError('');
       const timer = setTimeout(() => load(1), 300);
       return () => clearTimeout(timer);
-    }, [outlet?.id, search, cancelled, orderStatus]),
+    }, [outlet?.id, tab, search, orderStatus]),
   );
 
   const advance = async (id: string, order_status: string) => {
@@ -78,7 +72,7 @@ export default function Transactions() {
     setBusy(false);
   };
 
-  const filtered = !!search.trim() || cancelled !== 'all' || !!orderStatus;
+  const filtered = !!search.trim() || (tab === 'active' && !!orderStatus);
 
   return (
     <FlatList
@@ -93,14 +87,23 @@ export default function Transactions() {
       ListHeaderComponent={
         <View style={{ gap: 12 }}>
           <PageTitle title="Transaksi" />
+          <Tabs
+            items={[
+              { value: 'active', label: 'Aktif' },
+              { value: 'cancelled', label: 'Dibatalkan' },
+            ]}
+            selected={tab}
+            onSelect={setTab}
+          />
           <SearchInput
             label="Cari transaksi"
             onChangeText={setSearch}
             placeholder="Cari transaksi..."
             value={search}
           />
-          <SelectField title="Status" hideLabel items={CANCEL_FILTERS} value={cancelled} onChange={setCancelled} />
-          <FilterChips items={ORDER_FILTERS} selected={orderStatus} onSelect={setOrderStatus} />
+          {tab === 'active' && (
+            <FilterChips items={ORDER_FILTERS} selected={orderStatus} onSelect={setOrderStatus} />
+          )}
           {!!actionError && <ErrorText assertive>{actionError}</ErrorText>}
           <LoadingOverlay visible={busy} />
           {!!error && <ErrorRetry message={error} onRetry={() => load(1)} />}
@@ -108,7 +111,29 @@ export default function Transactions() {
         </View>
       }
       ListFooterComponent={fetching > 1 ? <Loading /> : undefined}
-      ListEmptyComponent={error ? undefined : rows && !fetching ? <EmptyState icon="list" title={filtered ? 'Transaksi tidak ditemukan' : 'Belum ada transaksi'} description={filtered ? 'Ubah pencarian atau filter.' : 'Transaksi dari kasir akan tampil di sini.'} /> : <Loading />}
+      ListEmptyComponent={
+        error ? undefined : rows && !fetching ? (
+          <EmptyState
+            icon="list"
+            title={
+              filtered
+                ? 'Transaksi tidak ditemukan'
+                : tab === 'cancelled'
+                  ? 'Belum ada transaksi dibatalkan'
+                  : 'Belum ada transaksi'
+            }
+            description={
+              filtered
+                ? 'Ubah pencarian atau filter.'
+                : tab === 'cancelled'
+                  ? 'Transaksi yang dibatalkan akan tampil di sini.'
+                  : 'Transaksi dari kasir akan tampil di sini.'
+            }
+          />
+        ) : (
+          <Loading />
+        )
+      }
       renderItem={({ item, index }) => <TransactionCard item={item} number={index + 1} busy={busy} onAdvance={advance} />}
     />
   );
