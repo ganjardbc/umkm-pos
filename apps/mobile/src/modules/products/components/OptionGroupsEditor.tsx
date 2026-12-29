@@ -7,6 +7,7 @@ import { ErrorText } from '../../../components/ErrorText';
 import { Field } from '../../../components/Field';
 import { Icon } from '../../../components/Icon';
 import { Sheet } from '../../../components/Sheet';
+import { SwitchCard } from '../../../components/SwitchCard';
 import { rupiah, thousands } from '../../../helpers/format';
 import { toNumber } from '../../../helpers/number';
 import { common } from '../../../styles/common';
@@ -170,26 +171,18 @@ export function OptionGroupsEditor(props: { groups: OptionGroup[]; onChange: (gr
             }}
           />
 
-          <View style={styles.toggleRow}>
-            <Pressable
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: draft.is_required }}
-              onPress={() => setDraft((prev) => ({ ...prev, is_required: !prev.is_required }))}
-              style={[styles.toggleChip, draft.is_required && styles.toggleChipOn]}
-            >
-              <Icon name="check" size={11} color={draft.is_required ? colors.primary600 : colors.faint} />
-              <Text style={[styles.toggleText, draft.is_required && styles.toggleTextOn]}>Wajib dipilih</Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: draft.allow_multiple }}
-              onPress={() => setDraft((prev) => ({ ...prev, allow_multiple: !prev.allow_multiple }))}
-              style={[styles.toggleChip, draft.allow_multiple && styles.toggleChipOn]}
-            >
-              <Icon name="check" size={11} color={draft.allow_multiple ? colors.primary600 : colors.faint} />
-              <Text style={[styles.toggleText, draft.allow_multiple && styles.toggleTextOn]}>Pilih banyak</Text>
-            </Pressable>
-          </View>
+          <SwitchCard
+            title="Wajib dipilih"
+            description="Kasir harus memilih sebelum menambah produk."
+            value={draft.is_required}
+            onValueChange={(is_required) => setDraft((prev) => ({ ...prev, is_required }))}
+          />
+          <SwitchCard
+            title="Pilih banyak"
+            description="Boleh memilih lebih dari satu."
+            value={draft.allow_multiple}
+            onValueChange={(allow_multiple) => setDraft((prev) => ({ ...prev, allow_multiple }))}
+          />
 
           <View style={styles.optionsBox}>
             <View style={styles.optionsHeader}>
@@ -303,23 +296,6 @@ const styles = StyleSheet.create({
   optionChipText: { fontSize: font.caption, color: colors.text, fontWeight: '600' },
   optionChipPrice: { fontSize: font.caption, color: colors.primary600, fontWeight: '700' },
 
-  toggleRow: { flexDirection: 'row', gap: 8 },
-  toggleChip: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 9,
-    paddingHorizontal: 10,
-    borderRadius: radius.md,
-    backgroundColor: colors.imageBg,
-    borderWidth: 1,
-    borderColor: colors.divider,
-  },
-  toggleChipOn: { backgroundColor: colors.primary50, borderColor: colors.primary },
-  toggleText: { fontSize: font.caption, fontWeight: '600', color: colors.muted },
-  toggleTextOn: { color: colors.primary600, fontWeight: '700' },
 
   optionsBox: {
     gap: 8,

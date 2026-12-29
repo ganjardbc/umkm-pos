@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '../../../components/Button';
-import { ChoiceRow } from '../../../components/ChoiceRow';
 import { ErrorText } from '../../../components/ErrorText';
 import { Field } from '../../../components/Field';
 import { Sheet } from '../../../components/Sheet';
+import { SwitchCard } from '../../../components/SwitchCard';
 import { useAuth } from '../../../helpers/auth';
 import { useDelete } from '../../../helpers/useDelete';
 import { CATEGORY_DELETE, CATEGORY_UPDATE } from '../services/rbac';
@@ -63,7 +63,7 @@ export function CategorySheet(props: { category?: Category; onDone: () => void; 
       <Field label="Nama" autoCorrect={false} maxLength={100} value={name} onChangeText={setName} />
       {invalid && <ErrorText>Nama hanya boleh huruf, angka, spasi, - dan _.</ErrorText>}
       <Field label="Deskripsi (opsional)" maxLength={500} value={description} onChangeText={setDescription} />
-      <ChoiceRow multiple checked={active} onPress={() => setActive(!active)}>Aktif</ChoiceRow>
+      <SwitchCard title="Aktif" value={active} onValueChange={setActive} />
       {!!(error || deleteError) && <ErrorText>{error || deleteError}</ErrorText>}
       {category && can(CATEGORY_DELETE) && (
         <Button

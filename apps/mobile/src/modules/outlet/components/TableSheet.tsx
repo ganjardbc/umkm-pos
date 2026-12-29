@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '../../../components/Button';
-import { ChoiceRow } from '../../../components/ChoiceRow';
 import { ErrorText } from '../../../components/ErrorText';
 import { Field } from '../../../components/Field';
 import { Sheet } from '../../../components/Sheet';
+import { SwitchCard } from '../../../components/SwitchCard';
 import { useAuth } from '../../../helpers/auth';
 import { toNumber } from '../../../helpers/number';
 import { useDelete } from '../../../helpers/useDelete';
@@ -58,7 +58,7 @@ export function TableSheet(props: { outletId: string; table?: Table; onDone: () 
       <Field label="Kode" autoCapitalize="characters" autoCorrect={false} maxLength={50} value={code} onChangeText={setCode} />
       <Field label="Nama" autoCorrect={false} maxLength={150} value={name} onChangeText={setName} />
       <Field label="Kapasitas (opsional)" keyboardType="number-pad" maxLength={3} value={capacity ? String(capacity) : ''} onChangeText={(text) => setCapacity(toNumber(text))} />
-      <ChoiceRow multiple checked={active} onPress={() => setActive(!active)}>Aktif</ChoiceRow>
+      <SwitchCard title="Aktif" value={active} onValueChange={setActive} />
       {!!(error || deleteError) && <ErrorText>{error || deleteError}</ErrorText>}
       {table && <Button title="Hapus Meja" variant="danger" disabled={busy} onPress={() => remove(path, 'Hapus Meja?', table.name)} />}
     </Sheet>

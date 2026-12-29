@@ -3,13 +3,13 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { Button } from '../../../components/Button';
-import { ChoiceRow } from '../../../components/ChoiceRow';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { ErrorText } from '../../../components/ErrorText';
 import { Field } from '../../../components/Field';
 import { Loading } from '../../../components/Loading';
 import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { Screen } from '../../../components/Screen';
+import { SwitchCard } from '../../../components/SwitchCard';
 import { useAuth } from '../../../helpers/auth';
 import { ApiError, lostAnswer } from '../../../services/api';
 import { userError, type UserValues } from '../helpers/form';
@@ -75,7 +75,7 @@ export default function UserForm() {
             <Field label="Nama" autoCorrect={false} maxLength={150} value={values.name} onChangeText={(name) => set({ name })} />
             <Field label="Email" autoCapitalize="none" autoCorrect={false} keyboardType="email-address" maxLength={150} value={values.email} onChangeText={(email) => set({ email })} />
             {!id && <Field label="Password" secureTextEntry autoCapitalize="none" value={values.password} onChangeText={(password) => set({ password })} />}
-            {!self && <ChoiceRow multiple checked={values.is_active} onPress={() => set({ is_active: !values.is_active })}>Pengguna aktif</ChoiceRow>}
+            {!self && <SwitchCard title="Pengguna aktif" value={values.is_active} onValueChange={(is_active) => set({ is_active })} />}
             {!!error && <ErrorText assertive>{error}</ErrorText>}
           </>
         )}

@@ -3,13 +3,13 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 
 import { Button } from '../../../components/Button';
-import { ChoiceRow } from '../../../components/ChoiceRow';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { ErrorText } from '../../../components/ErrorText';
 import { Field } from '../../../components/Field';
 import { Loading } from '../../../components/Loading';
 import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { Screen } from '../../../components/Screen';
+import { SwitchCard } from '../../../components/SwitchCard';
 import { useAuth } from '../../../helpers/auth';
 import { rupiah } from '../../../helpers/format';
 import { lostAnswer } from '../../../services/api';
@@ -94,8 +94,6 @@ export default function OutletForm() {
             <Field label="Nama outlet" autoCorrect={false} maxLength={150} value={values.name} onChangeText={(name) => set({ name })} />
             <Field label="Lokasi" autoCorrect={false} multiline value={values.location} onChangeText={(location) => set({ location })} />
             <Field label="Kode rahasia pelanggan (menu QR)" autoCapitalize="characters" autoCorrect={false} maxLength={50} value={values.guest_session_secret} onChangeText={(guest_session_secret) => set({ guest_session_secret })} />
-            <ChoiceRow multiple checked={values.is_active} onPress={() => set({ is_active: !values.is_active })} hint="Outlet nonaktif tidak bisa dipakai berjualan.">Outlet aktif</ChoiceRow>
-            <ChoiceRow multiple checked={values.shift_required} onPress={() => set({ shift_required: !values.shift_required })} hint="Bila dimatikan, kasir langsung berjualan dan kas tidak dicatat.">Wajibkan buka/tutup kasir</ChoiceRow>
             <Field
               label="Batas kas keluar harian (kosong = tanpa batas)"
               keyboardType="number-pad"
@@ -108,6 +106,8 @@ export default function OutletForm() {
               }}
             />
             <Field label="Tutup kasir otomatis (HH:mm, kosong = mati)" keyboardType="numbers-and-punctuation" maxLength={5} placeholder="mis. 23:00" value={values.auto_close_time} onChangeText={(auto_close_time) => set({ auto_close_time })} />
+            <SwitchCard title="Outlet aktif" description="Outlet nonaktif tidak bisa dipakai berjualan." value={values.is_active} onValueChange={(is_active) => set({ is_active })} />
+            <SwitchCard title="Wajibkan buka/tutup kasir" description="Bila dimatikan, kasir langsung berjualan dan kas tidak dicatat." value={values.shift_required} onValueChange={(shift_required) => set({ shift_required })} />
             {!!error && <ErrorText assertive>{error}</ErrorText>}
           </>
         )}
