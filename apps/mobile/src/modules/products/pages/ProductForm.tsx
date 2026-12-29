@@ -1,9 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '../../../components/Button';
-import { ChoiceRow } from '../../../components/ChoiceRow';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { ErrorText } from '../../../components/ErrorText';
 import { Field } from '../../../components/Field';
@@ -11,6 +10,7 @@ import { Loading } from '../../../components/Loading';
 import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { Screen } from '../../../components/Screen';
 import { SelectField } from '../../../components/SelectField';
+import { SwitchCard } from '../../../components/SwitchCard';
 import { useAuth } from '../../../helpers/auth';
 import { toNumber } from '../../../helpers/number';
 import { ApiError, lostAnswer } from '../../../services/api';
@@ -132,11 +132,24 @@ export default function ProductForm() {
               value={values.category_id}
               onChange={(category_id) => set({ category_id })}
             />
-            {field('Harga jual', values.price, (text) => set({ price: parseAmount(text) }))}
-            {field('Modal', values.cost, (text) => set({ cost: parseAmount(text) ?? 0 }))}
-            {!id && field(`Stok awal (${outlet?.name})`, values.stock_qty, (text) => set({ stock_qty: toNumber(text) }))}
-            {field('Stok minimum', values.min_stock, (text) => set({ min_stock: toNumber(text) }))}
-            <ChoiceRow multiple checked={values.is_active} onPress={() => set({ is_active: !values.is_active })}>Aktif dijual</ChoiceRow>
+            <View style={styles.row}>
+              <View style={styles.col}>{field('Harga jual', values.price, (text) => set({ price: parseAmount(text) }))}</View>
+              <View style={styles.col}>{field('Modal', values.cost, (text) => set({ cost: parseAmount(text) ?? 0 }))}</View>
+            </View>
+            {!id ? (
+              <View style={styles.row}>
+                <View style={styles.col}>{field('Stok awal', values.stock_qty, (text) => set({ stock_qty: toNumber(text) }))}</View>
+                <View style={styles.col}>{field('Stok minimum', values.min_stock, (text) => set({ min_stock: toNumber(text) }))}</View>
+              </View>
+            ) : (
+              field('Stok minimum', values.min_stock, (text) => set({ min_stock: toNumber(text) }))
+            )}
+            <SwitchCard
+              title="Aktif dijual"
+              description={values.is_active ? 'Tampil di kasir dan katalog pelanggan' : 'Disembunyikan dari kasir dan katalog'}
+              value={values.is_active}
+              onValueChange={(is_active) => set({ is_active })}
+            />
             <OptionGroupsEditor groups={values.groups} onChange={(groups) => set({ groups })} />
             {!!error && <ErrorText assertive>{error}</ErrorText>}
           </>
@@ -146,3 +159,8 @@ export default function ProductForm() {
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', gap: 10 },
+  col: { flex: 1 },
+});

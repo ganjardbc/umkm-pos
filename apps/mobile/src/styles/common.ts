@@ -16,7 +16,7 @@ export const common = StyleSheet.create({
   // The same size as a TextInput's placeholder, for fields that only look like one.
   placeholder: { fontSize: font.body, color: colors.faint },
   error: { fontSize: font.body, color: colors.danger },
-  input: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 14, fontSize: font.body, color: colors.text },
+  input: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 14, fontSize: font.body, color: colors.text, backgroundColor: colors.white },
   disabled: { opacity: 0.6 },
   line: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

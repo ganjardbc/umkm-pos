@@ -38,7 +38,7 @@ export function Field({ label, secureTextEntry, ...input }: TextInputProps & { l
 
 const styles = StyleSheet.create({
   field: { gap: 8 },
-  inputBox: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colors.border, borderRadius: radius.md },
+  inputBox: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, backgroundColor: colors.white },
   inputFocused: { borderColor: colors.primary },
   inputInner: { flex: 1, paddingHorizontal: 12, paddingVertical: 12, fontSize: font.body, color: colors.text },
   toggle: { paddingHorizontal: 12, minHeight: 44, justifyContent: 'center' },
