@@ -1,23 +1,15 @@
 import { useCallback, useState, type ReactNode } from 'react';
-import { Text } from 'react-native';
 
-import { ErrorText } from '../../../components/ErrorText';
-import { rupiah } from '../../../helpers/format';
+import { EmptyState } from '../../../components/EmptyState';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { Loading } from '../../../components/Loading';
-import { LoadingOverlay } from '../../../components/LoadingOverlay';
-import { useAuth } from '../../../helpers/auth';
-import { lostAnswer } from '../../../services/api';
-import { lastClosingCash } from '../../shift/services/api';
-import { useCart } from '../stores/cart-context';
-import { Button } from '../../../components/Button';
-import { Field } from '../../../components/Field';
-import { Card } from '../../../components/Card';
 import { Screen } from '../../../components/Screen';
-import { common } from '../../../styles/common';
-import { toNumber } from '../../../helpers/number';
-import { SHIFT_OPEN } from '../services/rbac';
+import { useAuth } from '../../../helpers/auth';
 import { useFocusEffect } from '../../../helpers/useFocusEffect';
+import { common } from '../../../styles/common';
+import { OpenShiftSheet } from '../../shift/components/OpenShiftSheet';
+import { SHIFT_OPEN } from '../services/rbac';
+import { useCart } from '../stores/cart-context';
 
 type Shift = { id: string };
 type Participant = { user_id: string; participant_removed_at?: string | null };
@@ -26,18 +18,16 @@ type Page<T> = { data: T[] };
 type State =
   | { kind: 'loading' }
   | { kind: 'ready' }
-  | { kind: 'open'; suggested: number }
+  | { kind: 'open' }
   | { kind: 'blocked'; message: string }
   | { kind: 'error'; message: string };
 
-/** Shows its children only when this cashier may sell, mirroring the web cashier page. */
+/** Shows its children only when this cashier may sell, mirroring the Shift screen's EmptyState + OpenShiftSheet flow. */
 export function ShiftGate({ children }: { children: ReactNode }) {
   const { session, outlet, request } = useAuth();
   const { setShift } = useCart();
   const [state, setState] = useState<State>({ kind: 'loading' });
-  const [opening, setOpening] = useState('');
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const can = (code: string) => !!outlet?.permissions.includes(code);
 
   const load = async () => {
@@ -66,15 +56,12 @@ export function ShiftGate({ children }: { children: ReactNode }) {
         );
         return active
           ? allow(shift.id)
-          : deny({ kind: 'blocked', message: 'Kasir sudah dibuka orang lain. Minta pemiliknya menambahkan kamu.' });
+          : deny({ kind: 'blocked', message: 'Kasir sudah dibuka orang lain. Minta penanggung jawab menambahkan Anda.' });
       }
       if (!can(SHIFT_OPEN)) {
-        return deny({ kind: 'blocked', message: 'Kasir belum dibuka, dan akunmu tidak boleh membukanya.' });
+        return deny({ kind: 'blocked', message: 'Kasir belum dibuka, dan akun Anda tidak memiliki akses untuk membukanya.' });
       }
-      const last = await lastClosingCash(request, outlet.id);
-      // A re-check must not replace what the cashier already typed.
-      setOpening((typed) => typed || (last === null ? '' : String(Math.round(last))));
-      deny({ kind: 'open', suggested: last ?? 0 });
+      deny({ kind: 'open' });
     } catch (e) {
       deny({ kind: 'error', message: e instanceof Error ? e.message : String(e) });
     }
@@ -87,21 +74,6 @@ export function ShiftGate({ children }: { children: ReactNode }) {
     }, [outlet?.id]),
   );
 
-  const openShift = async () => {
-    setBusy(true);
-    setError('');
-    try {
-      await request('/shifts', { method: 'POST', body: { outlet_id: outlet?.id, opening_cash: toNumber(opening) } });
-      await load();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-      // The shift may be open after all: look before the cashier tries again.
-      if (lostAnswer(e)) await load();
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const reload = () => {
     setState({ kind: 'loading' });
     load();
@@ -111,38 +83,41 @@ export function ShiftGate({ children }: { children: ReactNode }) {
   if (state.kind === 'ready') return <>{children}</>;
   if (state.kind === 'error') {
     return (
-      <Screen title="Kasir">
+      <Screen inTab title="Kasir">
         <ErrorRetry message={state.message} onRetry={reload} />
       </Screen>
     );
   }
   if (state.kind === 'blocked') {
     return (
-      <Screen title="Kasir">
-        <Card>
-          <Text style={common.message}>{state.message}</Text>
-          <Button title="Muat ulang" onPress={reload} />
-        </Card>
+      <Screen inTab title="Kasir">
+        <EmptyState
+          icon="lock"
+          title="Kasir Belum Tersedia"
+          description={state.message}
+          action={{ title: 'Muat Ulang', onPress: reload }}
+        />
       </Screen>
     );
   }
+
   return (
-    <Screen title="Kasir">
-      <Card>
-        <LoadingOverlay visible={busy} label="Membuka kasir..." />
-        <Text accessibilityRole="header" style={[common.title, { textAlign: 'center' }]}>Kasir Belum Dibuka</Text>
-        <Text style={[common.muted, { textAlign: 'center' }]}>Buka kasir terlebih dahulu untuk mulai membuat transaksi di {outlet?.name}.</Text>
-        {!!state.suggested && <Text style={common.muted}>Kas akhir sebelumnya: {rupiah(state.suggested)}</Text>}
-        <Field
-          label="Kas awal (Rp)"
-          keyboardType="number-pad"
-          placeholder="Rp0"
-          onChangeText={(text) => setOpening(text.replace(/\D/g, ''))}
-          value={opening ? rupiah(opening) : ''}
+    <Screen inTab title="Kasir">
+      <EmptyState
+        icon="lock"
+        title="Kasir belum dibuka"
+        description="Buka kasir untuk mulai menerima transaksi."
+        action={{ title: 'Buka Kasir', onPress: () => setSheetOpen(true) }}
+      />
+      {sheetOpen && (
+        <OpenShiftSheet
+          onClose={() => setSheetOpen(false)}
+          onDone={() => {
+            setSheetOpen(false);
+            load();
+          }}
         />
-        {!!error && <ErrorText>{error}</ErrorText>}
-        <Button title={busy ? 'Membuka...' : 'Buka Kasir'} disabled={busy || opening === ''} onPress={openShift} />
-      </Card>
+      )}
     </Screen>
   );
 }

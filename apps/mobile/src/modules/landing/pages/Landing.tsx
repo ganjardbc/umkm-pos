@@ -227,7 +227,7 @@ export default function Home() {
         >
           <View style={[styles.ring, { width: 140, height: 140, top: -55, right: -30 }]} />
           <Text style={styles.heroLabel}>Siap berjualan?</Text>
-          <Text style={styles.heroTitle}>Buka Kasir Sekarang</Text>
+          <Text style={styles.heroTitle}>Mulai Kasir Sekarang</Text>
           <View style={[styles.pill, styles.glass, { alignSelf: 'flex-start', marginTop: 4 }]}>
             <Icon name="desktop" size={12} color={colors.white} />
             <Text style={styles.pillText}>Mulai Transaksi</Text>
@@ -254,7 +254,7 @@ export default function Home() {
                   <Icon name="desktop" size={18} color={colors.white} />
                 </View>
                 <View style={{ flex: 1, gap: 1 }}>
-                  <Text style={styles.quickTitle} numberOfLines={1}>Buka Kasir</Text>
+                  <Text style={styles.quickTitle} numberOfLines={1}>Kasir POS</Text>
                   <Text style={styles.quickSub} numberOfLines={1}>Mulai transaksi</Text>
                 </View>
               </Pressable>

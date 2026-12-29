@@ -1,16 +1,14 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '../../../components/Button';
 import { ErrorText } from '../../../components/ErrorText';
-import { Field } from '../../../components/Field';
 import { Sheet } from '../../../components/Sheet';
 import { useAuth } from '../../../helpers/auth';
-import { rupiah } from '../../../helpers/format';
 import { toNumber } from '../../../helpers/number';
 import { lostAnswer } from '../../../services/api';
-import { common } from '../../../styles/common';
 import { lastClosingCash } from '../services/api';
+import { OpeningCashCard } from './OpeningCashCard';
 
 /** `onDone` runs when the shift is open, or when it may be (lost answer). */
 export function OpenShiftSheet(props: { onDone: () => void; onClose: () => void }) {
@@ -46,6 +44,7 @@ export function OpenShiftSheet(props: { onDone: () => void; onClose: () => void 
   return (
     <Sheet
       title="Buka Kasir"
+      subtitle={outlet?.name}
       busy={busy}
       onClose={props.onClose}
       footer={
@@ -55,13 +54,7 @@ export function OpenShiftSheet(props: { onDone: () => void; onClose: () => void 
         </View>
       }
     >
-      <Field label="Kas Awal" keyboardType="number-pad" onChangeText={(text) => setCash(text.replace(/\D/g, ''))} placeholder="Masukkan nominal (boleh 0)" value={cash ? rupiah(cash) : ''} />
-      {suggested !== null && (
-        <Text style={common.muted}>
-          Terisi dari kas akhir terakhir ({rupiah(suggested)}).
-          {cash !== '' && toNumber(cash) !== suggested ? ` Selisih ${rupiah(toNumber(cash) - suggested)}.` : ''}
-        </Text>
-      )}
+      <OpeningCashCard outletName={outlet?.name} value={cash} suggested={suggested} onChange={setCash} />
       {!!error && <ErrorText>{error}</ErrorText>}
     </Sheet>
   );
