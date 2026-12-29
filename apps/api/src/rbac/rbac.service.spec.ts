@@ -1,5 +1,9 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException, ConflictException } from '@nestjs/common';
+import {
+  NotFoundException,
+  ConflictException,
+  ForbiddenException,
+} from '@nestjs/common';
 import { RbacService } from './rbac.service';
 import { PrismaService } from '../database/prisma.service';
 import { PermissionsQueryDto } from './dto/permissions-query.dto';
@@ -28,6 +32,7 @@ describe('RbacService', () => {
     },
     user_roles: {
       findFirst: jest.fn(),
+      findMany: jest.fn(),
       create: jest.fn(),
       delete: jest.fn(),
     },
@@ -377,6 +382,72 @@ describe('RbacService', () => {
         expect.objectContaining({ where }),
       );
       expect(mockPrisma.permissions.count).toHaveBeenCalledWith({ where });
+    });
+  });
+
+  describe('getUserRoles', () => {
+    const otherId = 'user-2';
+    const rows = [{ user_id: userId, role_id: roleId }];
+
+    beforeEach(() => {
+      mockPrisma.user_roles.findFirst.mockResolvedValue(null);
+      mockPrisma.user_roles.findMany.mockResolvedValue(rows);
+      mockPrisma.users.findFirst.mockResolvedValue({ id: userId });
+    });
+
+    it('returns own roles without user.read, scoped by merchant', async () => {
+      await expect(
+        service.getUserRoles(merchantId, userId, userId),
+      ).resolves.toBe(rows);
+
+      expect(mockPrisma.user_roles.findFirst).not.toHaveBeenCalled();
+      expect(mockPrisma.users.findFirst).toHaveBeenCalledWith({
+        where: { id: userId, merchant_id: merchantId },
+      });
+      expect(mockPrisma.user_roles.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { user_id: userId, users: { merchant_id: merchantId } },
+        }),
+      );
+    });
+
+    it('returns a same-merchant user to a caller with user.read', async () => {
+      mockPrisma.user_roles.findFirst.mockResolvedValue({ user_id: otherId });
+
+      await expect(
+        service.getUserRoles(merchantId, otherId, userId),
+      ).resolves.toBe(rows);
+
+      expect(mockPrisma.user_roles.findFirst).toHaveBeenCalledWith({
+        where: {
+          user_id: otherId,
+          roles: {
+            role_permissions: {
+              some: { permissions: { code: 'user.read' } },
+            },
+          },
+        },
+      });
+    });
+
+    it('rejects another user without user.read', async () => {
+      await expect(
+        service.getUserRoles(merchantId, otherId, userId),
+      ).rejects.toThrow(ForbiddenException);
+
+      expect(mockPrisma.users.findFirst).not.toHaveBeenCalled();
+      expect(mockPrisma.user_roles.findMany).not.toHaveBeenCalled();
+    });
+
+    it('returns 404 for a user of another merchant', async () => {
+      mockPrisma.user_roles.findFirst.mockResolvedValue({ user_id: otherId });
+      mockPrisma.users.findFirst.mockResolvedValue(null);
+
+      await expect(
+        service.getUserRoles(merchantId, otherId, userId),
+      ).rejects.toThrow(NotFoundException);
+
+      expect(mockPrisma.user_roles.findMany).not.toHaveBeenCalled();
     });
   });
 });

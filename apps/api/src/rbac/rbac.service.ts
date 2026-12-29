@@ -1,5 +1,6 @@
 import {
   Injectable,
+  ForbiddenException,
   NotFoundException,
   ConflictException,
 } from '@nestjs/common';
@@ -315,9 +316,35 @@ export class RbacService {
     return { message: 'Role revoked from user successfully' };
   }
 
-  async getUserRoles(userId: string) {
+  async getUserRoles(merchantId: string, requesterId: string, userId: string) {
+    // Checked before the lookup so callers without it cannot probe user IDs.
+    if (userId !== requesterId) {
+      const allowed = await this.prisma.user_roles.findFirst({
+        where: {
+          user_id: requesterId,
+          roles: {
+            role_permissions: {
+              some: { permissions: { code: 'user.read' } },
+            },
+          },
+        },
+      });
+      if (!allowed) {
+        throw new ForbiddenException('Permission denied. Required: user.read');
+      }
+    }
+
+    const user = await this.prisma.users.findFirst({
+      where: { id: userId, merchant_id: merchantId },
+    });
+    if (!user) {
+      throw new NotFoundException(
+        'User not found or does not belong to your merchant',
+      );
+    }
+
     return this.prisma.user_roles.findMany({
-      where: { user_id: userId },
+      where: { user_id: userId, users: { merchant_id: merchantId } },
       include: {
         users: {
           select: { id: true, name: true, email: true, is_active: true },

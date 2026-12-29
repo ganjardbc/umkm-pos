@@ -123,13 +123,20 @@ export class RbacController {
     return this.rbacService.revokeRoleFromUser(merchantId, dto);
   }
 
+  // No @RequirePermission: reading your own roles is always allowed, so the
+  // service requires `user.read` only for other users.
   @Get('users/:userId/roles')
-  // @RequirePermission('role.read')
   @ApiOperation({
     summary: 'List all roles assigned to a user (with permissions)',
   })
   @ApiResponse({ status: 200, description: 'Return user role assignments' })
-  getUserRoles(@Param('userId') userId: string) {
-    return this.rbacService.getUserRoles(userId);
+  @ApiResponse({ status: 403, description: 'Missing user.read permission' })
+  @ApiResponse({ status: 404, description: 'User not found' })
+  getUserRoles(
+    @Param('userId') userId: string,
+    @CurrentUser('merchant_id') merchantId: string,
+    @CurrentUser('id') requesterId: string,
+  ) {
+    return this.rbacService.getUserRoles(merchantId, requesterId, userId);
   }
 }
