@@ -1,17 +1,20 @@
 import { useEffect, useState } from 'react';
-import { Share, StyleSheet, View } from 'react-native';
+import { Share, StyleSheet, Text, View } from 'react-native';
 
+import { AlertInfo } from '../../../components/AlertInfo';
 import { Button } from '../../../components/Button';
+import { Card } from '../../../components/Card';
 import { ErrorText } from '../../../components/ErrorText';
 import { Field } from '../../../components/Field';
-import { InfoRow } from '../../../components/InfoRow';
+import { Icon } from '../../../components/Icon';
 import { Sheet } from '../../../components/Sheet';
 import { useAuth } from '../../../helpers/auth';
-import { rupiah } from '../../../helpers/format';
+import { money, rupiah } from '../../../helpers/format';
 import { toNumber } from '../../../helpers/number';
 import { common } from '../../../styles/common';
+import { colors, font, radius, tags } from '../../../styles/theme';
 import { READ as TRANSACTION_READ } from '../../transaction/services/rbac';
-import { closeSummary, type Closed } from '../helpers/summary';
+import { closeSummary, differenceSeverity, show, type Closed } from '../helpers/summary';
 
 const DENOMINATIONS = [100000, 50000, 20000, 10000, 5000, 2000, 1000, 500, 200, 100];
 
@@ -24,7 +27,7 @@ export function CloseShiftSheet(props: { shiftId: string; onClosed: () => void; 
   const [cash, setCash] = useState('');
   const [counts, setCounts] = useState<Record<number, string> | null>(null);
   const [unpaid, setUnpaid] = useState(0);
-  const [summary, setSummary] = useState<[string, string][] | null>(null);
+  const [closedShift, setClosedShift] = useState<Closed | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -43,7 +46,7 @@ export function CloseShiftSheet(props: { shiftId: string; onClosed: () => void; 
   };
 
   const done = (closed: Closed) => {
-    setSummary(closeSummary(closed));
+    setClosedShift(closed);
     props.onClosed();
   };
 
@@ -61,21 +64,126 @@ export function CloseShiftSheet(props: { shiftId: string; onClosed: () => void; 
     setBusy(false);
   };
 
-  if (summary) {
+  if (closedShift) {
+    const summaryRows = closeSummary(closedShift);
+    const totalIn = Number(closedShift.total_cash_in ?? 0);
+    const totalOut = Number(closedShift.total_cash_out ?? 0);
+    const sales =
+      closedShift.expected_cash == null
+        ? null
+        : money(Number(closedShift.expected_cash) - Number(closedShift.opening_cash ?? 0) - totalIn + totalOut);
+    const diff = Number(closedShift.cash_difference ?? 0);
+    const severity = differenceSeverity(closedShift.cash_difference) ?? 'secondary';
+    const diffPalette = severity === 'danger' ? { bg: '#fef2f2', fg: colors.danger } : tags[severity];
+    const diffTitle =
+      closedShift.cash_difference == null
+        ? 'Selisih Kas'
+        : diff === 0
+          ? 'Kas Sesuai (Pas)'
+          : diff > 0
+            ? 'Selisih Lebih'
+            : 'Selisih Kurang';
+    const diffDisplay =
+      closedShift.cash_difference == null
+        ? '-'
+        : diff === 0
+          ? rupiah(0)
+          : `${diff > 0 ? '+' : '−'}${rupiah(Math.abs(diff))}`;
+
     return (
       <Sheet
         title="Ringkasan Tutup Kasir"
+        subtitle={outlet?.name}
         onClose={props.onClose}
         footer={
           <View style={styles.footerRow}>
-            <Button title="Bagikan" variant="outline" onPress={() => shareSummary(outlet?.name ?? '', summary)} style={styles.flexBtn} />
+            <Button
+              title="Bagikan"
+              icon="share"
+              variant="outline"
+              onPress={() => shareSummary(outlet?.name ?? '', summaryRows)}
+              style={styles.flexBtn}
+            />
             <Button title="Selesai" onPress={props.onClose} style={styles.flexBtn} />
           </View>
         }
       >
-        {summary.map(([label, value]) => (
-          <InfoRow key={label} label={label} value={value} />
-        ))}
+        {/* Hero */}
+        <View style={styles.hero}>
+          <View style={[styles.heroIcon, { backgroundColor: diffPalette.bg }]}>
+            <Icon
+              name={diff === 0 ? 'check' : 'warning'}
+              size={24}
+              color={diffPalette.fg}
+            />
+          </View>
+          <Text style={styles.heroTitle}>Shift Berhasil Ditutup</Text>
+          <Text style={styles.heroSubtitle}>
+            {diff === 0
+              ? 'Kas akhir di laci cocok dengan catatan sistem.'
+              : 'Terdapat selisih antara kas akhir dan catatan sistem.'}
+          </Text>
+        </View>
+
+        {/* Audit Difference Banner */}
+        <View style={[styles.diffBanner, { backgroundColor: diffPalette.bg }]}>
+          <Text style={[styles.diffLabel, { color: diffPalette.fg }]}>{diffTitle}</Text>
+          <Text style={[styles.diffValue, { color: diffPalette.fg }]}>{diffDisplay}</Text>
+        </View>
+
+        {/* 2-Column Comparison */}
+        <View style={styles.compareRow}>
+          <View style={styles.compareCard}>
+            <Text style={styles.compareLabel}>Kas Seharusnya</Text>
+            <Text adjustsFontSizeToFit numberOfLines={1} style={styles.compareValue}>
+              {show(closedShift.expected_cash)}
+            </Text>
+          </View>
+          <View style={styles.compareCard}>
+            <Text style={styles.compareLabel}>Kas Akhir</Text>
+            <Text adjustsFontSizeToFit numberOfLines={1} style={styles.compareValue}>
+              {show(closedShift.closing_cash)}
+            </Text>
+          </View>
+        </View>
+
+        {/* Structured Cashflow Breakdown */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Rincian Arus Kas</Text>
+          <Card style={styles.breakdownCard}>
+            <View style={styles.breakRow}>
+              <Text style={styles.breakKey}>Kas Awal</Text>
+              <Text style={styles.breakVal}>{show(closedShift.opening_cash)}</Text>
+            </View>
+            <View style={styles.breakRow}>
+              <Text style={styles.breakKey}>Penjualan Tunai</Text>
+              <Text style={styles.breakVal}>{show(sales)}</Text>
+            </View>
+            <View style={styles.breakRow}>
+              <Text style={styles.breakKey}>Kas Masuk</Text>
+              <Text style={[styles.breakVal, totalIn > 0 && { color: tags.success.fg }]}>
+                {totalIn > 0 ? `+${rupiah(totalIn)}` : rupiah(0)}
+              </Text>
+            </View>
+            <View style={styles.breakRow}>
+              <Text style={styles.breakKey}>Kas Keluar</Text>
+              <Text style={[styles.breakVal, totalOut > 0 && { color: colors.danger }]}>
+                {totalOut > 0 ? `−${rupiah(totalOut)}` : rupiah(0)}
+              </Text>
+            </View>
+
+            <View style={styles.dashedDivider} />
+
+            <View style={styles.breakRow}>
+              <Text style={styles.breakTotalKey}>Kas Seharusnya</Text>
+              <Text style={styles.breakTotalVal}>{show(closedShift.expected_cash)}</Text>
+            </View>
+            <View style={styles.breakRow}>
+              <Text style={styles.breakTotalKey}>Kas Akhir</Text>
+              <Text style={styles.breakTotalVal}>{show(closedShift.closing_cash)}</Text>
+            </View>
+          </Card>
+        </View>
       </Sheet>
     );
   }
@@ -92,7 +200,13 @@ export function CloseShiftSheet(props: { shiftId: string; onClosed: () => void; 
         </View>
       }
     >
-      {!!unpaid && <ErrorText>Ada {unpaid} pesanan belum dibayar. Anda tetap bisa menutup kasir.</ErrorText>}
+      {!!unpaid && (
+        <AlertInfo
+          severity="warn"
+          icon="warning"
+          description={`Ada ${unpaid} pesanan belum dibayar. Anda tetap bisa menutup kasir.`}
+        />
+      )}
       <Field label="Kas Akhir" keyboardType="number-pad" onChangeText={(text) => setCash(text.replace(/\D/g, ''))} placeholder="Masukkan nominal (boleh 0)" value={cash ? rupiah(cash) : ''} />
       <Button title={counts ? 'Sembunyikan hitung pecahan' : 'Hitung pecahan uang'} variant="secondary" onPress={() => setCounts(counts ? null : {})} />
       {counts && (
@@ -110,6 +224,60 @@ export function CloseShiftSheet(props: { shiftId: string; onClosed: () => void; 
 }
 
 const styles = StyleSheet.create({
+  hero: { alignItems: 'center', gap: 6, paddingTop: 4 },
+  heroIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: radius.full,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 2,
+  },
+  heroTitle: { fontSize: font.title, fontWeight: '800', color: colors.text, textAlign: 'center' },
+  heroSubtitle: { fontSize: font.caption, color: colors.muted, textAlign: 'center' },
+
+  diffBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: radius.xl,
+  },
+  diffLabel: { fontSize: font.body, fontWeight: '700' },
+  diffValue: { fontSize: font.title, fontWeight: '800' },
+
+  compareRow: { flexDirection: 'row', gap: 10 },
+  compareCard: {
+    flex: 1,
+    backgroundColor: colors.white,
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: colors.divider,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    gap: 4,
+  },
+  compareLabel: { fontSize: font.caption, color: colors.muted, fontWeight: '600' },
+  compareValue: { fontSize: font.lead, fontWeight: '800', color: colors.text },
+
+  section: { gap: 8 },
+  sectionTitle: {
+    fontSize: font.caption,
+    fontWeight: '700',
+    color: colors.muted,
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+    paddingHorizontal: 2,
+  },
+  breakdownCard: { paddingVertical: 14, paddingHorizontal: 16, gap: 10 },
+  breakRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
+  breakKey: { fontSize: font.label, color: colors.muted },
+  breakVal: { fontSize: font.label, fontWeight: '600', color: colors.text },
+  dashedDivider: { borderBottomWidth: 1, borderStyle: 'dashed', borderColor: colors.border, marginVertical: 2 },
+  breakTotalKey: { fontSize: font.body, fontWeight: '700', color: colors.text },
+  breakTotalVal: { fontSize: font.body, fontWeight: '800', color: colors.text },
+
   footerRow: { flexDirection: 'row', gap: 10 },
   flexBtn: { flex: 1 },
 });
