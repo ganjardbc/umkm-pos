@@ -142,8 +142,8 @@ export default function Opname() {
               <FilterChips
                 items={[
                   { value: 'all' as Filter, label: `Semua (${total})` },
-                  { value: 'uncounted' as Filter, label: `Belum (${uncounted})` },
-                  { value: 'diff' as Filter, label: `Selisih (${differing})` },
+                  { value: 'uncounted' as Filter, label: `Belum dihitung (${uncounted})` },
+                  { value: 'diff' as Filter, label: `Ada selisih (${differing})` },
                 ]}
                 selected={filter}
                 onSelect={setFilter}
