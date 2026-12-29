@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { ErrorText } from '../../../components/ErrorText';
-import { time } from '../../../helpers/format';
-import { Button } from '../../../components/Button';
 import { AlertInfo } from '../../../components/AlertInfo';
-import { Card } from '../../../components/Card';
+import { Button } from '../../../components/Button';
 import { EmptyState } from '../../../components/EmptyState';
 import { ErrorRetry } from '../../../components/ErrorRetry';
+import { ErrorText } from '../../../components/ErrorText';
 import { Icon } from '../../../components/Icon';
 import { Loading } from '../../../components/Loading';
 import { LoadingOverlay } from '../../../components/LoadingOverlay';
@@ -16,8 +14,9 @@ import { Screen } from '../../../components/Screen';
 import { Sheet } from '../../../components/Sheet';
 import { Tabs } from '../../../components/Tabs';
 import { useAuth } from '../../../helpers/auth';
-import { common } from '../../../styles/common';
-import { colors, tags } from '../../../styles/theme';
+import { time } from '../../../helpers/format';
+import { useFocusEffect } from '../../../helpers/useFocusEffect';
+import { colors, font, radius, tags } from '../../../styles/theme';
 import { SHIFT_OPEN } from '../../cashier/services/rbac';
 import { CashEntries, type CashEntryRow } from '../components/CashEntries';
 import { CashEntryForm } from '../components/CashEntryForm';
@@ -27,7 +26,6 @@ import { Participants, type Participant } from '../components/Participants';
 import { ShiftHistory } from '../components/ShiftHistory';
 import { duration, show, type Money } from '../helpers/summary';
 import { SHIFT_UPDATE } from '../services/rbac';
-import { useFocusEffect } from '../../../helpers/useFocusEffect';
 
 type Shift = {
   id: string;
@@ -140,16 +138,6 @@ export default function ShiftPage() {
       : ({ icon: 'eye', severity: 'warn', note: 'Anda bukan kasir bertugas saat ini. Untuk ikut bertugas, minta penanggung jawab menambahkan Anda.' } as const);
   // Newest first; a copy, so the loaded shift is not reordered.
   const recent = [...(shift?.cash_entries ?? [])].reverse();
-  const money = shift
-    ? [
-        ['Kas Awal', show(shift.opening_cash), 'Saat kasir dibuka'],
-        ['Kas Masuk', show(shift.total_cash_in ?? 0), `${count('in')} catatan`],
-        ['Kas Keluar', show(shift.total_cash_out ?? 0), `${count('out')} catatan`],
-        ['Transaksi', String(shift.total_transactions ?? 0), 'Tidak termasuk yang dibatalkan'],
-      ]
-    : [];
-
-  // Shown next to the pinned buttons when there are any, so it is seen wherever the page is scrolled.
   const failure = !!actionError && <ErrorText assertive>{actionError}</ErrorText>;
 
   return (
@@ -160,13 +148,9 @@ export default function ShiftPage() {
         canRecord && (
           <>
             {failure}
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <View style={{ flex: 1 }}>
-                <Button title="+ Kas Masuk" disabled={busy} onPress={() => setSheet('in')} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Button title="- Kas Keluar" variant="danger" disabled={busy} onPress={() => setSheet('out')} />
-              </View>
+            <View style={styles.footerRow}>
+              <Button title="+ Kas Masuk" disabled={busy} onPress={() => setSheet('in')} style={styles.flexBtn} />
+              <Button title="- Kas Keluar" variant="danger" disabled={busy} onPress={() => setSheet('out')} style={styles.flexBtn} />
             </View>
           </>
         )
@@ -192,47 +176,80 @@ export default function ShiftPage() {
       {!(shift && canRecord) && failure}
       {shift && (
         <>
-          <Card>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <View style={{ flex: 1, gap: 4 }}>
-                <Text style={common.bold}>Kasir sedang buka</Text>
-                <Text style={common.muted}>{duration(shift.start_time, now)}</Text>
+          {/* Live Status Banner */}
+          <View style={[styles.statusCard, { borderLeftColor: tags[state.severity].fg }]}>
+            <View style={styles.statusTop}>
+              <View style={styles.statusTitleRow}>
+                <View style={[styles.statusDot, { backgroundColor: tags[state.severity].fg }]} />
+                <Text style={styles.statusTitle}>Kasir Sedang Buka</Text>
               </View>
-              <View style={[common.stepNumber, { backgroundColor: tags[state.severity].bg }]}>
-                <Icon name={state.icon} color={tags[state.severity].fg} />
+              <View style={[styles.durationPill, { backgroundColor: tags[state.severity].bg }]}>
+                <Text style={[styles.durationText, { color: tags[state.severity].fg }]}>
+                  {duration(shift.start_time, now)}
+                </Text>
               </View>
             </View>
-            <AlertInfo
-              severity="info"
-              icon="info"
-              description={`Dibuka ${owner} pukul ${time(shift.start_time)}`}
-            />
-            {!!state.note && <AlertInfo severity={state.severity} icon={state.icon} description={state.note} />}
-          </Card>
+            <Text style={styles.statusMeta}>
+              Dibuka oleh {owner} · pukul {time(shift.start_time)}
+            </Text>
+          </View>
 
-          <Card>
-            {shift.expected_cash_live != null ? (
-              <View style={{ gap: 4 }}>
-                <Text style={common.muted}>Kas Seharusnya</Text>
-                <Text style={common.title}>{show(shift.expected_cash_live)}</Text>
-                <Text style={common.muted}>Hanya terlihat oleh pemilik. Diperbarui saat halaman dimuat ulang.</Text>
-              </View>
-            ) : (
-              <View style={styles.hidden}>
-                <Text style={common.value}>Kas seharusnya disembunyikan</Text>
-                <Text style={common.muted}>Hitung uang di laci dulu. Angka sistem muncul setelah kas akhir diisi.</Text>
-              </View>
-            )}
-            <View style={[common.chips, common.divided]}>
-              {money.map(([label, value, hint]) => (
-                <View key={label} style={styles.money}>
-                  <Text style={common.muted}>{label}</Text>
-                  <Text style={common.bold}>{value}</Text>
-                  <Text style={common.muted}>{hint}</Text>
+          {!!state.note && <AlertInfo severity={state.severity} icon={state.icon} description={state.note} />}
+
+          {/* Expected Cash Highlight */}
+          {shift.expected_cash_live != null ? (
+            <View style={styles.expectedCard}>
+              <View style={styles.expectedTop}>
+                <Text style={styles.expectedLabel}>Kas Seharusnya</Text>
+                <View style={styles.ownerBadge}>
+                  <Icon name="eye" size={11} color={colors.muted} />
+                  <Text style={styles.ownerBadgeText}>Pemilik</Text>
                 </View>
-              ))}
+              </View>
+              <Text adjustsFontSizeToFit numberOfLines={1} style={styles.expectedAmount}>
+                {show(shift.expected_cash_live)}
+              </Text>
+              <Text style={styles.expectedHint}>Diperbarui saat halaman dimuat ulang.</Text>
             </View>
-          </Card>
+          ) : (
+            <View style={styles.hiddenCard}>
+              <View style={styles.hiddenIcon}>
+                <Icon name="eyeSlash" size={16} color={colors.muted} />
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={styles.hiddenTitle}>Kas seharusnya disembunyikan</Text>
+                <Text style={styles.hiddenDesc}>Hitung uang di laci dulu. Angka sistem muncul setelah kas akhir diisi.</Text>
+              </View>
+            </View>
+          )}
+
+          {/* 2x2 Shift Metrics Grid */}
+          <View style={styles.grid}>
+            <View style={styles.metricCard}>
+              <Text style={styles.metricLabel}>Kas Awal</Text>
+              <Text adjustsFontSizeToFit numberOfLines={1} style={styles.metricVal}>{show(shift.opening_cash)}</Text>
+              <Text style={styles.metricHint}>Saat kasir dibuka</Text>
+            </View>
+            <View style={styles.metricCard}>
+              <Text style={styles.metricLabel}>Transaksi</Text>
+              <Text style={styles.metricVal}>{shift.total_transactions ?? 0}</Text>
+              <Text style={styles.metricHint}>Transaksi aktif</Text>
+            </View>
+            <View style={styles.metricCard}>
+              <Text style={styles.metricLabel}>Kas Masuk</Text>
+              <Text adjustsFontSizeToFit numberOfLines={1} style={[styles.metricVal, { color: tags.success.fg }]}>
+                {show(shift.total_cash_in ?? 0)}
+              </Text>
+              <Text style={styles.metricHint}>{count('in')} catatan</Text>
+            </View>
+            <View style={styles.metricCard}>
+              <Text style={styles.metricLabel}>Kas Keluar</Text>
+              <Text adjustsFontSizeToFit numberOfLines={1} style={[styles.metricVal, { color: colors.danger }]}>
+                {show(shift.total_cash_out ?? 0)}
+              </Text>
+              <Text style={styles.metricHint}>{count('out')} catatan</Text>
+            </View>
+          </View>
 
           <CashEntries
             entries={recent.slice(0, 3)}
@@ -243,7 +260,7 @@ export default function ShiftPage() {
 
           {/* Set apart so it is not mistaken for the red button pinned below. */}
           {canClose && (
-            <View style={{ marginTop: 24 }}>
+            <View style={styles.closeSection}>
               <Button
                 title="Tutup Kasir"
                 variant="danger"
@@ -296,6 +313,87 @@ export default function ShiftPage() {
 }
 
 const styles = StyleSheet.create({
-  money: { flexGrow: 1, flexBasis: '46%', gap: 4 },
-  hidden: { gap: 4, padding: 12, borderRadius: 12, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.border },
+  statusCard: {
+    backgroundColor: colors.white,
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: colors.divider,
+    borderLeftWidth: 4,
+    paddingVertical: 13,
+    paddingHorizontal: 14,
+    gap: 6,
+  },
+  statusTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  statusTitleRow: { flexDirection: 'row', alignItems: 'center', gap: 8, flex: 1 },
+  statusDot: { width: 8, height: 8, borderRadius: radius.full },
+  statusTitle: { fontSize: font.body, fontWeight: '700', color: colors.text },
+  durationPill: { paddingVertical: 3, paddingHorizontal: 10, borderRadius: radius.full },
+  durationText: { fontSize: 11, fontWeight: '700' },
+  statusMeta: { fontSize: font.caption, color: colors.muted },
+
+  expectedCard: {
+    backgroundColor: colors.white,
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: colors.divider,
+    paddingVertical: 15,
+    paddingHorizontal: 16,
+    gap: 4,
+  },
+  expectedTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  expectedLabel: { fontSize: font.caption, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
+  ownerBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingVertical: 2,
+    paddingHorizontal: 8,
+    borderRadius: radius.full,
+    backgroundColor: colors.imageBg,
+  },
+  ownerBadgeText: { fontSize: 11, fontWeight: '600', color: colors.muted },
+  expectedAmount: { fontSize: 28, fontWeight: '800', color: colors.text, letterSpacing: -0.5, marginTop: 2 },
+  expectedHint: { fontSize: font.caption, color: colors.muted },
+
+  hiddenCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 14,
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: colors.border,
+    backgroundColor: colors.imageBg,
+  },
+  hiddenIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: radius.full,
+    backgroundColor: colors.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  hiddenTitle: { fontSize: font.label, fontWeight: '700', color: colors.text },
+  hiddenDesc: { fontSize: font.caption, color: colors.muted, lineHeight: 17 },
+
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  metricCard: {
+    flexGrow: 1,
+    flexBasis: '46%',
+    backgroundColor: colors.white,
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: colors.divider,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    gap: 3,
+  },
+  metricLabel: { fontSize: font.caption, fontWeight: '600', color: colors.muted },
+  metricVal: { fontSize: font.lead, fontWeight: '800', color: colors.text },
+  metricHint: { fontSize: 11, color: colors.faint },
+
+  closeSection: { paddingTop: 12 },
+  footerRow: { flexDirection: 'row', gap: 10 },
+  flexBtn: { flex: 1 },
 });
