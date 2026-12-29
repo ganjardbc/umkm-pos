@@ -67,6 +67,13 @@ export default function Account() {
   // The API has no self-service endpoint: changing your own photo needs user.update.
   const canEditPhoto = outlet.permissions.includes(USER_UPDATE) && outlet.permissions.includes(UPLOAD_CREATE);
 
+  const accountInfo: { icon: IconName; color: string; bg: string; label: string; value: string }[] = profile
+    ? [
+        { icon: 'user', color: stats.purple, bg: '#f5f3ff', label: 'Nama Pengguna', value: `@${profile.username}` },
+        { icon: 'globe', color: stats.blue, bg: '#eff6ff', label: 'Email', value: profile.email },
+      ]
+    : [];
+
   const allItems: AccountItem[] = [
     {
       show: outlet.permissions.includes(PASSWORD_UPDATE),
@@ -115,83 +122,110 @@ export default function Account() {
     ]);
 
   return (
-    <Screen title="Akun">
-      {!!error && <ErrorRetry message={`Gagal memuat profil. ${error}`} onRetry={load} />}
-      {!profile && !error && <Loading />}
-      {profile && (
-        <Card>
-          <View style={common.between}>
-            <View style={{ flex: 1, gap: 8 }}>
-              <Text style={common.title}>{profile.name}</Text>
-              {outlet.permissions.includes(PROFILE_UPDATE) && (
-                <Button small variant="secondary" title="Edit Profil" onPress={() => router.push('/profile/edit')} />
-              )}
+    <View style={common.fill}>
+      <Screen title="Akun" inTab>
+        {!!error && <ErrorRetry message={`Gagal memuat profil. ${error}`} onRetry={load} />}
+        {!profile && !error && <Loading />}
+        {profile && (
+          <>
+            {/* User Identity (no card wrapper, round avatar on right) */}
+            <View style={styles.heroSection}>
+              <View style={styles.heroTop}>
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Text accessibilityRole="header" style={common.title} numberOfLines={2}>{profile.name}</Text>
+                  <Text style={common.muted} numberOfLines={1}>@{profile.username}</Text>
+                  {outlet.permissions.includes(PROFILE_UPDATE) && (
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => router.push('/profile/edit')}
+                      style={({ pressed }) => [styles.editPill, pressed && { opacity: 0.75 }]}
+                    >
+                      <Text style={styles.editPillText}>Edit Profil</Text>
+                      <Icon name="chevronRight" size={10} color={colors.primary600} />
+                    </Pressable>
+                  )}
+                </View>
+                <ImageEditBadge
+                  label="Ganti foto profil"
+                  busy={image.busy}
+                  onPress={canEditPhoto ? () => image.edit('Foto Profil', !!profile.avatar) : undefined}
+                >
+                  <Avatar uri={profile.avatar} name={profile.name} label="Foto profil" size={68} round />
+                </ImageEditBadge>
+              </View>
+              {!!image.error &&
+                (image.retry ? <ErrorRetry message={image.error} onRetry={image.retry} /> : <ErrorText>{image.error}</ErrorText>)}
             </View>
-            <ImageEditBadge
-              label="Ganti foto profil"
-              busy={image.busy}
-              onPress={canEditPhoto ? () => image.edit('Foto Profil', !!profile.avatar) : undefined}
-            >
-              <Avatar uri={profile.avatar} name={profile.name} label="Foto profil" size={56} round />
-            </ImageEditBadge>
-          </View>
-          <LoadingOverlay visible={image.saving} label="Menyimpan..." />
-          {!!image.error &&
-            (image.retry ? (
-              <ErrorRetry message={image.error} onRetry={image.retry} />
-            ) : (
-              <ErrorText>{image.error}</ErrorText>
-            ))}
-          <View style={[common.divided, styles.grid]}>
-            {[
-              ['Nama Pengguna', profile.username],
-              ['Email', profile.email],
-            ].map(([label, value]) => (
-              <View key={label} style={styles.field}>
-                <Text style={common.muted}>{label}</Text>
-                <Text style={common.message}>{value}</Text>
-              </View>
-            ))}
-          </View>
-        </Card>
-      )}
 
-      {items.length > 0 && (
-        <Card style={styles.listCard}>
-          <Text accessibilityRole="header" style={styles.sectionTitle}>Keamanan & Akun</Text>
-          {items.map((item, i) => (
-            <Pressable
-              key={item.route}
-              accessibilityRole="button"
-              onPress={() => router.push(item.route as never)}
-              style={({ pressed }) => [
-                styles.row,
-                i > 0 && styles.rowDivider,
-                pressed && { opacity: 0.7 },
-              ]}
-            >
-              <View style={[styles.rowIcon, { backgroundColor: item.bg }]}>
-                <Icon name={item.icon} size={18} color={item.color} />
-              </View>
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={[common.productName, item.danger && { color: colors.danger }]}>{item.label}</Text>
-                <Text style={common.muted}>{item.description}</Text>
-              </View>
-              <Icon name="chevronRight" size={12} color={colors.faint} />
-            </Pressable>
-          ))}
-        </Card>
-      )}
+            {/* Account Info Card */}
+            <Card style={styles.listCard}>
+              <Text accessibilityRole="header" style={styles.sectionTitle}>Informasi Akun</Text>
+              {accountInfo.map((item, i) => (
+                <View key={item.label} style={[styles.row, i > 0 && styles.rowDivider]}>
+                  <View style={[styles.infoIcon, { backgroundColor: item.bg }]}>
+                    <Icon name={item.icon} size={16} color={item.color} />
+                  </View>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Text style={common.muted}>{item.label}</Text>
+                    <Text style={common.message} numberOfLines={1}>{item.value}</Text>
+                  </View>
+                </View>
+              ))}
+            </Card>
+          </>
+        )}
 
-      <Button title="Keluar" variant="secondary" onPress={confirmSignOut} />
-      <Text style={common.version}>Versi {Constants.expoConfig?.version}</Text>
-    </Screen>
+        {items.length > 0 && (
+          <Card style={styles.listCard}>
+            <Text accessibilityRole="header" style={styles.sectionTitle}>Keamanan & Akun</Text>
+            {items.map((item, i) => (
+              <Pressable
+                key={item.route}
+                accessibilityRole="button"
+                onPress={() => router.push(item.route as never)}
+                style={({ pressed }) => [
+                  styles.row,
+                  i > 0 && styles.rowDivider,
+                  pressed && { opacity: 0.7 },
+                ]}
+              >
+                <View style={[styles.rowIcon, { backgroundColor: item.bg }]}>
+                  <Icon name={item.icon} size={18} color={item.color} />
+                </View>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={[common.productName, item.danger && { color: colors.danger }]}>{item.label}</Text>
+                  <Text style={common.muted}>{item.description}</Text>
+                </View>
+                <Icon name="chevronRight" size={12} color={colors.faint} />
+              </Pressable>
+            ))}
+          </Card>
+        )}
+
+        <Button title="Keluar" variant="secondary" onPress={confirmSignOut} />
+        <Text style={common.version}>Versi {Constants.expoConfig?.version}</Text>
+      </Screen>
+      <LoadingOverlay visible={image.saving} label="Menyimpan..." />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 12 },
-  field: { width: '50%', gap: 2, paddingRight: 8 },
+  heroSection: { paddingHorizontal: 2, paddingVertical: 4, gap: 10 },
+  heroTop: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  editPill: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginTop: 4,
+    paddingVertical: 5,
+    paddingHorizontal: 11,
+    borderRadius: radius.full,
+    backgroundColor: colors.primary50,
+  },
+  editPillText: { fontSize: font.caption, fontWeight: '700', color: colors.primary600 },
+
   listCard: { paddingVertical: 14, paddingHorizontal: 14, gap: 4 },
   sectionTitle: {
     fontSize: font.caption,
@@ -203,5 +237,6 @@ const styles = StyleSheet.create({
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
   rowDivider: { borderTopWidth: 1, borderColor: colors.divider },
+  infoIcon: { width: 34, height: 34, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   rowIcon: { width: 38, height: 38, borderRadius: radius.xl, alignItems: 'center', justifyContent: 'center' },
 });

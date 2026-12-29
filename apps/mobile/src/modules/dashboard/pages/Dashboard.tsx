@@ -1,12 +1,13 @@
-import { Redirect } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useCallback, useRef, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Card } from '../../../components/Card';
 import { DateRangeField } from '../../../components/DateRangeField';
 import { EmptyState } from '../../../components/EmptyState';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { FilterChips } from '../../../components/FilterChips';
+import { Icon } from '../../../components/Icon';
 import { Loading } from '../../../components/Loading';
 import { Screen } from '../../../components/Screen';
 import { useAuth } from '../../../helpers/auth';
@@ -14,7 +15,7 @@ import { lastDays, sameDay, ymd, type Range } from '../../../helpers/calendar';
 import { rupiah } from '../../../helpers/format';
 import { useFocusEffect } from '../../../helpers/useFocusEffect';
 import { common } from '../../../styles/common';
-import { stats } from '../../../styles/theme';
+import { colors, font, radius, stats, tags } from '../../../styles/theme';
 import { SHIFT_READ } from '../../shift/services/rbac';
 import { Bar } from '../components/Bar';
 import { Stat } from '../components/Stat';
@@ -62,7 +63,7 @@ export default function Dashboard() {
         request<Report>(`/reports/dashboard?${query}&limit=10`),
         request<Day[]>(`/reports/daily?${query}`),
         request<Report['summary']>(`/reports/summary?${todayQuery}`),
-        // Needs stock.read; without it the card is simply left out.
+        // Needs stock.read; without it the badge is simply left out.
         outlet.permissions.includes(STOCK_READ)
           ? request<{ meta: { total: number } }>(`/stock/inventory?outlet_id=${outlet.id}&low_stock_only=true&limit=1`).catch(() => null)
           : null,
@@ -103,45 +104,81 @@ export default function Dashboard() {
     if (next.from) setRange({ from: next.from, to: next.to ?? next.from });
   };
 
-  const section = (title: string, rows: { key: string; label: string; value: number }[]) => (
-    <Card>
-      <Text style={common.productName}>{title}</Text>
-      {!rows.length && <EmptyState icon="dashboard" title="Belum ada data" />}
-      {rows.map(({ key, ...row }) => (
-        <Bar key={key} {...row} max={Math.max(...rows.map((r) => r.value))} />
-      ))}
-    </Card>
-  );
+  const section = (title: string, rows: { key: string; label: string; value: number }[]) => {
+    const max = Math.max(0, ...rows.map((r) => r.value));
+    return (
+      <Card style={styles.sectionCard}>
+        <Text accessibilityRole="header" style={styles.sectionTitle}>{title}</Text>
+        {!rows.length && <EmptyState icon="dashboard" title="Belum ada data" />}
+        {rows.map(({ key, ...row }) => (
+          <Bar key={key} {...row} max={max} />
+        ))}
+      </Card>
+    );
+  };
 
   return (
     <Screen title="Dashboard">
-      <FilterChips
-        items={PERIODS.map((p) => ({ value: p.days, label: p.label }))}
-        selected={selectedPreset}
-        onSelect={(d) => setRange(lastDays(d))}
-      />
-      <DateRangeField title="Periode" value={range} onChange={onRangeChange} allowClear={false} />
       {!!error && <ErrorRetry message={error} onRetry={load} />}
       {!data && !error && <Loading />}
       {data && (
         <>
-          <View style={common.chips}>
-            <Stat label="Penjualan Hari Ini" value={rupiah(data.today.sales)} color={stats.blue} />
-            <Stat label="Transaksi Hari Ini" value={data.today.transactions} color={stats.green} />
-            {data.today.lowStock !== null && <Stat label="Stok Menipis" value={data.today.lowStock} color={stats.red} />}
-            {data.today.activeShifts !== null && <Stat label="Kasir Aktif" value={data.today.activeShifts} color={stats.purple} />}
+          {/* Today's Hero Card */}
+          <View style={styles.hero}>
+            <View style={[styles.ring, { width: 150, height: 150, top: -60, right: -35 }]} />
+            <View style={[styles.ring, { width: 96, height: 96, bottom: -48, right: 64 }]} />
+            <Text style={styles.heroLabel}>Penjualan hari ini · {outlet?.name}</Text>
+            <Text adjustsFontSizeToFit numberOfLines={1} style={styles.heroValue}>
+              {rupiah(data.today.sales)}
+            </Text>
+            <View style={styles.pills}>
+              <View style={[styles.pill, styles.glass]}>
+                <Icon name="cart" size={12} color={colors.white} />
+                <Text style={styles.pillText}>{data.today.transactions} transaksi</Text>
+              </View>
+              {data.today.activeShifts !== null && (
+                <View style={[styles.pill, styles.glass]}>
+                  <Icon name="clock" size={12} color={colors.white} />
+                  <Text style={styles.pillText}>{data.today.activeShifts} kasir aktif</Text>
+                </View>
+              )}
+              {data.today.lowStock !== null && data.today.lowStock > 0 && (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => router.push('/products')}
+                  style={[styles.pill, styles.lowPill]}
+                >
+                  <Icon name="warning" size={12} color={tags.danger.fg} />
+                  <Text style={[styles.pillText, { color: tags.danger.fg }]}>{data.today.lowStock} stok menipis</Text>
+                  <Icon name="chevronRight" size={10} color={tags.danger.fg} />
+                </Pressable>
+              )}
+            </View>
           </View>
-          <Text style={common.productName}>Ringkasan Penjualan</Text>
+
+          {/* Period Filter */}
+          <View style={{ gap: 8 }}>
+            <FilterChips
+              items={PERIODS.map((p) => ({ value: p.days, label: p.label }))}
+              selected={selectedPreset}
+              onSelect={(d) => setRange(lastDays(d))}
+            />
+            <DateRangeField title="Periode" value={range} onChange={onRangeChange} allowClear={false} />
+          </View>
+
+          {/* Sales Summary */}
+          <Text accessibilityRole="header" style={styles.sectionTitle}>Ringkasan Penjualan</Text>
           <View style={common.chips}>
             <Stat label="Total Penjualan" value={rupiah(data.report.summary.total_sales)} color={stats.blue} />
             <Stat label="Total Transaksi" value={data.report.summary.total_transactions} color={stats.green} />
-            <Stat label="Rata-rata Penjualan Harian" value={rupiah(Math.round(data.report.summary.avg_daily_sales))} color={stats.orange} />
+            <Stat label="Rata-rata / Hari" value={rupiah(Math.round(data.report.summary.avg_daily_sales))} color={stats.orange} />
             <Stat
-              label="Rata-rata Transaksi Harian"
+              label="Transaksi / Hari"
               value={data.report.summary.avg_daily_transactions.toLocaleString('id-ID', { maximumFractionDigits: 1 })}
               color={stats.purple}
             />
           </View>
+
           {section(
             'Tren Penjualan Harian',
             data.daily.map((d) => ({
@@ -171,3 +208,35 @@ export default function Dashboard() {
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  hero: {
+    backgroundColor: tags.warn.fg,
+    borderRadius: 20,
+    padding: 18,
+    gap: 6,
+    overflow: 'hidden',
+    shadowColor: tags.warn.fg,
+    shadowOpacity: 0.1,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+  },
+  ring: { position: 'absolute', borderRadius: radius.full, backgroundColor: 'rgba(255,255,255,0.14)' },
+  heroLabel: { fontSize: font.label, fontWeight: '600', color: 'rgba(255,255,255,0.92)' },
+  heroValue: { fontSize: 32, fontWeight: '800', color: colors.white, letterSpacing: -0.5 },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
+  pill: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 5, paddingHorizontal: 10, borderRadius: radius.full },
+  glass: { backgroundColor: 'rgba(255,255,255,0.2)' },
+  lowPill: { backgroundColor: colors.white },
+  pillText: { fontSize: font.caption, fontWeight: '600', color: colors.white },
+
+  sectionCard: { paddingVertical: 14, paddingHorizontal: 14, gap: 12 },
+  sectionTitle: {
+    fontSize: font.caption,
+    fontWeight: '700',
+    color: colors.muted,
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+  },
+});

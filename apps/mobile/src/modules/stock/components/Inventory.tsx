@@ -2,10 +2,12 @@ import { useCallback, useState, type ReactElement } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Avatar } from '../../../components/Avatar';
 import { Card } from '../../../components/Card';
 import { EmptyState } from '../../../components/EmptyState';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { ErrorText } from '../../../components/ErrorText';
+import { Icon } from '../../../components/Icon';
 import { Loading } from '../../../components/Loading';
 import { SearchInput } from '../../../components/SearchInput';
 import { Tag } from '../../../components/Tag';
@@ -13,6 +15,7 @@ import { useAuth } from '../../../helpers/auth';
 import { useFocusEffect } from '../../../helpers/useFocusEffect';
 import { usePaginatedList } from '../../../helpers/usePaginatedList';
 import { common } from '../../../styles/common';
+import { colors, font, radius, tags } from '../../../styles/theme';
 import { stockTag, type Product } from '../../cashier/helpers/cart';
 import { useCategoryFilter } from '../../cashier/hooks/useCategoryFilter';
 import { useStockAdjust } from '../hooks/useStockAdjust';
@@ -53,7 +56,7 @@ export function Inventory({ header }: { header: ReactElement }) {
         data={products ?? []}
         keyExtractor={(p) => p.id}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[common.page, { paddingBottom: Math.max(insets.bottom, 16) }]}
+        contentContainerStyle={[common.page, { paddingBottom: canAdjust ? 16 : Math.max(insets.bottom, 16) }]}
         refreshing={false}
         onRefresh={() => load(1)}
         onEndReached={loadMore}
@@ -69,18 +72,46 @@ export function Inventory({ header }: { header: ReactElement }) {
           </View>
         }
         ListFooterComponent={fetching > 1 ? <Loading /> : undefined}
-        ListEmptyComponent={error ? undefined : products && !fetching ? <EmptyState icon="box" title={search || category ? 'Produk tidak ditemukan' : 'Belum ada produk'} /> : <Loading />}
+        ListEmptyComponent={
+          error ? undefined : products && !fetching ? (
+            <EmptyState
+              icon="warehouse"
+              title={search || category ? 'Produk tidak ditemukan' : 'Belum ada produk'}
+              description={search || category ? 'Coba kata kunci atau kategori lain.' : undefined}
+            />
+          ) : (
+            <Loading />
+          )
+        }
         renderItem={({ item }) => {
           const stock = stockTag(item.stock_qty, item.min_stock);
+          const badgeColors = stock ? tags[stock.severity] : { bg: '#f0fdf4', fg: colors.success };
           return (
             // Without the permission it is a plain card, not a dead button.
-            <Card onPress={canAdjust ? () => adjust(item) : undefined} style={styles.item}>
-              <View style={{ flex: 1, gap: 4 }}>
-                <Text style={common.productName}>{item.name}</Text>
-                <Text style={common.muted}>{item.product_categories?.name ?? '-'}</Text>
-                {stock && <Tag {...stock} />}
+            <Card onPress={canAdjust ? () => adjust(item) : undefined} style={styles.card}>
+              <View style={styles.row}>
+                <Avatar uri={item.thumbnail} name={item.name} size={46} />
+                <View style={{ flex: 1, gap: 3 }}>
+                  <Text numberOfLines={1} style={common.productName}>{item.name}</Text>
+                  <Text numberOfLines={1} style={common.muted}>
+                    {item.product_categories?.name ?? 'Tanpa kategori'}
+                  </Text>
+                  {stock && (
+                    <View style={styles.badges}>
+                      <Tag {...stock} />
+                    </View>
+                  )}
+                </View>
+                <View style={styles.qtyCol}>
+                  <View style={[styles.qtyBadge, { backgroundColor: badgeColors.bg }]}>
+                    <Text accessibilityLabel={`Stok ${item.stock_qty}`} style={[styles.qtyText, { color: badgeColors.fg }]}>
+                      {item.stock_qty}
+                    </Text>
+                  </View>
+                  {!!item.min_stock && <Text style={styles.minText}>Min {item.min_stock}</Text>}
+                </View>
+                {canAdjust && <Icon name="chevronRight" size={12} color={colors.faint} />}
               </View>
-              <Text accessibilityLabel={`Stok ${item.stock_qty}`} style={common.price}>{item.stock_qty}</Text>
             </Card>
           );
         }}
@@ -91,5 +122,11 @@ export function Inventory({ header }: { header: ReactElement }) {
 }
 
 const styles = StyleSheet.create({
-  item: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
+  card: { paddingVertical: 13, paddingHorizontal: 14 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 2 },
+  qtyCol: { alignItems: 'flex-end', gap: 2 },
+  qtyBadge: { minWidth: 44, paddingVertical: 4, paddingHorizontal: 10, borderRadius: radius.md, alignItems: 'center' },
+  qtyText: { fontSize: font.lead, fontWeight: '700' },
+  minText: { fontSize: 11, color: colors.faint },
 });

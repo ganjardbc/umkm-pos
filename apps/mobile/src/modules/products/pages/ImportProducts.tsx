@@ -3,21 +3,24 @@ import { File, Paths } from 'expo-file-system';
 import { Redirect, router } from 'expo-router';
 import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
 import { ErrorText } from '../../../components/ErrorText';
-import { InfoRow } from '../../../components/InfoRow';
+import { Icon } from '../../../components/Icon';
 import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { Screen } from '../../../components/Screen';
 import { useAuth } from '../../../helpers/auth';
 import { rupiah } from '../../../helpers/format';
 import { ApiError, lostAnswer } from '../../../services/api';
 import { common } from '../../../styles/common';
-import { radius, tags } from '../../../styles/theme';
-import { parseProductBuffer, TEMPLATE_CSV, type ImportRow } from '../helpers/import';
+import { colors, font, radius, stats, tags } from '../../../styles/theme';
+import { IMPORT_MAX_ROWS, parseProductBuffer, TEMPLATE_CSV, type ImportRow } from '../helpers/import';
 import { PRODUCT_CREATE } from '../services/rbac';
+
+const REQUIRED_COLS = ['nama', 'harga'];
+const OPTIONAL_COLS = ['modal', 'kategori', 'stok', 'stok minimum'];
 
 // Mirrors the web's ImportProductsModal.vue.
 export default function ImportProducts() {
@@ -99,72 +102,225 @@ export default function ImportProducts() {
   };
 
   const canImport = rows.length > 0 && errors.length === 0 && !busy;
+  const hasFile = !!fileName;
 
   return (
-    <Screen
-      title="Impor Produk"
-      footer={
-        <Button
-          title={busy ? 'Mengimpor...' : `Impor ${rows.length || ''} Produk`.trim()}
-          disabled={!canImport}
-          onPress={submit}
-        />
-      }
-    >
-      <LoadingOverlay visible={busy} label="Mengimpor produk..." />
-      <Card>
-        <Text style={common.muted}>
-          Unggah file CSV atau Excel dengan kolom <Text style={common.value}>nama</Text> dan <Text style={common.value}>harga</Text>.
-          Kolom opsional: modal, kategori, stok, stok minimum. Stok masuk ke outlet yang sedang aktif. Kategori yang belum ada dibuat otomatis.
-          Bila ada satu baris bermasalah, tidak ada produk yang diimpor.
-        </Text>
-        <View style={{ gap: 8 }}>
-          <Button title="Pilih File (.csv / .xlsx)" disabled={busy} onPress={pickFile} />
+    <View style={common.fill}>
+      <Screen
+        title="Impor Produk"
+        footer={
           <Button
-            title={templateBusy ? 'Menyiapkan...' : 'Bagikan Template CSV'}
-            variant="outline"
-            disabled={busy || templateBusy}
-            onPress={shareTemplate}
+            title={busy ? 'Mengimpor...' : rows.length ? `Impor ${rows.length} Produk` : 'Impor Produk'}
+            disabled={!canImport}
+            onPress={submit}
           />
-        </View>
-        {!!fileName && (
-          <Text style={common.message}>
-            <Text style={common.value}>{fileName}</Text>: {rows.length} produk terbaca.
-          </Text>
-        )}
-      </Card>
+        }
+      >
+        {/* Upload Dropzone */}
+        <Pressable
+          accessibilityRole="button"
+          disabled={busy}
+          onPress={pickFile}
+          style={({ pressed }) => [
+            styles.dropzone,
+            hasFile && (errors.length ? styles.dropzoneError : styles.dropzoneReady),
+            pressed && { opacity: 0.85 },
+          ]}
+        >
+          <View
+            style={[
+              styles.dropIcon,
+              hasFile && {
+                backgroundColor: errors.length ? tags.danger.bg : tags.success.bg,
+              },
+            ]}
+          >
+            <Icon
+              name={hasFile ? (errors.length ? 'warning' : 'check') : 'fileExport'}
+              size={22}
+              color={hasFile ? (errors.length ? tags.danger.fg : tags.success.fg) : colors.primary600}
+            />
+          </View>
+          {hasFile ? (
+            <>
+              <Text style={common.productName} numberOfLines={1}>{fileName}</Text>
+              <Text style={common.muted}>
+                {errors.length ? `${errors.length} masalah ditemukan` : `${rows.length} produk siap diimpor`}
+              </Text>
+              <View style={styles.changePill}>
+                <Text style={styles.changePillText}>Ganti File</Text>
+              </View>
+            </>
+          ) : (
+            <>
+              <Text style={common.productName}>Pilih File CSV atau Excel</Text>
+              <Text style={common.muted}>Format .csv, .xlsx, atau .xls · Maks. {IMPORT_MAX_ROWS} produk</Text>
+            </>
+          )}
+        </Pressable>
 
-      {errors.length > 0 && (
-        <View style={styles.errorBox}>
-          {errors.map((msg, i) => (
-            <ErrorText key={`${i}-${msg}`}>{msg}</ErrorText>
-          ))}
-        </View>
-      )}
-
-      {errors.length === 0 && rows.length > 0 && (
-        <Card>
-          <Text style={common.bold}>Pratinjau ({Math.min(rows.length, 5)} dari {rows.length})</Text>
-          {rows.slice(0, 5).map((r, i) => (
-            <View key={`${i}-${r.name}`} style={[i > 0 && common.divided, { gap: 4 }]}>
-              <Text style={common.productName}>{r.name}</Text>
-              <InfoRow label="Harga" value={rupiah(r.price)} />
-              <InfoRow label="Kategori" value={r.category || '-'} />
-              <InfoRow label="Stok" value={String(r.stock_qty ?? 0)} />
+        {/* Template Row */}
+        <Card
+          onPress={busy || templateBusy ? undefined : shareTemplate}
+          style={styles.templateCard}
+        >
+          <View style={styles.row}>
+            <View style={styles.templateIcon}>
+              <Icon name="download" size={18} color={stats.blue} />
             </View>
-          ))}
-          {rows.length > 5 && <Text style={common.muted}>dan {rows.length - 5} produk lainnya</Text>}
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={common.productName}>
+                {templateBusy ? 'Menyiapkan template...' : 'Template Impor CSV'}
+              </Text>
+              <Text style={common.muted}>Unduh atau bagikan contoh format siap pakai</Text>
+            </View>
+            <Icon name="chevronRight" size={12} color={colors.faint} />
+          </View>
         </Card>
-      )}
-    </Screen>
+
+        {/* Format Guide */}
+        <Card style={styles.sectionCard}>
+          <Text accessibilityRole="header" style={styles.sectionTitle}>Format Kolom</Text>
+          <View style={styles.colGroup}>
+            <Text style={common.muted}>Wajib</Text>
+            <View style={styles.chips}>
+              {REQUIRED_COLS.map((c) => (
+                <View key={c} style={[styles.chip, styles.chipRequired]}>
+                  <Text style={styles.chipRequiredText}>{c}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+          <View style={styles.colGroup}>
+            <Text style={common.muted}>Opsional</Text>
+            <View style={styles.chips}>
+              {OPTIONAL_COLS.map((c) => (
+                <View key={c} style={styles.chip}>
+                  <Text style={styles.chipText}>{c}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+          <Text style={styles.note}>
+            Stok masuk ke outlet aktif ({outlet?.name}). Kategori baru dibuat otomatis, dan seluruh file dibatalkan bila ada baris bermasalah.
+          </Text>
+        </Card>
+
+        {/* Errors */}
+        {errors.length > 0 && (
+          <View style={styles.errorBox}>
+            <Text style={styles.errorTitle}>Perbaiki {errors.length} masalah:</Text>
+            {errors.map((msg, i) => (
+              <ErrorText key={`${i}-${msg}`}>• {msg}</ErrorText>
+            ))}
+          </View>
+        )}
+
+        {/* Preview */}
+        {errors.length === 0 && rows.length > 0 && (
+          <Card style={styles.sectionCard}>
+            <Text accessibilityRole="header" style={styles.sectionTitle}>
+              Pratinjau ({Math.min(rows.length, 5)} dari {rows.length})
+            </Text>
+            {rows.slice(0, 5).map((r, i) => (
+              <View key={`${i}-${r.name}`} style={[styles.previewRow, i > 0 && styles.rowDivider]}>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={common.productName} numberOfLines={1}>{r.name}</Text>
+                  <Text style={common.muted} numberOfLines={1}>{r.category || 'Tanpa kategori'}</Text>
+                </View>
+                <View style={{ alignItems: 'flex-end', gap: 2 }}>
+                  <Text style={common.price}>{rupiah(r.price)}</Text>
+                  <Text style={common.muted}>Stok {r.stock_qty ?? 0}</Text>
+                </View>
+              </View>
+            ))}
+            {rows.length > 5 && (
+              <Text style={[common.muted, { paddingTop: 6 }]}>dan {rows.length - 5} produk lainnya</Text>
+            )}
+          </Card>
+        )}
+      </Screen>
+      <LoadingOverlay visible={busy} label="Mengimpor produk..." />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  dropzone: {
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 24,
+    paddingHorizontal: 16,
+    borderRadius: radius.xl,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: colors.border,
+    backgroundColor: colors.white,
+  },
+  dropzoneReady: { borderColor: colors.success, backgroundColor: '#f0fdf4' },
+  dropzoneError: { borderColor: colors.danger, backgroundColor: '#fef2f2' },
+  dropIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.full,
+    backgroundColor: colors.primary50,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 2,
+  },
+  changePill: {
+    marginTop: 4,
+    paddingVertical: 5,
+    paddingHorizontal: 12,
+    borderRadius: radius.full,
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.divider,
+  },
+  changePillText: { fontSize: font.caption, fontWeight: '700', color: colors.text },
+
+  templateCard: { paddingVertical: 13, paddingHorizontal: 14 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  templateIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    backgroundColor: '#eff6ff',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  sectionCard: { paddingVertical: 14, paddingHorizontal: 14, gap: 10 },
+  sectionTitle: {
+    fontSize: font.caption,
+    fontWeight: '700',
+    color: colors.muted,
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+  },
+  colGroup: { gap: 6 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  chip: {
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: radius.full,
+    backgroundColor: colors.imageBg,
+    borderWidth: 1,
+    borderColor: colors.divider,
+  },
+  chipText: { fontSize: font.caption, fontWeight: '600', color: colors.muted },
+  chipRequired: { backgroundColor: colors.primary50, borderColor: colors.primary50 },
+  chipRequiredText: { fontSize: font.caption, fontWeight: '700', color: colors.primary600 },
+  note: { fontSize: font.caption, color: colors.muted, lineHeight: 18 },
+
   errorBox: {
     backgroundColor: tags.danger.bg,
-    borderRadius: radius.md,
-    padding: 12,
+    borderRadius: radius.xl,
+    padding: 14,
     gap: 6,
   },
+  errorTitle: { fontSize: font.label, fontWeight: '700', color: tags.danger.fg },
+
+  previewRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
+  rowDivider: { borderTopWidth: 1, borderColor: colors.divider },
 });

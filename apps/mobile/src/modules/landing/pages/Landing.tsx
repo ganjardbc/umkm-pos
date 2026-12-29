@@ -107,6 +107,14 @@ export default function Home() {
       ],
     },
     {
+      title: 'Kelola Usaha',
+      items: [
+        { show: can(MERCHANT_READ), label: 'Merchant', icon: 'shop', tint: TINT.purple.fg, bg: TINT.purple.bg, route: '/merchant' },
+        { show: can(OUTLET_READ), label: 'Outlet', icon: 'sitemap', tint: TINT.green.fg, bg: TINT.green.bg, route: '/outlet' },
+        { show: can(USER_READ), label: 'Pengguna', icon: 'users', tint: TINT.blue.fg, bg: TINT.blue.bg, route: '/users' },
+      ],
+    },
+    {
       title: 'Operasional',
       items: [
         { show: can(CUSTOMER_READ), label: 'Pelanggan', icon: 'users', tint: TINT.green.fg, bg: TINT.green.bg, route: '/customers' },
@@ -121,14 +129,6 @@ export default function Home() {
         { show: can(REPORT_READ), label: 'Outlet', icon: 'chartBar', tint: TINT.green.fg, bg: TINT.green.bg, route: '/reports/outlets' },
         { show: can(SHIFT_READ), label: 'Shift Harian', icon: 'clock', tint: TINT.amber.fg, bg: TINT.amber.bg, route: '/reports/shift-daily' },
         { show: can(REPORT_EXPORT), label: 'Export', icon: 'download', tint: TINT.blue.fg, bg: TINT.blue.bg, route: '/reports/exports' },
-      ],
-    },
-    {
-      title: 'Kelola Usaha',
-      items: [
-        { show: can(MERCHANT_READ), label: 'Merchant', icon: 'shop', tint: TINT.purple.fg, bg: TINT.purple.bg, route: '/merchant' },
-        { show: can(OUTLET_READ), label: 'Outlet', icon: 'sitemap', tint: TINT.green.fg, bg: TINT.green.bg, route: '/outlet' },
-        { show: can(USER_READ), label: 'Pengguna', icon: 'users', tint: TINT.blue.fg, bg: TINT.blue.bg, route: '/users' },
       ],
     },
   ];

@@ -6,6 +6,7 @@ import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
 import { EmptyState } from '../../../components/EmptyState';
 import { ErrorRetry } from '../../../components/ErrorRetry';
+import { Icon } from '../../../components/Icon';
 import { Loading } from '../../../components/Loading';
 import { PageTitle } from '../../../components/PageTitle';
 import { SearchInput } from '../../../components/SearchInput';
@@ -14,7 +15,7 @@ import { useAuth } from '../../../helpers/auth';
 import { useFocusEffect } from '../../../helpers/useFocusEffect';
 import { usePaginatedList } from '../../../helpers/usePaginatedList';
 import { common } from '../../../styles/common';
-import { colors } from '../../../styles/theme';
+import { colors, radius, stats } from '../../../styles/theme';
 import { CategorySheet, type Category } from '../components/CategorySheet';
 import { CATEGORY_CREATE, CATEGORY_DELETE, CATEGORY_UPDATE } from '../services/rbac';
 
@@ -59,25 +60,58 @@ export default function Categories() {
             <PageTitle title="Kategori" />
             <SearchInput label="Cari kategori" onChangeText={setSearch} placeholder="Cari kategori..." value={search} />
             {!!error && <ErrorRetry message={`Kategori gagal dimuat. ${error}`} onRetry={() => load(1)} />}
+            {fetching === 1 && !!rows?.length && <Loading />}
           </View>
         }
         ListFooterComponent={fetching > 1 ? <Loading /> : undefined}
-        ListEmptyComponent={error ? undefined : rows && !fetching ? <EmptyState icon="box" title={search ? 'Kategori tidak ditemukan' : 'Belum ada kategori'} /> : <Loading />}
+        ListEmptyComponent={
+          error ? undefined : rows && !fetching ? (
+            <EmptyState
+              icon="tags"
+              title={search ? 'Kategori tidak ditemukan' : 'Belum ada kategori'}
+              description={search ? 'Coba kata kunci lain.' : 'Kelompokkan produk agar lebih mudah dicari di kasir.'}
+            />
+          ) : (
+            <Loading />
+          )
+        }
         renderItem={({ item }) => (
-          <Card onPress={canEdit ? () => setOpen({ category: item }) : undefined}>
-            <View style={common.between}>
-              <View style={{ flex: 1, gap: 4 }}>
-                <Text style={common.productName}>{item.name}</Text>
-                {!!item.description && <Text style={common.muted}>{item.description}</Text>}
+          <Card onPress={canEdit ? () => setOpen({ category: item }) : undefined} style={styles.card}>
+            <View style={styles.row}>
+              <View style={styles.iconBox}>
+                <Icon name="tags" size={18} color={stats.purple} />
               </View>
-              <Tag label={item.is_active ? 'Aktif' : 'Tidak Aktif'} severity={item.is_active ? 'success' : 'danger'} />
+              <View style={{ flex: 1, gap: 3 }}>
+                <View style={styles.titleRow}>
+                  <Text numberOfLines={1} style={[common.productName, { flexShrink: 1 }]}>
+                    {item.name}
+                  </Text>
+                  <View
+                    style={[
+                      styles.statusDot,
+                      { backgroundColor: item.is_active ? colors.success : colors.danger },
+                    ]}
+                  />
+                </View>
+                {!!item.description && (
+                  <Text numberOfLines={2} style={common.muted}>
+                    {item.description}
+                  </Text>
+                )}
+                {!item.is_active && (
+                  <View style={styles.badges}>
+                    <Tag label="Tidak Aktif" severity="danger" />
+                  </View>
+                )}
+              </View>
+              {canEdit && <Icon name="chevronRight" size={12} color={colors.faint} />}
             </View>
           </Card>
         )}
       />
       {canCreate && (
         <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-          <Button title="+ Tambah Kategori" onPress={() => setOpen({})} />
+          <Button title="Tambah Kategori" onPress={() => setOpen({})} />
         </View>
       )}
       {open && (
@@ -95,6 +129,19 @@ export default function Categories() {
 }
 
 const styles = StyleSheet.create({
+  card: { paddingVertical: 14, paddingHorizontal: 14 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  iconBox: {
+    width: 42,
+    height: 42,
+    borderRadius: 12,
+    backgroundColor: '#f5f3ff',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  statusDot: { width: 7, height: 7, borderRadius: radius.full },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 2 },
   footer: {
     padding: 16,
     backgroundColor: colors.white,

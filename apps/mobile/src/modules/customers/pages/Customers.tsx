@@ -3,20 +3,22 @@ import { useCallback, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { usePaginatedList } from '../../../helpers/usePaginatedList';
-import { Card } from '../../../components/Card';
-import { SearchInput } from '../../../components/SearchInput';
+import { Avatar } from '../../../components/Avatar';
 import { Button } from '../../../components/Button';
+import { Card } from '../../../components/Card';
 import { EmptyState } from '../../../components/EmptyState';
 import { ErrorRetry } from '../../../components/ErrorRetry';
-import { PageTitle } from '../../../components/PageTitle';
+import { Icon } from '../../../components/Icon';
 import { Loading } from '../../../components/Loading';
+import { PageTitle } from '../../../components/PageTitle';
+import { SearchInput } from '../../../components/SearchInput';
 import { useAuth } from '../../../helpers/auth';
+import { useFocusEffect } from '../../../helpers/useFocusEffect';
+import { usePaginatedList } from '../../../helpers/usePaginatedList';
 import { common } from '../../../styles/common';
 import { colors } from '../../../styles/theme';
 import { CUSTOMER_CREATE } from '../../transaction/services/rbac';
 import { CustomerFormSheet } from '../components/CustomerFormSheet';
-import { useFocusEffect } from '../../../helpers/useFocusEffect';
 
 type Customer = { id: string; name: string; phone?: string | null };
 
@@ -85,17 +87,36 @@ export default function Customers() {
           </View>
         }
         ListFooterComponent={fetching > 1 ? <Loading /> : undefined}
-        ListEmptyComponent={error ? undefined : customers && !fetching ? <EmptyState icon="users" title={search ? 'Pelanggan tidak ditemukan' : 'Belum ada pelanggan'} description={search ? 'Coba kata kunci lain.' : undefined} /> : <Loading />}
+        ListEmptyComponent={
+          error ? undefined : customers && !fetching ? (
+            <EmptyState
+              icon="users"
+              title={search ? 'Pelanggan tidak ditemukan' : 'Belum ada pelanggan'}
+              description={search ? 'Coba kata kunci lain.' : 'Simpan data pelanggan untuk melacak riwayat belanja mereka.'}
+            />
+          ) : (
+            <Loading />
+          )
+        }
         renderItem={({ item }) => (
-          <Card onPress={() => router.push(`/customers/${item.id}`)} style={styles.item}>
-            <Text style={common.productName}>{item.name}</Text>
-            <Text style={common.muted}>{item.phone || 'Tanpa nomor'}</Text>
+          <Card onPress={() => router.push(`/customers/${item.id}`)} style={styles.card}>
+            <View style={styles.row}>
+              <Avatar name={item.name} size={44} round />
+              <View style={{ flex: 1, gap: 3 }}>
+                <Text numberOfLines={1} style={common.productName}>{item.name}</Text>
+                <View style={styles.phoneRow}>
+                  <Icon name="phone" size={11} color={colors.faint} />
+                  <Text numberOfLines={1} style={common.muted}>{item.phone || 'Tanpa nomor'}</Text>
+                </View>
+              </View>
+              <Icon name="chevronRight" size={12} color={colors.faint} />
+            </View>
           </Card>
         )}
       />
       {canCreate && (
         <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
-          <Button title="+ Tambah Pelanggan" onPress={() => setAdding(true)} />
+          <Button title="Tambah Pelanggan" onPress={() => setAdding(true)} />
         </View>
       )}
       {adding && (
@@ -110,7 +131,9 @@ export default function Customers() {
 }
 
 const styles = StyleSheet.create({
-  item: { paddingVertical: 14, gap: 4 },
+  card: { paddingVertical: 13, paddingHorizontal: 14 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  phoneRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   footer: {
     padding: 16,
     backgroundColor: colors.white,

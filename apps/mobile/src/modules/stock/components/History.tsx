@@ -1,5 +1,5 @@
 import { useCallback, useState, type ReactElement } from 'react';
-import { FlatList, Text, View } from 'react-native';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Card } from '../../../components/Card';
@@ -12,8 +12,9 @@ import { dateTime } from '../../../helpers/format';
 import { useFocusEffect } from '../../../helpers/useFocusEffect';
 import { usePaginatedList } from '../../../helpers/usePaginatedList';
 import { common } from '../../../styles/common';
-import { colors } from '../../../styles/theme';
+import { colors, font, radius, tags } from '../../../styles/theme';
 import { REASONS } from '../helpers/adjust';
+import { ADJUST } from '../services/rbac';
 
 type Movement = {
   id: string;
@@ -33,6 +34,7 @@ export function History({ header }: { header: ReactElement }) {
   const { outlet, request } = useAuth();
   const insets = useSafeAreaInsets();
   const [search, setSearch] = useState('');
+  const canAdjust = !!outlet?.permissions.includes(ADJUST);
 
   const { rows, error, fetching, load, loadMore } = usePaginatedList<Movement>(async (page) => {
     const { data } = await request<{ data: Movement[] }>(
@@ -54,7 +56,7 @@ export function History({ header }: { header: ReactElement }) {
       data={rows ?? []}
       keyExtractor={(m) => m.id}
       keyboardShouldPersistTaps="handled"
-      contentContainerStyle={[common.page, { paddingBottom: Math.max(insets.bottom, 16) }]}
+      contentContainerStyle={[common.page, { paddingBottom: canAdjust ? 16 : Math.max(insets.bottom, 16) }]}
       refreshing={false}
       onRefresh={() => load(1)}
       onEndReached={loadMore}
@@ -63,25 +65,66 @@ export function History({ header }: { header: ReactElement }) {
           {header}
           <SearchInput label="Cari riwayat" onChangeText={setSearch} placeholder="Cari produk atau alasan..." value={search} />
           {!!error && <ErrorRetry message={`Riwayat gagal dimuat. ${error}`} onRetry={() => load(1)} />}
+          {fetching === 1 && !!rows?.length && <Loading />}
         </View>
       }
       ListFooterComponent={fetching > 1 ? <Loading /> : undefined}
-      ListEmptyComponent={error ? undefined : rows && !fetching ? <EmptyState icon="list" title={search ? 'Riwayat tidak ditemukan' : 'Belum ada riwayat stok'} /> : <Loading />}
-      renderItem={({ item }) => (
-        <Card>
-          <View style={common.between}>
-            <Text style={[common.productName, { flex: 1 }]}>{item.products?.name ?? '-'}</Text>
-            <Text style={[common.price, { color: item.change_qty < 0 ? colors.danger : colors.primary }]}>
-              {item.change_qty > 0 ? `+${item.change_qty}` : item.change_qty}
-            </Text>
-          </View>
-          <Text style={common.muted}>
-            {LABELS[item.reason] ?? item.reason} · {dateTime(item.created_at)}
-            {item.stock_after != null && ` · stok jadi ${item.stock_after}`}
-          </Text>
-          {!!item.note && <Text style={common.message}>{item.note}</Text>}
-        </Card>
-      )}
+      ListEmptyComponent={
+        error ? undefined : rows && !fetching ? (
+          <EmptyState
+            icon="clock"
+            title={search ? 'Riwayat tidak ditemukan' : 'Belum ada riwayat stok'}
+            description={search ? 'Coba kata kunci lain.' : 'Perubahan stok dari penjualan, penyesuaian, dan opname akan tercatat di sini.'}
+          />
+        ) : (
+          <Loading />
+        )
+      }
+      renderItem={({ item }) => {
+        const negative = item.change_qty < 0;
+        const deltaTone = negative ? tags.danger : tags.success;
+        const deltaText = item.change_qty > 0 ? `+${item.change_qty}` : String(item.change_qty);
+        return (
+          <Card style={styles.card}>
+            <View style={styles.row}>
+              <View style={{ flex: 1, gap: 3 }}>
+                <Text numberOfLines={1} style={common.productName}>{item.products?.name ?? '-'}</Text>
+                <Text numberOfLines={1} style={common.muted}>
+                  {LABELS[item.reason] ?? item.reason} · {dateTime(item.created_at)}
+                </Text>
+              </View>
+              <View style={styles.deltaCol}>
+                <View style={[styles.deltaBadge, { backgroundColor: deltaTone.bg }]}>
+                  <Text style={[styles.deltaText, { color: deltaTone.fg }]}>{deltaText}</Text>
+                </View>
+                {item.stock_after != null && <Text style={styles.afterText}>Jadi {item.stock_after}</Text>}
+              </View>
+            </View>
+            {!!item.note && (
+              <View style={styles.noteBox}>
+                <Text style={common.muted}>{item.note}</Text>
+              </View>
+            )}
+          </Card>
+        );
+      }}
     />
   );
 }
+
+const styles = StyleSheet.create({
+  card: { paddingVertical: 13, paddingHorizontal: 14, gap: 8 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  deltaCol: { alignItems: 'flex-end', gap: 2 },
+  deltaBadge: { minWidth: 44, paddingVertical: 4, paddingHorizontal: 10, borderRadius: radius.md, alignItems: 'center' },
+  deltaText: { fontSize: font.body, fontWeight: '700' },
+  afterText: { fontSize: 11, color: colors.faint },
+  noteBox: {
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: radius.md,
+    backgroundColor: colors.imageBg,
+    borderLeftWidth: 3,
+    borderLeftColor: colors.divider,
+  },
+});
