@@ -3,6 +3,7 @@ import * as SecureStore from 'expo-secure-store';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { api, ApiError, type RequestOptions } from '../services/api';
+import type { RegisterPayload } from '../modules/auth/helpers/register';
 import { fromUserRole, toOutlets, type Outlet, type RbacEntry, type UserRoleRow } from './session';
 
 // The tokens are secret (Keychain/Keystore). The rest is not, and can outgrow SecureStore.
@@ -26,6 +27,7 @@ type Auth = {
   outlet: Outlet | null;
   notice: string;
   signIn(email: string, password: string): Promise<void>;
+  register(payload: RegisterPayload): Promise<void>;
   signOut(): Promise<void>;
   /** Signs out and says why on the login screen. */
   endSession(notice: string): Promise<void>;
@@ -115,8 +117,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await signOut();
   };
 
-  const signIn = async (email: string, password: string) => {
-    const data = await api<LoginResponse>('/auth/login', { method: 'POST', body: { email, password } });
+  const applyLogin = async (data: LoginResponse) => {
     const outlets = toOutlets(data.rbac);
     if (!outlets.length) throw new Error('Akun ini belum punya akses ke outlet mana pun.');
     const next: Session = {
@@ -131,6 +132,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await saveProfile(next);
     setNotice('');
     setSession(next);
+  };
+
+  const signIn = async (email: string, password: string) => {
+    const data = await api<LoginResponse>('/auth/login', { method: 'POST', body: { email, password } });
+    await applyLogin(data);
+  };
+
+  const register = async (payload: RegisterPayload) => {
+    const data = await api<LoginResponse>('/auth/register', { method: 'POST', body: payload });
+    await applyLogin(data);
   };
 
   const selectOutlet = async (id: string) => {
@@ -213,7 +224,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ ready, session, outlet, notice, signIn, signOut, endSession, selectOutlet, renameMerchant, renameUser, refreshOutlets, request }}
+      value={{ ready, session, outlet, notice, signIn, register, signOut, endSession, selectOutlet, renameMerchant, renameUser, refreshOutlets, request }}
     >
       {children}
     </AuthContext.Provider>

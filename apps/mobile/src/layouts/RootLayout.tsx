@@ -115,6 +115,7 @@ function Screens() {
       </Stack.Protected>
       <Stack.Protected guard={!session}>
         <Stack.Screen name="login" options={{ title: 'Masuk', headerShown: false }} />
+        <Stack.Screen name="register" options={{ title: 'Daftar', headerShown: false }} />
       </Stack.Protected>
       {/* Open without login so printing can be tested without a reachable API. */}
       <Stack.Screen name="printer" options={{ title: 'Printer' }} />

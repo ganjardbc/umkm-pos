@@ -1,6 +1,7 @@
 import Constants from 'expo-constants';
+import { router } from 'expo-router';
 import { useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, ScrollView, Text } from 'react-native';
+import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text } from 'react-native';
 
 import { Card } from '../../../components/Card';
 import { ErrorText } from '../../../components/ErrorText';
@@ -10,6 +11,7 @@ import { useAuth } from '../../../helpers/auth';
 import { Button } from '../../../components/Button';
 import { Field } from '../../../components/Field';
 import { common } from '../../../styles/common';
+import { colors } from '../../../styles/theme';
 
 export default function Login() {
   const { signIn, notice } = useAuth();
@@ -61,6 +63,11 @@ export default function Login() {
           />
           {!!error && <ErrorText assertive>{error}</ErrorText>}
           <Button title={busy ? 'Memproses...' : 'Masuk'} disabled={busy || !email || !password} onPress={submit} />
+          <Pressable accessibilityRole="button" onPress={() => router.push('/register')} style={{ alignItems: 'center', paddingVertical: 4 }}>
+            <Text style={common.muted}>
+              Belum punya akun? <Text style={{ color: colors.primary, fontWeight: '600' }}>Daftar</Text>
+            </Text>
+          </Pressable>
           <Text style={common.version}>Versi {Constants.expoConfig?.version}</Text>
         </Card>
       </ScrollView>
