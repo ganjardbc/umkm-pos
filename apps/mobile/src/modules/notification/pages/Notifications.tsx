@@ -3,24 +3,24 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { usePaginatedList } from '../../../helpers/usePaginatedList';
-import { Card } from '../../../components/Card';
-import { dateTime } from '../../../helpers/format';
 import { Button } from '../../../components/Button';
+import { Card } from '../../../components/Card';
 import { EmptyState } from '../../../components/EmptyState';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { FilterChips } from '../../../components/FilterChips';
-import { PageTitle } from '../../../components/PageTitle';
-import { Tag } from '../../../components/Tag';
+import { Icon } from '../../../components/Icon';
 import { Loading } from '../../../components/Loading';
 import { LoadingOverlay } from '../../../components/LoadingOverlay';
+import { PageTitle } from '../../../components/PageTitle';
 import { useAuth } from '../../../helpers/auth';
+import { dateTime } from '../../../helpers/format';
+import { useFocusEffect } from '../../../helpers/useFocusEffect';
+import { usePaginatedList } from '../../../helpers/usePaginatedList';
 import { common } from '../../../styles/common';
-import { colors } from '../../../styles/theme';
+import { colors, font, radius } from '../../../styles/theme';
 import { getNotifications, markAllRead, markRead, type Notification } from '../services/api';
 import { UPDATE } from '../services/rbac';
 import { useNotifications } from '../stores/notification-context';
-import { useFocusEffect } from '../../../helpers/useFocusEffect';
 
 const PAGE_SIZE = 20;
 
@@ -111,20 +111,53 @@ export default function Notifications() {
         }
         ListFooterComponent={fetching > 1 ? <Loading /> : undefined}
         ListEmptyComponent={
-          error ? undefined : (
-            rows && !fetching ? <EmptyState icon="bell" title={filter === 'unread' ? 'Semua sudah dibaca' : 'Belum ada notifikasi'} /> : <Loading />
+          error ? undefined : rows && !fetching ? (
+            <EmptyState
+              icon="bell"
+              title={filter === 'unread' ? 'Semua sudah dibaca' : 'Belum ada notifikasi'}
+              description={
+                filter === 'unread'
+                  ? 'Tidak ada notifikasi baru yang perlu dicek.'
+                  : 'Pesanan masuk dari katalog pelanggan akan muncul di sini.'
+              }
+            />
+          ) : (
+            <Loading />
           )
         }
-        renderItem={({ item }) => (
-          <Card onPress={() => open(item)} style={[styles.item, !item.is_read && common.outletOn]}>
-            <View style={common.between}>
-              <Text style={[common.productName, { flex: 1 }]}>{item.title}</Text>
-              {!item.is_read && <Tag label="Baru" severity="success" />}
-            </View>
-            <Text style={common.message}>{item.message}</Text>
-            <Text style={common.muted}>{dateTime(item.created_at)}</Text>
-          </Card>
-        )}
+        renderItem={({ item }) => {
+          const isOrder = item.ref_type === 'transaction' && !!item.ref_id;
+          const isUnread = !item.is_read;
+          return (
+            <Card onPress={() => open(item)} style={[styles.card, isUnread && styles.unreadCard]}>
+              <View style={styles.row}>
+                <View style={[styles.iconBox, isUnread ? styles.iconUnread : styles.iconRead]}>
+                  <Icon
+                    name={isOrder ? 'cart' : 'bell'}
+                    size={17}
+                    color={isUnread ? colors.primary600 : colors.muted}
+                  />
+                </View>
+                <View style={{ flex: 1, gap: 4 }}>
+                  <View style={styles.titleRow}>
+                    <Text
+                      numberOfLines={1}
+                      style={[isUnread ? common.productName : styles.readTitle, { flex: 1 }]}
+                    >
+                      {item.title}
+                    </Text>
+                    {isUnread && <View style={styles.unreadDot} />}
+                  </View>
+                  <Text style={isUnread ? common.message : common.muted} numberOfLines={3}>
+                    {item.message}
+                  </Text>
+                  <Text style={styles.time}>{dateTime(item.created_at)}</Text>
+                </View>
+                {isOrder && <Icon name="chevronRight" size={12} color={colors.faint} />}
+              </View>
+            </Card>
+          );
+        }}
       />
       {showReadAll && (
         <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
@@ -136,7 +169,16 @@ export default function Notifications() {
 }
 
 const styles = StyleSheet.create({
-  item: { paddingVertical: 14, gap: 6, borderWidth: 1.5, borderColor: 'transparent' },
+  card: { paddingVertical: 13, paddingHorizontal: 14, borderWidth: 1, borderColor: 'transparent' },
+  unreadCard: { borderColor: colors.primary50, backgroundColor: '#FFFDFB' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  iconBox: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  iconUnread: { backgroundColor: colors.primary50 },
+  iconRead: { backgroundColor: colors.imageBg },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  readTitle: { fontSize: font.body, fontWeight: '500', color: colors.text },
+  unreadDot: { width: 8, height: 8, borderRadius: radius.full, backgroundColor: colors.primary },
+  time: { fontSize: 11, color: colors.faint, marginTop: 2 },
   footer: {
     padding: 16,
     backgroundColor: colors.white,
