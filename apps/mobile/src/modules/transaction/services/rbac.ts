@@ -5,4 +5,6 @@ export const CANCEL_APPROVE = 'transaction.cancel_approve';
 export const UPDATE_STATUS = 'transaction.update_status';
 export const CUSTOMER_READ = 'customer.read';
 export const CUSTOMER_CREATE = 'customer.create';
+export const CUSTOMER_UPDATE = 'customer.update';
+export const CUSTOMER_DELETE = 'customer.delete';
 export const TABLE_READ = 'outlet.read';

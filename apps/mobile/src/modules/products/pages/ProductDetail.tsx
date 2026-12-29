@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -10,6 +10,12 @@ import { Card } from '../../../components/Card';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { Icon } from '../../../components/Icon';
 import { InfoRow } from '../../../components/InfoRow';
+import { ImageEditBadge } from '../../../components/ImageEditBadge';
+import { LoadingOverlay } from '../../../components/LoadingOverlay';
+import { useDelete } from '../../../helpers/useDelete';
+import { useImageEditor } from '../../../helpers/useImageEditor';
+import { UPLOAD_CREATE } from '../../settings/services/rbac';
+import { PRODUCT_DELETE, PRODUCT_UPDATE } from '../services/rbac';
 import { PageTitle } from '../../../components/PageTitle';
 import { Screen } from '../../../components/Screen';
 import { Tag } from '../../../components/Tag';
@@ -22,11 +28,10 @@ import { AdjustSheet } from '../../stock/components/AdjustSheet';
 import { ADJUST } from '../../stock/services/rbac';
 import { useFocusEffect } from '../../../helpers/useFocusEffect';
 
-type Detail = Product & { is_active: boolean };
+type Detail = Product & { is_active: boolean; cost?: string | number };
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-// Price, stock and options only; the rest of the product stays on the web.
 export default function ProductDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { outlet, request } = useAuth();
@@ -48,6 +53,9 @@ export default function ProductDetail() {
   // On focus, so a change made elsewhere shows when coming back.
   useFocusEffect(useCallback(loadProduct, [id, outlet?.id]));
 
+  const image = useImageEditor(`/products/${id}/image`, loadProduct);
+  const { remove, deleting, error: deleteError } = useDelete(router.back);
+  const canUpdate = permissions.includes(PRODUCT_UPDATE);
   const canAdjustStock = !!product && permissions.includes(ADJUST);
   const stock = product && stockTag(product.stock_qty, product.min_stock);
   const minimum = product?.min_stock ?? 0;
@@ -70,7 +78,9 @@ export default function ProductDetail() {
           <>
             <Card>
               <View style={styles.head}>
-                <Avatar uri={product.thumbnail} name={product.name} label="Foto produk" size={72} />
+                <ImageEditBadge label="Ganti foto produk" busy={image.busy} onPress={canUpdate && permissions.includes(UPLOAD_CREATE) ? () => image.edit('Foto Produk', !!product.thumbnail) : undefined}>
+                  <Avatar uri={product.thumbnail} name={product.name} label="Foto produk" size={72} />
+                </ImageEditBadge>
                 <View style={{ flex: 1, gap: 4 }}>
                   <Text accessibilityRole="header" style={common.title}>{product.name}</Text>
                   <Text style={common.muted}>{product.product_categories?.name ?? '-'}</Text>
@@ -83,6 +93,8 @@ export default function ProductDetail() {
                   </View>
                 </View>
               </View>
+              {canUpdate && <InfoRow label="Modal" value={rupiah(product.cost ?? 0)} />}
+              {!!image.error && (image.retry ? <ErrorRetry message={image.error} onRetry={image.retry} /> : <ErrorText>{image.error}</ErrorText>)}
             </Card>
             <Card>
               <View style={common.between}>
@@ -138,9 +150,15 @@ export default function ProductDetail() {
                 })}
               </Card>
             )}
+            {canUpdate && <Button title="Ubah Produk" variant="outline" onPress={() => router.push(`/products/edit/${id}`)} />}
+            {permissions.includes(PRODUCT_DELETE) && (
+              <Button title="Hapus Produk" variant="danger" disabled={deleting} onPress={() => remove(`/products/${id}`, 'Hapus Produk?', `${product.name}. Stok dan riwayat stoknya ikut terhapus.`, 'Produk yang pernah terjual tidak bisa dihapus. Nonaktifkan lewat Ubah Produk.')} />
+            )}
+            {!!deleteError && <ErrorText>{deleteError}</ErrorText>}
           </>
         )}
       </Screen>
+      <LoadingOverlay visible={deleting || image.saving} label={deleting ? 'Menghapus...' : 'Menyimpan...'} />
       {adjusting && product && (
         <AdjustSheet
           product={product}

@@ -38,7 +38,7 @@ export function PickerModal(props: {
             </ChoiceRow>
           ))}
         </View>
-        <Button title={props.confirmTitle} disabled={!listed} onPress={() => chosen && props.onPick(chosen)} />
+        <Button title={props.confirmTitle} disabled={!listed} onPress={() => chosen !== undefined && props.onPick(chosen)} />
         <Button title="Batal" variant="text" onPress={props.onClose} />
       </ScrollView>
     </Modal>

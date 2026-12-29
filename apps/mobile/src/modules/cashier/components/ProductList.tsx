@@ -86,7 +86,7 @@ export function ProductList() {
           </View>
         }
         ListFooterComponent={fetching > 1 ? <Loading /> : undefined}
-        ListEmptyComponent={error ? undefined : products && !fetching ? <EmptyState icon="box" title={search || category ? 'Produk tidak ditemukan' : 'Belum ada produk'} description={search || category ? 'Coba kata kunci atau kategori lain.' : 'Tambahkan produk lewat web.'} /> : <Loading />}
+        ListEmptyComponent={error ? undefined : products && !fetching ? <EmptyState icon="box" title={search || category ? 'Produk tidak ditemukan' : 'Belum ada produk'} description={search || category ? 'Coba kata kunci atau kategori lain.' : 'Tambahkan produk dari Lainnya, Produk.'} /> : <Loading />}
         onEndReached={loadMore}
         renderItem={({ item }) => (
           <ProductCard item={item} inCart={cart.qtyInCart(lines, item.id)} locked={!!pending} onPress={() => press(item)} />

@@ -1,0 +1,148 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { View } from 'react-native';
+
+import { Button } from '../../../components/Button';
+import { ChoiceRow } from '../../../components/ChoiceRow';
+import { ErrorRetry } from '../../../components/ErrorRetry';
+import { ErrorText } from '../../../components/ErrorText';
+import { Field } from '../../../components/Field';
+import { Loading } from '../../../components/Loading';
+import { LoadingOverlay } from '../../../components/LoadingOverlay';
+import { Screen } from '../../../components/Screen';
+import { SelectField } from '../../../components/SelectField';
+import { useAuth } from '../../../helpers/auth';
+import { toNumber } from '../../../helpers/number';
+import { ApiError, lostAnswer } from '../../../services/api';
+import { OptionGroupsEditor } from '../components/OptionGroupsEditor';
+import { optionError, parseAmount, slugify, toOptionGroups, type OptionGroup } from '../helpers/form';
+
+type Detail = {
+  name: string;
+  category_id?: string | null;
+  price: string | number;
+  cost?: string | number;
+  min_stock?: number;
+  is_active: boolean;
+  product_option_groups?: Parameters<typeof toOptionGroups>[0];
+};
+
+type Values = {
+  name: string;
+  category_id: string;
+  price: number | null;
+  cost: number;
+  stock_qty: number;
+  min_stock: number;
+  is_active: boolean;
+  groups: OptionGroup[];
+};
+
+const EMPTY: Values = { name: '', category_id: '', price: null, cost: 0, stock_qty: 0, min_stock: 0, is_active: true, groups: [] };
+
+const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+
+/** /products/new and /products/edit/[id]. The photo is changed on the detail page. */
+export default function ProductForm() {
+  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { outlet, request } = useAuth();
+  const [values, setValues] = useState<Values | null>(id ? null : EMPTY);
+  const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
+  const [loadError, setLoadError] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const load = () => {
+    setLoadError('');
+    request<{ id: string; name: string }[]>('/products/categories/active/list')
+      .then(setCategories)
+      .catch((e) => setLoadError(message(e)));
+    if (!id) return;
+    request<Detail>(`/products/${id}?outlet_id=${outlet?.id}`)
+      .then((p) =>
+        setValues({
+          name: p.name,
+          category_id: p.category_id ?? '',
+          price: Number(p.price),
+          cost: Number(p.cost ?? 0),
+          stock_qty: 0,
+          min_stock: p.min_stock ?? 0,
+          is_active: p.is_active,
+          groups: toOptionGroups(p.product_option_groups),
+        }),
+      )
+      .catch((e) => setLoadError(message(e)));
+  };
+
+  useEffect(load, [id]);
+
+  const set = (change: Partial<Values>) => setValues((v) => v && { ...v, ...change });
+  const title = id ? 'Ubah Produk' : 'Tambah Produk';
+
+  const save = async () => {
+    if (!values || values.price === null) return;
+    const slug = slugify(values.name);
+    if (!id && !slug) return setError('Nama produk harus berisi huruf atau angka.');
+    const invalid = optionError(values.groups);
+    if (invalid) return setError(invalid);
+    setBusy(true);
+    setError('');
+    const body = {
+      outlet_id: outlet?.id,
+      name: values.name.trim(),
+      category_id: values.category_id || null,
+      price: values.price,
+      cost: values.cost,
+      min_stock: values.min_stock,
+      is_active: values.is_active,
+      // Always sent: the API replaces all groups, so removals are explicit.
+      option_groups: values.groups,
+    };
+    try {
+      if (id) {
+        await request(`/products/${id}`, { method: 'PATCH', body });
+        router.back();
+      } else {
+        const created = await request<{ id: string }>('/products', { method: 'POST', body: { ...body, slug, stock_qty: values.stock_qty } });
+        router.replace(`/products/${created.id}`);
+      }
+    } catch (e) {
+      if (!id && lostAnswer(e)) setError('Jawaban server tidak diterima. Cek daftar produk dulu: produk mungkin sudah tersimpan.');
+      else setError(e instanceof ApiError && e.status === 409 ? 'Sudah ada produk dengan nama serupa. Cek daftar produk, atau ubah namanya.' : message(e));
+      setBusy(false);
+    }
+  };
+
+  const field = (label: string, value: number | null, onChange: (text: string) => void) => (
+    <Field label={label} keyboardType="number-pad" maxLength={13} placeholder="0" value={value === null ? '' : String(value)} onChangeText={onChange} />
+  );
+
+  return (
+    <View style={{ flex: 1 }}>
+      <Screen title={title} footer={values && <Button title="Simpan" disabled={busy || !values.name.trim() || values.price === null} onPress={save} />}>
+        {!!loadError && <ErrorRetry message={`Gagal memuat. ${loadError}`} onRetry={load} />}
+        {!values && !loadError && <Loading />}
+        {values && (
+          <>
+            <Field label="Nama produk" maxLength={150} value={values.name} onChangeText={(name) => set({ name })} />
+            <SelectField
+              title="Kategori"
+              placeholder="Tanpa kategori"
+              items={[{ id: '', label: 'Tanpa kategori' }, ...categories.map((c) => ({ id: c.id, label: c.name }))]}
+              value={values.category_id}
+              onChange={(category_id) => set({ category_id })}
+            />
+            {field('Harga jual', values.price, (text) => set({ price: parseAmount(text) }))}
+            {field('Modal', values.cost, (text) => set({ cost: parseAmount(text) ?? 0 }))}
+            {!id && field(`Stok awal (${outlet?.name})`, values.stock_qty, (text) => set({ stock_qty: toNumber(text) }))}
+            {field('Stok minimum', values.min_stock, (text) => set({ min_stock: toNumber(text) }))}
+            <ChoiceRow multiple checked={values.is_active} onPress={() => set({ is_active: !values.is_active })}>Aktif dijual</ChoiceRow>
+            <OptionGroupsEditor groups={values.groups} onChange={(groups) => set({ groups })} />
+            {!!error && <ErrorText assertive>{error}</ErrorText>}
+          </>
+        )}
+      </Screen>
+      <LoadingOverlay visible={busy} label="Menyimpan..." />
+    </View>
+  );
+}

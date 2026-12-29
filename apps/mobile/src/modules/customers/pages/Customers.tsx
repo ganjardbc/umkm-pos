@@ -14,7 +14,7 @@ import { Loading } from '../../../components/Loading';
 import { useAuth } from '../../../helpers/auth';
 import { common } from '../../../styles/common';
 import { CUSTOMER_CREATE } from '../../transaction/services/rbac';
-import { AddCustomerSheet } from '../components/AddCustomerSheet';
+import { CustomerFormSheet } from '../components/CustomerFormSheet';
 import { useFocusEffect } from '../../../helpers/useFocusEffect';
 
 type Customer = { id: string; name: string; phone?: string | null };
@@ -41,6 +41,9 @@ export default function Customers() {
       return () => clearTimeout(timer);
     }, [outlet?.id, search]),
   );
+
+  // Leaving the list: the message would be stale after an edit or delete elsewhere.
+  useFocusEffect(useCallback(() => () => setNotice(''), []));
 
   // Search for the name, so the saved (or missing) customer is on screen.
   const show = (name: string, message: string) => {
@@ -89,7 +92,7 @@ export default function Customers() {
         )}
       />
       {adding && (
-        <AddCustomerSheet
+        <CustomerFormSheet
           onClose={() => setAdding(false)}
           onSaved={(name) => show(name, `${name} ditambahkan.`)}
           onUnknown={(name) => show(name, 'Jawaban server tidak diterima. Cek daftar di bawah sebelum menambah lagi.')}

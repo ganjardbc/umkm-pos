@@ -9,7 +9,6 @@ import { ErrorText } from '../../../components/ErrorText';
 import { Avatar } from '../../../components/Avatar';
 import { SearchInput } from '../../../components/SearchInput';
 import { rupiah } from '../../../helpers/format';
-import { AlertInfo } from '../../../components/AlertInfo';
 import { Button } from '../../../components/Button';
 import { EmptyState } from '../../../components/EmptyState';
 import { ErrorRetry } from '../../../components/ErrorRetry';
@@ -23,9 +22,10 @@ import { stockTag, type Product } from '../../cashier/helpers/cart';
 import { useCategoryFilter } from '../../cashier/hooks/useCategoryFilter';
 import { useStockAdjust } from '../../stock/hooks/useStockAdjust';
 import { ADJUST } from '../../stock/services/rbac';
+import { PRODUCT_CREATE, PRODUCT_UPDATE } from '../services/rbac';
 import { useFocusEffect } from '../../../helpers/useFocusEffect';
 
-type Item = Product & { is_active: boolean };
+type Item = Product & { is_active: boolean; cost?: string | number };
 
 const PAGE_SIZE = 20;
 
@@ -70,7 +70,6 @@ export default function Products() {
         ListHeaderComponent={
           <View style={{ gap: 12 }}>
             <PageTitle title="Produk" />
-            <AlertInfo severity="info" icon="info" description="Tambah, ubah, dan hapus produk hanya tersedia di web." />
             <SearchInput
               label="Cari produk"
               onChangeText={setSearch}
@@ -78,13 +77,14 @@ export default function Products() {
               value={search}
             />
             {chips}
+            {outlet?.permissions.includes(PRODUCT_CREATE) && <Button title="+ Tambah Produk" variant="outline" onPress={() => router.push('/products/new')} />}
             {!!notice && <ErrorText>{notice}</ErrorText>}
             {!!error && <ErrorRetry message={`Produk gagal dimuat. ${error}`} onRetry={() => { load(1); reloadCategories(); }} />}
             {fetching === 1 && !!products?.length && <Loading />}
           </View>
         }
         ListFooterComponent={fetching > 1 ? <Loading /> : undefined}
-        ListEmptyComponent={error ? undefined : products && !fetching ? <EmptyState icon="box" title={search || category ? 'Produk tidak ditemukan' : 'Belum ada produk'} description={search || category ? 'Coba kata kunci atau kategori lain.' : 'Tambahkan produk lewat web.'} /> : <Loading />}
+        ListEmptyComponent={error ? undefined : products && !fetching ? <EmptyState icon="box" title={search || category ? 'Produk tidak ditemukan' : 'Belum ada produk'} description={search || category ? 'Coba kata kunci atau kategori lain.' : undefined} /> : <Loading />}
         renderItem={({ item }) => {
           const stock = stockTag(item.stock_qty, item.min_stock);
           return (
@@ -109,6 +109,8 @@ export default function Products() {
                 <View style={[common.divided, { gap: 6 }]}>
                   <InfoRow label="Stok" value={String(item.stock_qty)} />
                   <InfoRow label="Stok Minimum" value={String(item.min_stock ?? 0)} />
+                  {outlet?.permissions.includes(PRODUCT_UPDATE) && <InfoRow label="Modal" value={rupiah(item.cost ?? 0)} />}
+                  {!!item.product_option_groups?.length && <InfoRow label="Opsi Produk" value={`${item.product_option_groups.length} grup`} />}
                 </View>
               </Pressable>
               {canAdjust && <Button variant="outline" title="Sesuaikan Stok" onPress={() => adjust(item)} />}

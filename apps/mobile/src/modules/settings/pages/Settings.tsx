@@ -18,7 +18,8 @@ import { Screen } from '../../../components/Screen';
 import { common } from '../../../styles/common';
 import { colors, stats } from '../../../styles/theme';
 import { CUSTOMER_READ } from '../../transaction/services/rbac';
-import { PRODUCT_READ } from '../../cashier/services/rbac';
+import { CATEGORY_READ, PRODUCT_READ } from '../../cashier/services/rbac';
+import { STOCK_READ } from '../../dashboard/services/rbac';
 import { useFocusEffect } from '../../../helpers/useFocusEffect';
 
 type Profile = {
@@ -55,7 +56,9 @@ export default function Menu() {
     {
       title: 'Katalog',
       items: [
-        { show: outlet.permissions.includes(PRODUCT_READ), label: 'Produk', description: 'Lihat produk dan sesuaikan stok', icon: 'box', color: stats.purple, route: '/products' },
+        { show: outlet.permissions.includes(PRODUCT_READ), label: 'Produk', description: 'Kelola produk, harga, dan stok', icon: 'box', color: stats.purple, route: '/products' },
+        { show: outlet.permissions.includes(CATEGORY_READ), label: 'Kategori', description: 'Kelompokkan produk', icon: 'sitemap', color: stats.purple, route: '/categories' },
+        { show: outlet.permissions.includes(STOCK_READ), label: 'Stok', description: 'Inventori, riwayat, dan opname', icon: 'building', color: stats.green, route: '/stock' },
       ],
     },
     {
