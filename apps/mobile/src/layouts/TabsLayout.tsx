@@ -13,13 +13,15 @@ import { SHIFT_READ } from '../modules/shift/services/rbac';
 import { READ } from '../modules/transaction/services/rbac';
 
 export default function TabsLayout() {
-  const { session, outlet, request } = useAuth();
+  const { session, outlet, request, refreshOutlets } = useAuth();
   const insets = useSafeAreaInsets();
   const { unread } = useNotifications();
 
   // Catches an expired or deactivated session at launch: request() signs out on 401.
   useEffect(() => {
     request('/auth/profile').catch(() => {});
+    // Offline or refused: keep what the login saved.
+    refreshOutlets().catch(() => {});
   }, []);
 
   if (!session || !outlet) return null;

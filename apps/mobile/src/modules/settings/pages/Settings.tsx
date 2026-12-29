@@ -53,9 +53,14 @@ export default function Menu() {
 
   const groups = [
     {
-      title: 'Menu',
+      title: 'Katalog',
       items: [
         { show: outlet.permissions.includes(PRODUCT_READ), label: 'Produk', description: 'Lihat produk dan sesuaikan stok', icon: 'box', color: stats.purple, route: '/products' },
+      ],
+    },
+    {
+      title: 'Operasional',
+      items: [
         { show: outlet.permissions.includes(CUSTOMER_READ), label: 'Pelanggan', description: 'Cari dan tambah pelanggan', icon: 'users', color: stats.green, route: '/customers' },
       ],
     },

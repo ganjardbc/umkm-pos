@@ -6,6 +6,17 @@ export type RbacEntry = {
   role: { name: string; permissions?: { code: string }[] };
 };
 
+/** A row of GET /rbac/users/:userId/roles, which names things differently from the login response. */
+export type UserRoleRow = {
+  outlets: { id: string; name: string };
+  roles: { name: string; role_permissions?: { permissions: { code: string } }[] };
+};
+
+export const fromUserRole = ({ outlets, roles }: UserRoleRow): RbacEntry => ({
+  outlet: { id: outlets.id, name: outlets.name },
+  role: { name: roles.name, permissions: (roles.role_permissions ?? []).map((rp) => rp.permissions) },
+});
+
 /** One entry per outlet: several roles at the same outlet add up. */
 export function toOutlets(rbac: RbacEntry[]): Outlet[] {
   const byId = new Map<string, Outlet>();

@@ -3,7 +3,7 @@ import * as SecureStore from 'expo-secure-store';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { api, ApiError, type RequestOptions } from '../services/api';
-import { toOutlets, type Outlet, type RbacEntry } from './session';
+import { fromUserRole, toOutlets, type Outlet, type RbacEntry, type UserRoleRow } from './session';
 
 // The tokens are secret (Keychain/Keystore). The rest is not, and can outgrow SecureStore.
 const TOKEN_KEY = 'APP_TOKEN';
@@ -29,6 +29,8 @@ type Auth = {
   signOut(): Promise<void>;
   selectOutlet(id: string): Promise<void>;
   renameUser(userName: string): Promise<void>;
+  /** Re-reads outlets and permissions, so role changes apply without signing in again. */
+  refreshOutlets(): Promise<void>;
   request<T>(path: string, options?: RequestOptions): Promise<T>;
 };
 
@@ -173,11 +175,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const refreshOutlets = async () => {
+    if (!session) return;
+    const { userId } = session;
+    const rows = await request<UserRoleRow[]>(`/rbac/users/${userId}/roles`);
+    const outlets = toOutlets(rows.map(fromUserRole));
+    if (!outlets.length) {
+      setNotice('Akun ini tidak lagi punya akses ke outlet mana pun.');
+      await signOut();
+      return;
+    }
+    // The session may have changed while waiting: build on the newest one.
+    setSession((current) => {
+      if (current?.userId !== userId) return current;
+      const kept = outlets.some((o) => o.id === current.outletId);
+      const next = { ...current, outlets, outletId: kept ? current.outletId : outlets[0].id };
+      saveProfile(next).catch(() => {});
+      return next;
+    });
+  };
+
   const outlet = session?.outlets.find((o) => o.id === session.outletId) ?? null;
 
   return (
     <AuthContext.Provider
-      value={{ ready, session, outlet, notice, signIn, signOut, selectOutlet, renameUser, request }}
+      value={{ ready, session, outlet, notice, signIn, signOut, selectOutlet, renameUser, refreshOutlets, request }}
     >
       {children}
     </AuthContext.Provider>
