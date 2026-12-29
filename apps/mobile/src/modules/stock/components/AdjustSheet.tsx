@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Alert, StyleSheet, Text, View } from 'react-native';
 
-import { ErrorText } from '../../../components/ErrorText';
-import { Sheet } from '../../../components/Sheet';
 import { Button } from '../../../components/Button';
+import { ErrorText } from '../../../components/ErrorText';
 import { Field } from '../../../components/Field';
 import { FilterChips } from '../../../components/FilterChips';
+import { Sheet } from '../../../components/Sheet';
 import { useAuth } from '../../../helpers/auth';
 import { toNumber } from '../../../helpers/number';
 import { lostAnswer } from '../../../services/api';
@@ -62,9 +62,19 @@ export function AdjustSheet(props: {
     ]);
 
   return (
-    <Sheet title="Sesuaikan Stok" busy={busy} busyLabel="Menyimpan..." onClose={props.onClose}>
-      <Text style={common.productName}>{props.product.name}</Text>
-      <Text style={common.message}>Stok saat ini: {stock}</Text>
+    <Sheet
+      title="Sesuaikan Stok"
+      subtitle={`${props.product.name} · Stok saat ini: ${stock}`}
+      busy={busy}
+      busyLabel="Menyimpan..."
+      onClose={props.onClose}
+      footer={
+        <View style={styles.footerRow}>
+          <Button title="Batal" variant="secondary" disabled={busy} onPress={props.onClose} style={styles.flexBtn} />
+          <Button title={busy ? 'Menyimpan...' : 'Simpan'} disabled={busy || !valid} onPress={confirm} style={styles.flexBtn} />
+        </View>
+      }
+    >
       <FilterChips
         items={[
           { value: 'increase', label: 'Tambah Stok' },
@@ -88,8 +98,11 @@ export function AdjustSheet(props: {
         </Text>
       )}
       {!!error && <ErrorText>{error}</ErrorText>}
-      <Button title={busy ? 'Menyimpan...' : 'Simpan'} disabled={busy || !valid} onPress={confirm} />
-      <Button title="Batal" variant="text" disabled={busy} onPress={props.onClose} />
     </Sheet>
   );
 }
+
+const styles = StyleSheet.create({
+  footerRow: { flexDirection: 'row', gap: 10 },
+  flexBtn: { flex: 1 },
+});

@@ -36,7 +36,6 @@ export function SelectField(props: {
           title={props.title}
           items={props.items}
           selected={props.value}
-          confirmTitle="Terapkan"
           onClose={() => setOpen(false)}
           onPick={(id) => {
             props.onChange(id);

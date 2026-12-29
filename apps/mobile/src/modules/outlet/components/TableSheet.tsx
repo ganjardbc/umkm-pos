@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '../../../components/Button';
 import { ChoiceRow } from '../../../components/ChoiceRow';
@@ -42,15 +43,29 @@ export function TableSheet(props: { outletId: string; table?: Table; onDone: () 
   };
 
   return (
-    <Sheet title={table ? 'Ubah Meja' : 'Tambah Meja'} busy={busy || deleting} busyLabel={deleting ? 'Menghapus...' : 'Menyimpan...'} onClose={props.onClose}>
+    <Sheet
+      title={table ? 'Ubah Meja' : 'Tambah Meja'}
+      busy={busy || deleting}
+      busyLabel={deleting ? 'Menghapus...' : 'Menyimpan...'}
+      onClose={props.onClose}
+      footer={
+        <View style={styles.footerRow}>
+          <Button title="Batal" variant="secondary" disabled={busy} onPress={props.onClose} style={styles.flexBtn} />
+          <Button title="Simpan" disabled={busy || !code.trim() || !name.trim()} onPress={save} style={styles.flexBtn} />
+        </View>
+      }
+    >
       <Field label="Kode" autoCapitalize="characters" autoCorrect={false} maxLength={50} value={code} onChangeText={setCode} />
       <Field label="Nama" autoCorrect={false} maxLength={150} value={name} onChangeText={setName} />
       <Field label="Kapasitas (opsional)" keyboardType="number-pad" maxLength={3} value={capacity ? String(capacity) : ''} onChangeText={(text) => setCapacity(toNumber(text))} />
       <ChoiceRow multiple checked={active} onPress={() => setActive(!active)}>Aktif</ChoiceRow>
       {!!(error || deleteError) && <ErrorText>{error || deleteError}</ErrorText>}
-      <Button title="Simpan" disabled={busy || !code.trim() || !name.trim()} onPress={save} />
-      {table && <Button title="Hapus" variant="danger" disabled={busy} onPress={() => remove(path, 'Hapus Meja?', table.name)} />}
-      <Button title="Batal" variant="text" disabled={busy} onPress={props.onClose} />
+      {table && <Button title="Hapus Meja" variant="danger" disabled={busy} onPress={() => remove(path, 'Hapus Meja?', table.name)} />}
     </Sheet>
   );
 }
+
+const styles = StyleSheet.create({
+  footerRow: { flexDirection: 'row', gap: 10 },
+  flexBtn: { flex: 1 },
+});

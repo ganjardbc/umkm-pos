@@ -270,25 +270,26 @@ export default function ShiftPage() {
       )}
       {sheet === 'close' && <CloseShiftSheet shiftId={closingId} onClosed={load} onClose={() => setSheet(null)} />}
       {sheet === 'entries' && (
-        <Sheet title="Semua Catatan Kas" onClose={() => setSheet(null)}>
+        <Sheet
+          title="Semua Catatan Kas"
+          onClose={() => setSheet(null)}
+          footer={<Button title="Tutup" variant="secondary" onPress={() => setSheet(null)} />}
+        >
           <CashEntries entries={recent} />
-          <Button title="Tutup" variant="text" onPress={() => setSheet(null)} />
         </Sheet>
       )}
       {shift && (sheet === 'in' || sheet === 'out') && (
-        <Sheet title="Catat Kas" busy={busy} onClose={() => setSheet(null)}>
-          <CashEntryForm
-            busy={busy}
-            initialType={sheet}
-            onSubmit={async (entry) => {
-              const ok = await act(() => request(`/shifts/${shift.id}/cash-entries`, { method: 'POST', body: entry }));
-              // Closed either way: a failure shows on the page, next to the reloaded list, so a lost answer is not sent twice.
-              setSheet(null);
-              return ok;
-            }}
-          />
-          <Button title="Batal" variant="text" disabled={busy} onPress={() => setSheet(null)} />
-        </Sheet>
+        <CashEntryForm
+          busy={busy}
+          initialType={sheet}
+          onClose={() => setSheet(null)}
+          onSubmit={async (entry) => {
+            const ok = await act(() => request(`/shifts/${shift.id}/cash-entries`, { method: 'POST', body: entry }));
+            // Closed either way: a failure shows on the page, next to the reloaded list, so a lost answer is not sent twice.
+            setSheet(null);
+            return ok;
+          }}
+        />
       )}
     </Screen>
   );

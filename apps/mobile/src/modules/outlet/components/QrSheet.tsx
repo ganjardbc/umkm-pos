@@ -70,7 +70,17 @@ export function QrSheet({
   };
 
   return (
-    <Sheet title={`${outletName} — QR Code`} onClose={onClose}>
+    <Sheet
+      title="QR Code Outlet"
+      subtitle={outletName}
+      onClose={onClose}
+      footer={
+        <View style={styles.footerRow}>
+          <Button title="Bagikan Tautan" variant="outline" disabled={busy} onPress={shareLink} style={styles.flexBtn} />
+          <Button title={busy ? 'Menyiapkan...' : 'Bagikan Gambar'} disabled={busy} onPress={shareImage} style={styles.flexBtn} />
+        </View>
+      }
+    >
       {!guestSessionSecret && (
         <AlertInfo
           severity="warn"
@@ -103,14 +113,13 @@ export function QrSheet({
       </View>
 
       {!!error && <ErrorText>{error}</ErrorText>}
-      <Button title={busy ? 'Menyiapkan...' : 'Bagikan Gambar QR'} disabled={busy} onPress={shareImage} />
-      <Button title="Bagikan Tautan" variant="outline" disabled={busy} onPress={shareLink} />
-      <Button title="Batal" variant="text" disabled={busy} onPress={onClose} />
     </Sheet>
   );
 }
 
 const styles = StyleSheet.create({
+  footerRow: { flexDirection: 'row', gap: 10 },
+  flexBtn: { flex: 1 },
   qrBox: { alignItems: 'center', gap: 8, paddingVertical: 8 },
   kicker: { fontSize: font.caption, fontWeight: '700', letterSpacing: 2, color: colors.primary600 },
   qrFrame: {

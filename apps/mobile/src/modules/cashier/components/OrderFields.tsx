@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { ErrorText } from '../../../components/ErrorText';
-import { Field } from '../../../components/Field';
 import { Icon, type IconName } from '../../../components/Icon';
 import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { PickerModal } from '../../../components/PickerModal';
+import { SearchInput } from '../../../components/SearchInput';
 import { useAuth } from '../../../helpers/auth';
 import { lostAnswer } from '../../../services/api';
 import { colors, font, radius } from '../../../styles/theme';
@@ -171,9 +170,9 @@ export function OrderFields() {
 
       {picking === 'table' && (
         <PickerModal
-          title="Pilih meja"
+          title="Pilih Meja"
           selected={table?.id}
-          confirmTitle="Pakai Meja Ini"
+          emptyTitle="Belum ada meja aktif"
           items={tables.map((t) => ({ id: t.id, label: t.name, hint: t.code ?? undefined }))}
           onClose={() => setPicking(null)}
           onPick={(id) => {
@@ -185,21 +184,34 @@ export function OrderFields() {
       )}
       {picking === 'customer' && (
         <PickerModal
-          title="Pilih pelanggan"
+          title="Pilih Pelanggan"
+          avatar
           selected={customer?.id}
-          confirmTitle="Pakai Pelanggan Ini"
-          items={customers?.map((c) => ({ id: c.id, label: c.name, hint: c.phone ?? undefined })) ?? null}
+          emptyTitle={search.trim() ? 'Pelanggan tidak ditemukan' : 'Belum ada pelanggan'}
+          emptyDescription={
+            search.trim() && can(CUSTOMER_CREATE)
+              ? 'Tap tombol tambah di atas untuk langsung membuat pelanggan baru.'
+              : 'Cari berdasarkan nama atau nomor telepon.'
+          }
+          items={customers?.map((c) => ({ id: c.id, label: c.name, hint: c.phone || 'Tanpa nomor HP' })) ?? null}
           error={searchError ? { message: searchError, onRetry: () => setAttempt((n) => n + 1) } : undefined}
-          onClose={() => setPicking(null)}
+          onClose={() => {
+            setPicking(null);
+            setSearch('');
+            setCreateError('');
+          }}
           onPick={(id) => {
             const found = customers?.find((c) => c.id === id);
             if (found) setCustomer({ id, name: found.name });
             setPicking(null);
+            setSearch('');
           }}
           header={
             <>
-              <Field
-                label="Cari nama atau telepon"
+              <SearchInput
+                label="Cari nama atau telepon pelanggan"
+                placeholder="Cari nama atau nomor HP..."
+                placeholderTextColor={colors.faint}
                 onChangeText={(text) => {
                   setSearch(text);
                   setCreateError('');
@@ -207,7 +219,25 @@ export function OrderFields() {
                 value={search}
               />
               {can(CUSTOMER_CREATE) && !!search.trim() && (
-                <Button title={`Tambah "${search.trim()}"`} variant="outline" disabled={creating} onPress={create} />
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={creating}
+                  onPress={create}
+                  style={({ pressed }) => [
+                    styles.quickAdd,
+                    pressed && { opacity: 0.8 },
+                    creating && { opacity: 0.5 },
+                  ]}
+                >
+                  <View style={styles.quickAddIcon}>
+                    <Icon name="plus" size={12} color={colors.white} />
+                  </View>
+                  <View style={styles.quickAddBody}>
+                    <Text style={styles.quickAddLabel}>Tambah pelanggan baru</Text>
+                    <Text style={styles.quickAddName} numberOfLines={1}>{search.trim()}</Text>
+                  </View>
+                  <Icon name="chevronRight" size={12} color={colors.primary} />
+                </Pressable>
               )}
               {!!createError && <ErrorText>{createError}</ErrorText>}
               <LoadingOverlay visible={creating} label="Menyimpan..." />
@@ -261,4 +291,27 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   errorWrap: { padding: 12 },
+
+  quickAdd: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: radius.xl,
+    backgroundColor: colors.primary50,
+    borderWidth: 1,
+    borderColor: colors.primary,
+  },
+  quickAddIcon: {
+    width: 28,
+    height: 28,
+    borderRadius: radius.full,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quickAddBody: { flex: 1, gap: 1 },
+  quickAddLabel: { fontSize: font.caption, fontWeight: '600', color: colors.primary },
+  quickAddName: { fontSize: font.body, fontWeight: '700', color: colors.text },
 });

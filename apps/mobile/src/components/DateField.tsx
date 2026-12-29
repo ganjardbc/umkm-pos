@@ -32,7 +32,11 @@ export function DateField({ title, value, onChange }: { title: string; value: Da
         <Text style={common.message}>{short(value)}</Text>
       </Pressable>
       {open && (
-        <Sheet title={title} onClose={() => setOpen(false)}>
+        <Sheet
+          title={title}
+          onClose={() => setOpen(false)}
+          footer={<Button title="Batal" variant="secondary" onPress={() => setOpen(false)} />}
+        >
           <View style={common.between}>
             <Button small title="‹" variant="secondary" onPress={() => move(-1)} />
             <Text style={common.bold}>{month.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })}</Text>

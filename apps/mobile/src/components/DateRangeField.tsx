@@ -52,7 +52,36 @@ export function DateRangeField({
         <Text style={label ? common.message : common.placeholder}>{label ?? title}</Text>
       </Pressable>
       {draft && (
-        <Sheet title={title} onClose={() => setDraft(null)}>
+        <Sheet
+          title={title}
+          onClose={() => setDraft(null)}
+          footer={
+            <View style={styles.footerRow}>
+              {allowClear ? (
+                <Button
+                  title="Reset"
+                  variant="secondary"
+                  onPress={() => {
+                    onChange({ from: null, to: null });
+                    setDraft(null);
+                  }}
+                  style={styles.flexBtn}
+                />
+              ) : (
+                <Button title="Batal" variant="secondary" onPress={() => setDraft(null)} style={styles.flexBtn} />
+              )}
+              <Button
+                title="Terapkan"
+                disabled={!allowClear && !draft.from}
+                onPress={() => {
+                  onChange(!allowClear && draft.from && !draft.to ? { from: draft.from, to: draft.from } : draft);
+                  setDraft(null);
+                }}
+                style={styles.flexBtn}
+              />
+            </View>
+          }
+        >
           <View style={common.between}>
             <Button small title="‹" variant="secondary" onPress={() => move(-1)} />
             <Text style={common.bold}>{month.toLocaleDateString('id-ID', { month: 'long', year: 'numeric' })}</Text>
@@ -82,24 +111,6 @@ export function DateRangeField({
               );
             })}
           </View>
-          <Button
-            title="Terapkan"
-            disabled={!allowClear && !draft.from}
-            onPress={() => {
-              onChange(!allowClear && draft.from && !draft.to ? { from: draft.from, to: draft.from } : draft);
-              setDraft(null);
-            }}
-          />
-          {allowClear && (
-            <Button
-              title="Hapus periode"
-              variant="text"
-              onPress={() => {
-                onChange({ from: null, to: null });
-                setDraft(null);
-              }}
-            />
-          )}
         </Sheet>
       )}
     </>
@@ -112,4 +123,6 @@ const styles = StyleSheet.create({
   head: { height: 28, textAlign: 'center' },
   inside: { backgroundColor: colors.primary50 },
   end: { backgroundColor: colors.primary, borderRadius: radius.md },
+  footerRow: { flexDirection: 'row', gap: 10 },
+  flexBtn: { flex: 1 },
 });

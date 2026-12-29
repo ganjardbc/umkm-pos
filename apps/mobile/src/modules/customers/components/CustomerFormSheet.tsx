@@ -1,9 +1,10 @@
 import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
-import { ErrorText } from '../../../components/ErrorText';
-import { Sheet } from '../../../components/Sheet';
 import { Button } from '../../../components/Button';
+import { ErrorText } from '../../../components/ErrorText';
 import { Field } from '../../../components/Field';
+import { Sheet } from '../../../components/Sheet';
 import { useAuth } from '../../../helpers/auth';
 import { lostAnswer } from '../../../services/api';
 
@@ -44,13 +45,27 @@ export function CustomerFormSheet(props: {
   };
 
   return (
-    <Sheet title={customer ? 'Ubah Pelanggan' : 'Tambah Pelanggan'} busy={busy} busyLabel="Menyimpan..." onClose={props.onClose}>
+    <Sheet
+      title={customer ? 'Ubah Pelanggan' : 'Tambah Pelanggan'}
+      busy={busy}
+      busyLabel="Menyimpan..."
+      onClose={props.onClose}
+      footer={
+        <View style={styles.footerRow}>
+          <Button title="Batal" variant="secondary" disabled={busy} onPress={props.onClose} style={styles.flexBtn} />
+          <Button title={busy ? 'Menyimpan...' : 'Simpan'} disabled={busy || !name.trim()} onPress={save} style={styles.flexBtn} />
+        </View>
+      }
+    >
       <Field label="Nama" autoCorrect={false} maxLength={150} value={name} onChangeText={setName} />
       <Field label="Nomor telepon (opsional)" keyboardType="phone-pad" maxLength={30} value={phone} onChangeText={setPhone} />
       <Field label="Catatan (opsional)" maxLength={255} value={note} onChangeText={setNote} />
       {!!error && <ErrorText>{error}</ErrorText>}
-      <Button title={busy ? 'Menyimpan...' : 'Simpan'} disabled={busy || !name.trim()} onPress={save} />
-      <Button title="Batal" variant="text" disabled={busy} onPress={props.onClose} />
     </Sheet>
   );
 }
+
+const styles = StyleSheet.create({
+  footerRow: { flexDirection: 'row', gap: 10 },
+  flexBtn: { flex: 1 },
+});

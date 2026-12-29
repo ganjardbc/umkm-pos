@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react';
-import { Share, View } from 'react-native';
+import { Share, StyleSheet, View } from 'react-native';
 
-import { ErrorText } from '../../../components/ErrorText';
-import { rupiah } from '../../../helpers/format';
 import { Button } from '../../../components/Button';
+import { ErrorText } from '../../../components/ErrorText';
 import { Field } from '../../../components/Field';
 import { InfoRow } from '../../../components/InfoRow';
 import { Sheet } from '../../../components/Sheet';
 import { useAuth } from '../../../helpers/auth';
+import { rupiah } from '../../../helpers/format';
 import { toNumber } from '../../../helpers/number';
 import { common } from '../../../styles/common';
 import { READ as TRANSACTION_READ } from '../../transaction/services/rbac';
@@ -63,18 +63,35 @@ export function CloseShiftSheet(props: { shiftId: string; onClosed: () => void; 
 
   if (summary) {
     return (
-      <Sheet title="Ringkasan Tutup Kasir" onClose={props.onClose}>
+      <Sheet
+        title="Ringkasan Tutup Kasir"
+        onClose={props.onClose}
+        footer={
+          <View style={styles.footerRow}>
+            <Button title="Bagikan" variant="outline" onPress={() => shareSummary(outlet?.name ?? '', summary)} style={styles.flexBtn} />
+            <Button title="Selesai" onPress={props.onClose} style={styles.flexBtn} />
+          </View>
+        }
+      >
         {summary.map(([label, value]) => (
           <InfoRow key={label} label={label} value={value} />
         ))}
-        <Button title="Bagikan" variant="outline" onPress={() => shareSummary(outlet?.name ?? '', summary)} />
-        <Button title="Selesai" onPress={props.onClose} />
       </Sheet>
     );
   }
 
   return (
-    <Sheet title="Tutup Kasir" busy={busy} onClose={props.onClose}>
+    <Sheet
+      title="Tutup Kasir"
+      busy={busy}
+      onClose={props.onClose}
+      footer={
+        <View style={styles.footerRow}>
+          <Button title="Batal" variant="secondary" disabled={busy} onPress={props.onClose} style={styles.flexBtn} />
+          <Button title="Tutup Kasir" variant="danger" disabled={busy || cash === ''} onPress={save} style={styles.flexBtn} />
+        </View>
+      }
+    >
       {!!unpaid && <ErrorText>Ada {unpaid} pesanan belum dibayar. Anda tetap bisa menutup kasir.</ErrorText>}
       <Field label="Kas Akhir" keyboardType="number-pad" onChangeText={(text) => setCash(text.replace(/\D/g, ''))} placeholder="Masukkan nominal (boleh 0)" value={cash ? rupiah(cash) : ''} />
       <Button title={counts ? 'Sembunyikan hitung pecahan' : 'Hitung pecahan uang'} variant="secondary" onPress={() => setCounts(counts ? null : {})} />
@@ -88,8 +105,11 @@ export function CloseShiftSheet(props: { shiftId: string; onClosed: () => void; 
         </View>
       )}
       {!!error && <ErrorText>{error}</ErrorText>}
-      <Button title="Tutup Kasir" variant="danger" disabled={busy || cash === ''} onPress={save} />
-      <Button title="Batal" variant="text" disabled={busy} onPress={props.onClose} />
     </Sheet>
   );
 }
+
+const styles = StyleSheet.create({
+  footerRow: { flexDirection: 'row', gap: 10 },
+  flexBtn: { flex: 1 },
+});

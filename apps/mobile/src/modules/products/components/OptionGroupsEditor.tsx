@@ -148,7 +148,16 @@ export function OptionGroupsEditor(props: { groups: OptionGroup[]; onChange: (gr
       ))}
 
       {editingIndex !== null && (
-        <Sheet title={editingIndex === -1 ? 'Tambah Grup Opsi' : 'Ubah Grup Opsi'} onClose={close}>
+        <Sheet
+          title={editingIndex === -1 ? 'Tambah Grup Opsi' : 'Ubah Grup Opsi'}
+          onClose={close}
+          footer={
+            <View style={styles.sheetFooterRow}>
+              <Button title="Batal" variant="secondary" onPress={close} style={{ flex: 1 }} />
+              <Button title="Simpan" onPress={saveDraft} style={{ flex: 1 }} />
+            </View>
+          }
+        >
           <Field
             label="Nama Grup"
             placeholder="Contoh: Ukuran, Level Gula"
@@ -243,8 +252,6 @@ export function OptionGroupsEditor(props: { groups: OptionGroup[]; onChange: (gr
           </View>
 
           {!!error && <ErrorText>{error}</ErrorText>}
-          <Button title="Simpan Grup" onPress={saveDraft} />
-          <Button title="Batal" variant="text" onPress={close} />
         </Sheet>
       )}
     </View>
@@ -252,6 +259,7 @@ export function OptionGroupsEditor(props: { groups: OptionGroup[]; onChange: (gr
 }
 
 const styles = StyleSheet.create({
+  sheetFooterRow: { flexDirection: 'row', gap: 10 },
   addPill: {
     flexDirection: 'row',
     alignItems: 'center',

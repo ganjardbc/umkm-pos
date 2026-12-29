@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '../../../components/Button';
 import { ChoiceRow } from '../../../components/ChoiceRow';
@@ -46,7 +46,18 @@ export function AssignRoleSheet(props: { userId: string; onDone: () => void; onC
   };
 
   return (
-    <Sheet title="Tetapkan Role" busy={busy} busyLabel="Menyimpan..." onClose={props.onClose}>
+    <Sheet
+      title="Tetapkan Role"
+      busy={busy}
+      busyLabel="Menyimpan..."
+      onClose={props.onClose}
+      footer={
+        <View style={styles.footerRow}>
+          <Button title="Batal" variant="secondary" disabled={busy} onPress={props.onClose} style={styles.flexBtn} />
+          <Button title="Simpan" disabled={busy || !outletId || !roleId} onPress={save} style={styles.flexBtn} />
+        </View>
+      }
+    >
       {!!loadError && <ErrorRetry message={loadError} onRetry={load} />}
       {!lists && !loadError && <Loading />}
       {lists && (
@@ -62,8 +73,11 @@ export function AssignRoleSheet(props: { userId: string; onDone: () => void; onC
         </>
       )}
       {!!error && <ErrorText>{error}</ErrorText>}
-      <Button title="Simpan" disabled={busy || !outletId || !roleId} onPress={save} />
-      <Button title="Batal" variant="text" disabled={busy} onPress={props.onClose} />
     </Sheet>
   );
 }
+
+const styles = StyleSheet.create({
+  footerRow: { flexDirection: 'row', gap: 10 },
+  flexBtn: { flex: 1 },
+});

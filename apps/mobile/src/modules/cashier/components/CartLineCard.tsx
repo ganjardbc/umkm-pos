@@ -107,8 +107,17 @@ export function CartLineCard(props: {
       </Card>
 
       {noteOpen && (
-        <Sheet title="Catatan Item" onClose={() => setNoteOpen(false)}>
-          <Text style={styles.sheetProduct}>{l.name}</Text>
+        <Sheet
+          title="Catatan Item"
+          subtitle={l.name}
+          onClose={() => setNoteOpen(false)}
+          footer={
+            <View style={styles.sheetFooterRow}>
+              <Button title="Batal" variant="secondary" onPress={() => setNoteOpen(false)} style={styles.flexBtn} />
+              <Button title="Simpan" onPress={saveNote} style={styles.flexBtn} />
+            </View>
+          }
+        >
           <View style={styles.inputWrap}>
             <TextInput
               accessibilityLabel={`Catatan untuk ${l.name}`}
@@ -123,15 +132,7 @@ export function CartLineCard(props: {
             />
             <Text style={styles.charCount}>{draft.length}/255</Text>
           </View>
-          <View style={styles.sheetActions}>
-            <Button title="Simpan Catatan" onPress={saveNote} />
-            <View style={styles.sheetSecondaryRow}>
-              <Button title="Batal" variant="secondary" onPress={() => setNoteOpen(false)} style={{ flex: 1 }} />
-              {hasNote && (
-                <Button title="Hapus Catatan" variant="danger" onPress={clearNote} style={{ flex: 1 }} />
-              )}
-            </View>
-          </View>
+          {hasNote && <Button title="Hapus Catatan" variant="danger" onPress={clearNote} />}
         </Sheet>
       )}
     </>
@@ -195,6 +196,6 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
   },
   charCount: { fontSize: font.caption, color: colors.faint, textAlign: 'right' },
-  sheetActions: { gap: 10, marginTop: 4 },
-  sheetSecondaryRow: { flexDirection: 'row', gap: 10 },
+  sheetFooterRow: { flexDirection: 'row', gap: 10 },
+  flexBtn: { flex: 1 },
 });

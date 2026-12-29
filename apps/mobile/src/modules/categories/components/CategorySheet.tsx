@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '../../../components/Button';
 import { ChoiceRow } from '../../../components/ChoiceRow';
@@ -26,6 +27,7 @@ export function CategorySheet(props: { category?: Category; onDone: () => void; 
   const { remove, deleting, error: deleteError } = useDelete(props.onDone);
   const can = (code: string) => !!outlet?.permissions.includes(code);
   const invalid = !!name.trim() && !NAME_RULE.test(name.trim());
+  const canSave = !category || can(CATEGORY_UPDATE);
 
   const save = async () => {
     setBusy(true);
@@ -44,17 +46,38 @@ export function CategorySheet(props: { category?: Category; onDone: () => void; 
   };
 
   return (
-    <Sheet title={category ? 'Ubah Kategori' : 'Tambah Kategori'} busy={busy || deleting} busyLabel={deleting ? 'Menghapus...' : 'Menyimpan...'} onClose={props.onClose}>
+    <Sheet
+      title={category ? 'Ubah Kategori' : 'Tambah Kategori'}
+      busy={busy || deleting}
+      busyLabel={deleting ? 'Menghapus...' : 'Menyimpan...'}
+      onClose={props.onClose}
+      footer={
+        <View style={styles.footerRow}>
+          <Button title="Batal" variant="secondary" disabled={busy} onPress={props.onClose} style={styles.flexBtn} />
+          {canSave && (
+            <Button title="Simpan" disabled={busy || !name.trim() || invalid} onPress={save} style={styles.flexBtn} />
+          )}
+        </View>
+      }
+    >
       <Field label="Nama" autoCorrect={false} maxLength={100} value={name} onChangeText={setName} />
       {invalid && <ErrorText>Nama hanya boleh huruf, angka, spasi, - dan _.</ErrorText>}
       <Field label="Deskripsi (opsional)" maxLength={500} value={description} onChangeText={setDescription} />
       <ChoiceRow multiple checked={active} onPress={() => setActive(!active)}>Aktif</ChoiceRow>
       {!!(error || deleteError) && <ErrorText>{error || deleteError}</ErrorText>}
-      {(!category || can(CATEGORY_UPDATE)) && <Button title="Simpan" disabled={busy || !name.trim() || invalid} onPress={save} />}
       {category && can(CATEGORY_DELETE) && (
-        <Button title="Hapus" variant="danger" disabled={busy} onPress={() => remove(`/products/categories/${category.id}`, 'Hapus Kategori?', `Produk di "${category.name}" jadi tanpa kategori.`)} />
+        <Button
+          title="Hapus Kategori"
+          variant="danger"
+          disabled={busy}
+          onPress={() => remove(`/products/categories/${category.id}`, 'Hapus Kategori?', `Produk di "${category.name}" jadi tanpa kategori.`)}
+        />
       )}
-      <Button title="Batal" variant="text" disabled={busy} onPress={props.onClose} />
     </Sheet>
   );
 }
+
+const styles = StyleSheet.create({
+  footerRow: { flexDirection: 'row', gap: 10 },
+  flexBtn: { flex: 1 },
+});
