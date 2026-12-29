@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { AlertInfo } from '../../../components/AlertInfo';
 import { Button } from '../../../components/Button';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { ErrorText } from '../../../components/ErrorText';
@@ -153,10 +154,19 @@ export default function ProductForm() {
               </View>
             </View>
             {!id ? (
-              <View style={styles.row}>
-                <View style={styles.col}>{field('Stok awal', values.stock_qty, (text) => set({ stock_qty: toNumber(text) }))}</View>
-                <View style={styles.col}>{field('Stok minimum', values.min_stock, (text) => set({ min_stock: toNumber(text) }))}</View>
-              </View>
+              <>
+                <View style={styles.row}>
+                  <View style={styles.col}>{field('Stok awal', values.stock_qty, (text) => set({ stock_qty: toNumber(text) }))}</View>
+                  <View style={styles.col}>{field('Stok minimum', values.min_stock, (text) => set({ min_stock: toNumber(text) }))}</View>
+                </View>
+                {values.stock_qty <= 0 && (
+                  <AlertInfo
+                    severity="warn"
+                    icon="warning"
+                    description="Dengan stok 0, produk tampil Habis di Kasir dan belum bisa dijual. Isi stok awal."
+                  />
+                )}
+              </>
             ) : (
               field('Stok minimum', values.min_stock, (text) => set({ min_stock: toNumber(text) }))
             )}

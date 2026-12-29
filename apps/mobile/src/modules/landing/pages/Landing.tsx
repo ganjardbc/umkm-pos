@@ -60,6 +60,8 @@ export default function Home() {
   const { session, outlet, request } = useAuth();
   const [today, setToday] = useState<Today | null>(null);
   const [drawer, setDrawer] = useState<DrawerSnap | null>(null);
+  // The outlet sells without opening a cashier, so there is no drawer to offer.
+  const [shiftOff, setShiftOff] = useState(false);
   const [openSheet, setOpenSheet] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
 
@@ -72,6 +74,7 @@ export default function Home() {
   useEffect(() => {
     setToday(null);
     setDrawer(null);
+    setShiftOff(false);
     setOpenSheet(false);
   }, [outlet?.id]);
 
@@ -104,6 +107,10 @@ export default function Home() {
       }
 
       if (canShift) {
+        // Unreadable setting counts as required, as on the Kasir screen.
+        request<{ shift_required: boolean }>(`/shifts/outlet/${outlet.id}/setting`)
+          .then((s) => active && setShiftOff(s.shift_required === false))
+          .catch(() => {});
         request<{ data: { id: string }[] }>(`/shifts?outlet_id=${outlet.id}&status=open&limit=1`)
           .then(async (res) => {
             const id = res.data[0]?.id;
@@ -283,7 +290,7 @@ export default function Home() {
       )}
 
       {/* Compact Kas Laci Banner */}
-      {canShift && (
+      {canShift && !shiftOff && (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Buka Kas Laci"
