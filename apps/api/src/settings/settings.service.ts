@@ -3,7 +3,11 @@ import {
   NotFoundException,
   BadRequestException,
   ConflictException,
+  HttpException,
+  HttpStatus,
 } from '@nestjs/common';
+import { randomInt } from 'crypto';
+import { MailService } from '../mail/mail.service';
 import { revokeUserTokens } from '../auth/refresh-tokens';
 import { PrismaService } from '../database/prisma.service';
 import { UpdateProfileDto } from './dto/update-profile.dto';
@@ -16,15 +20,38 @@ import { UpdateSiteSettingsDto } from './dto/update-site-settings.dto';
 import * as bcrypt from 'bcrypt';
 import { UploadsService } from '../uploads/uploads.service';
 
+const CODE_TTL_MS = 10 * 60 * 1000;
+const RESEND_COOLDOWN_MS = 60 * 1000;
+const MAX_CODE_ATTEMPTS = 5;
+
+interface PendingEmail {
+  email: string;
+  code: string;
+  sentAt: number;
+  attempts: number;
+}
+
 @Injectable()
 export class SettingsService {
-  private verificationCodes: Map<string, { code: string; expiresAt: Date }> =
-    new Map();
+  // Keyed by user id, so a code only works for whoever asked for it.
+  // shortcut: in memory, lost on restart; move to the DB before running a second API instance.
+  private pendingEmails = new Map<string, PendingEmail>();
 
   constructor(
     private prisma: PrismaService,
     private uploadsService: UploadsService,
+    private mailService: MailService,
   ) {}
+
+  /** Across all merchants: login finds a user by email alone. */
+  private async assertEmailFree(email: string, userId: string) {
+    const other = await this.prisma.users.findFirst({
+      where: { email, id: { not: userId } },
+    });
+    if (other) {
+      throw new ConflictException('Email already in use');
+    }
+  }
 
   private async attachSignedAvatar<
     T extends { avatar_upload_id?: string | null; avatar?: string | null },
@@ -161,23 +188,35 @@ export class SettingsService {
       throw new NotFoundException('User not found');
     }
 
-    const existingUser = await this.prisma.users.findFirst({
-      where: {
-        email: dto.email,
-        merchant_id: user.merchant_id,
-      },
-    });
+    await this.assertEmailFree(dto.email, userId);
 
-    if (existingUser && existingUser.id !== userId) {
-      throw new ConflictException('Email already in use');
+    const previous = this.pendingEmails.get(userId);
+    if (previous && Date.now() - previous.sentAt < RESEND_COOLDOWN_MS) {
+      throw new HttpException(
+        'Please wait a minute before requesting a new code',
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
     }
 
-    const code = Math.floor(100000 + Math.random() * 900000).toString();
-    const expiresAt = new Date(Date.now() + 10 * 60 * 1000);
+    // Stored before sending, so parallel requests hit the cooldown.
+    const pending: PendingEmail = {
+      email: dto.email,
+      code: randomInt(100000, 1000000).toString(),
+      sentAt: Date.now(),
+      attempts: 0,
+    };
+    this.pendingEmails.set(userId, pending);
 
-    this.verificationCodes.set(dto.email, { code, expiresAt });
-
-    console.log(`Verification code for ${dto.email}: ${code}`);
+    try {
+      await this.mailService.send(
+        dto.email,
+        'Kode verifikasi email',
+        `Kode verifikasi Anda: ${pending.code}. Berlaku 10 menit. Abaikan email ini jika Anda tidak memintanya.`,
+      );
+    } catch (error) {
+      this.pendingEmails.delete(userId);
+      throw error;
+    }
 
     return {
       success: true,
@@ -194,32 +233,27 @@ export class SettingsService {
       throw new NotFoundException('User not found');
     }
 
-    const stored = this.verificationCodes.get(dto.newEmail);
-    if (!stored) {
+    const pending = this.pendingEmails.get(userId);
+    if (!pending || pending.email !== dto.newEmail) {
       throw new BadRequestException('Verification code not found or expired');
     }
 
-    if (stored.expiresAt < new Date()) {
-      this.verificationCodes.delete(dto.newEmail);
+    // Exhausted entries stay until replaced, so the resend cooldown still applies.
+    if (
+      Date.now() - pending.sentAt > CODE_TTL_MS ||
+      pending.attempts >= MAX_CODE_ATTEMPTS
+    ) {
       throw new BadRequestException('Verification code expired');
     }
 
-    if (stored.code !== dto.verificationCode) {
+    if (pending.code !== dto.verificationCode) {
+      pending.attempts += 1;
       throw new BadRequestException('Invalid verification code');
     }
 
-    const existingUser = await this.prisma.users.findFirst({
-      where: {
-        email: dto.newEmail,
-        merchant_id: user.merchant_id,
-      },
-    });
+    await this.assertEmailFree(dto.newEmail, userId);
 
-    if (existingUser && existingUser.id !== userId) {
-      throw new ConflictException('Email already in use');
-    }
-
-    this.verificationCodes.delete(dto.newEmail);
+    this.pendingEmails.delete(userId);
 
     return this.prisma.users.update({
       where: { id: userId },

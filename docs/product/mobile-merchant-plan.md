@@ -1,6 +1,6 @@
 # Aplikasi Mobile Merchant: Paritas dengan Web
 
-**Status:** kode fase 0, 1, dan 2 selesai; fase 1 dan 2 diuji di simulator iOS. Perangkat fisik dan Android belum.
+**Status:** kode fase 0, 1, 2, dan 3 selesai; fase 1, 2, dan 3 diuji di simulator iOS. Ganti email: API mengirim kode lewat SMTP; variabel SMTP harus diisi di server dan belum dicoba dengan server email asli. Perangkat fisik dan Android belum. Dengan role bawaan seed, PIN persetujuan tidak pernah diminta (kasir tidak boleh membatalkan; owner dan manager langsung menyetujui).
 **Branch:** `feat/mobile-merchant` (dari `feat/mobile-kasir`).
 
 ## Tujuan

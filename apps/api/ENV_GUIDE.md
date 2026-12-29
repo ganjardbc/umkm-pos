@@ -166,3 +166,16 @@ PORT=3001
 # Generate a secure secret
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
+
+## Email (SMTP)
+
+Used to send the "change email" verification code. Without `SMTP_HOST` the API answers 503, except with `NODE_ENV=development`, where it prints the mail to the log.
+
+| Variable | Description | Default |
+|----------|-------------|---------|
+| `SMTP_HOST` | Mail server host | none |
+| `SMTP_PORT` | 465 uses TLS from the start; any other port requires STARTTLS | `587` |
+| `SMTP_USER` / `SMTP_PASS` | Login | none |
+| `MAIL_FROM` | Sender address | `SMTP_USER` |
+
+With Docker Compose, set these in the `.env` file at the repository root: that is the file Compose reads for `${...}`.

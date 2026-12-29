@@ -22,6 +22,11 @@ services:
       - DATABASE_URL=mysql://root:rootpassword@umkm-pos-db:3306/db_umkm_pos
       - JWT_SECRET=${JWT_SECRET}
       - JWT_EXPIRES_IN=7d
+      - SMTP_HOST=${SMTP_HOST:-}
+      - SMTP_PORT=${SMTP_PORT:-587}
+      - SMTP_USER=${SMTP_USER:-}
+      - SMTP_PASS=${SMTP_PASS:-}
+      - MAIL_FROM=${MAIL_FROM:-}
       - API_PREFIX=api
       - API_VERSION=v1
       - CORS_ORIGIN=https://app.insell.id,https://www.app.insell.id,https://www.insell.id,https://insell.id,https://admin.insell.id,http://localhost:3000
