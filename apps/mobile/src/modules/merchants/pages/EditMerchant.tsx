@@ -56,7 +56,7 @@ export default function EditMerchant() {
 
   return (
     <Screen
-      title="Edit Merchant"
+      title="Ubah Merchant"
       footer={id ? <Button title={saving ? 'Menyimpan…' : 'Simpan'} disabled={saving} onPress={save} /> : undefined}
     >
       <LoadingOverlay visible={saving} label="Menyimpan..." />

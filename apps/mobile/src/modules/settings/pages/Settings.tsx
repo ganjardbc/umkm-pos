@@ -140,7 +140,7 @@ export default function Account() {
                       onPress={() => router.push('/profile/edit')}
                       style={({ pressed }) => [styles.editPill, pressed && { opacity: 0.75 }]}
                     >
-                      <Text style={styles.editPillText}>Edit Profil</Text>
+                      <Text style={styles.editPillText}>Ubah Profil</Text>
                       <Icon name="chevronRight" size={10} color={colors.primary600} />
                     </Pressable>
                   )}

@@ -87,7 +87,7 @@ function Screens() {
         <Stack.Screen name="products/[id]" options={{ title: 'Detail' }} />
         <Stack.Screen name="products/new" options={{ title: 'Produk' }} />
         <Stack.Screen name="products/import" options={{ title: 'Impor' }} />
-        <Stack.Screen name="products/edit/[id]" options={{ title: 'Edit' }} />
+        <Stack.Screen name="products/edit/[id]" options={{ title: 'Ubah' }} />
         <Stack.Screen name="categories/index" options={{ title: 'Kategori' }} />
         <Stack.Screen name="stock/index" options={{ title: 'Stok' }} />
         <Stack.Screen name="stock/opname" options={{ title: 'Opname' }} />
@@ -97,21 +97,21 @@ function Screens() {
         <Stack.Screen name="reports/shift-daily" options={{ title: 'Shift Harian' }} />
         <Stack.Screen name="reports/exports" options={{ title: 'Export' }} />
         <Stack.Screen name="shift/[id]" options={{ title: 'Detail' }} />
-        <Stack.Screen name="profile/edit" options={{ title: 'Edit' }} />
+        <Stack.Screen name="profile/edit" options={{ title: 'Ubah' }} />
         <Stack.Screen name="profile/password" options={{ title: 'Kata Sandi' }} />
         <Stack.Screen name="profile/pin" options={{ title: 'PIN' }} />
         <Stack.Screen name="profile/email" options={{ title: 'Email' }} />
         <Stack.Screen name="profile/deactivate" options={{ title: 'Akun' }} />
         <Stack.Screen name="merchant/index" options={{ title: 'Merchant' }} />
-        <Stack.Screen name="merchant/edit" options={{ title: 'Edit' }} />
+        <Stack.Screen name="merchant/edit" options={{ title: 'Ubah' }} />
         <Stack.Screen name="outlet/index" options={{ title: 'Outlet' }} />
         <Stack.Screen name="outlet/new" options={{ title: 'Outlet' }} />
         <Stack.Screen name="outlet/[id]" options={{ title: 'Detail' }} />
-        <Stack.Screen name="outlet/edit/[id]" options={{ title: 'Edit' }} />
+        <Stack.Screen name="outlet/edit/[id]" options={{ title: 'Ubah' }} />
         <Stack.Screen name="users/index" options={{ title: 'Pengguna' }} />
         <Stack.Screen name="users/new" options={{ title: 'Pengguna' }} />
         <Stack.Screen name="users/[id]" options={{ title: 'Detail' }} />
-        <Stack.Screen name="users/edit/[id]" options={{ title: 'Edit' }} />
+        <Stack.Screen name="users/edit/[id]" options={{ title: 'Ubah' }} />
       </Stack.Protected>
       <Stack.Protected guard={!!session}>
         <Stack.Screen name="outlets" options={{ presentation: 'modal', headerShown: false }} />

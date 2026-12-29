@@ -56,7 +56,7 @@ export default function MerchantDetail() {
         title="Merchant"
         footer={
           merchant && outlet?.permissions.includes(UPDATE) ? (
-            <Button title="Edit Merchant" onPress={() => router.push('/merchant/edit')} />
+            <Button title="Ubah Merchant" onPress={() => router.push('/merchant/edit')} />
           ) : undefined
         }
       >

@@ -51,7 +51,7 @@ export default function EditProfile() {
   // Email is set together with the name, so it marks the profile as loaded.
   return (
     <Screen
-      title="Edit Profil"
+      title="Ubah Profil"
       footer={email ? <Button title={saving ? 'Menyimpan…' : 'Simpan'} disabled={saving} onPress={save} /> : undefined}
     >
       <LoadingOverlay visible={saving} label="Menyimpan..." />
