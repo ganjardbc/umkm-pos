@@ -1,13 +1,14 @@
-import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '../../../components/Button';
-import { Card } from '../../../components/Card';
 import { ErrorText } from '../../../components/ErrorText';
 import { Field } from '../../../components/Field';
+import { Icon } from '../../../components/Icon';
 import { LoadingOverlay } from '../../../components/LoadingOverlay';
+import { Screen } from '../../../components/Screen';
 import { useAuth } from '../../../helpers/auth';
 import { common } from '../../../styles/common';
 import { colors, font, radius } from '../../../styles/theme';
@@ -20,7 +21,11 @@ import {
   type RegisterForm,
 } from '../helpers/register';
 
-const STEPS = ['Pengguna', 'Merchant', 'Outlet'] as const;
+const STEPS = [
+  { title: 'Buat akun Anda', hint: 'Dipakai untuk masuk ke aplikasi.' },
+  { title: 'Kenalkan toko Anda', hint: 'Nama ini tampil di struk.' },
+  { title: 'Cabang pertama', hint: 'Tempat Anda berjualan. Bisa ditambah nanti.' },
+] as const;
 
 const INITIAL: RegisterForm = {
   name: '',
@@ -43,6 +48,7 @@ export default function Register() {
   const [errors, setErrors] = useState<Partial<Record<keyof RegisterForm, string>>>({});
   const [submitError, setSubmitError] = useState('');
   const [busy, setBusy] = useState(false);
+  const insets = useSafeAreaInsets();
 
   const set = <K extends keyof RegisterForm>(key: K, value: RegisterForm[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -70,42 +76,64 @@ export default function Register() {
     try {
       await register(buildRegisterPayload(form));
     } catch (e) {
-      setSubmitError(e instanceof Error ? e.message : String(e));
+      const message = e instanceof Error ? e.message : String(e);
+      // The slug is made from the name, so the name is what the user can change.
+      if (message === 'Merchant slug already exists') {
+        setErrors({ merchantName: 'Nama toko ini sudah dipakai. Ubah sedikit namanya.' });
+        setStep(2);
+      } else {
+        setSubmitError(message === 'Email already registered' ? 'Email ini sudah terdaftar. Silakan masuk.' : message);
+      }
       setBusy(false);
     }
   };
 
+  const { title, hint } = STEPS[step - 1];
+  const next = [nextFromUser, nextFromMerchant, submit][step - 1];
+  const back = () => (step === 1 ? router.back() : setStep(step === 3 ? 2 : 1));
+
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={common.authScreen} keyboardShouldPersistTaps="handled">
-        <LoadingOverlay visible={busy} label="Mendaftarkan akun..." />
-        <Card style={{ paddingVertical: 28, gap: 16 }}>
-          <Image
-            accessibilityLabel="insell.id"
-            resizeMode="contain"
-            source={require('../../../../assets/insell-logo.png')}
-            style={common.logo}
-          />
+    <View style={common.fill}>
+      <LoadingOverlay visible={busy} label="Mendaftarkan akun..." />
 
-          <View style={styles.stepper}>
-            {STEPS.map((label, i) => {
-              const num = (i + 1) as 1 | 2 | 3;
-              const active = step === num;
-              const done = step > num;
-              return (
-                <View key={label} style={styles.stepItem}>
-                  <View style={[styles.dot, (active || done) && styles.dotActive]}>
-                    <Text style={[styles.dotText, (active || done) && { color: colors.white }]}>{num}</Text>
-                  </View>
-                  <Text style={[styles.stepLabel, active && { color: colors.primary, fontWeight: '700' }]}>{label}</Text>
-                </View>
-              );
-            })}
-          </View>
+      <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
+        <View style={styles.topRow}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Kembali" disabled={busy} hitSlop={8} onPress={back} style={styles.back}>
+            <Icon name="chevronLeft" size={18} color={colors.text} />
+          </Pressable>
+          <Image accessibilityLabel="insell.id" resizeMode="contain" source={require('../../../../assets/insell-logo.png')} style={styles.logo} />
+          <Text style={styles.count}>{step}/{STEPS.length}</Text>
+        </View>
+        <View style={styles.progress}>
+          {STEPS.map((s, i) => (
+            <View key={s.title} style={[styles.bar, i < step && styles.barOn]} />
+          ))}
+        </View>
+        <Text accessibilityRole="header" style={styles.title}>{title}</Text>
+        <Text style={styles.hint}>{hint}</Text>
+      </View>
 
+      {/* A new step starts at the top. */}
+      <Screen
+        key={step}
+        footer={
+          <>
+            {!!submitError && step === 3 && <ErrorText assertive>{submitError}</ErrorText>}
+            <Button title={step < 3 ? 'Lanjut' : busy ? 'Memproses...' : 'Daftar'} disabled={busy} onPress={next} />
+            {step === 1 && (
+              <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.link}>
+                <Text style={common.muted}>
+                  Sudah punya akun? <Text style={{ color: colors.primary, fontWeight: '600' }}>Masuk</Text>
+                </Text>
+              </Pressable>
+            )}
+          </>
+        }
+      >
           {step === 1 && (
             <>
               <Field
+                error={errors.name}
                 label="Nama Lengkap"
                 autoComplete="name"
                 editable={!busy}
@@ -113,8 +141,8 @@ export default function Register() {
                 value={form.name}
                 onChangeText={(v) => set('name', v)}
               />
-              {!!errors.name && <ErrorText>{errors.name}</ErrorText>}
               <Field
+                error={errors.email}
                 label="Email"
                 autoCapitalize="none"
                 autoComplete="email"
@@ -124,8 +152,8 @@ export default function Register() {
                 value={form.email}
                 onChangeText={(v) => set('email', v)}
               />
-              {!!errors.email && <ErrorText>{errors.email}</ErrorText>}
               <Field
+                error={errors.password}
                 label="Kata Sandi"
                 autoCapitalize="none"
                 autoComplete="new-password"
@@ -136,21 +164,13 @@ export default function Register() {
                 onChangeText={(v) => set('password', v)}
                 onSubmitEditing={nextFromUser}
               />
-              {!!errors.password && <ErrorText>{errors.password}</ErrorText>}
-              <View style={styles.actions}>
-                <View style={{ flex: 1 }}>
-                  <Button title="Batal" variant="secondary" disabled={busy} onPress={() => router.back()} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Button title="Lanjut" disabled={busy} onPress={nextFromUser} />
-                </View>
-              </View>
             </>
           )}
 
           {step === 2 && (
             <>
               <Field
+                error={errors.merchantName ?? errors.merchantSlug}
                 label="Nama Merchant"
                 editable={!busy}
                 placeholder="Toko Saya"
@@ -160,14 +180,6 @@ export default function Register() {
                   setErrors((prev) => ({ ...prev, merchantName: undefined, merchantSlug: undefined }));
                 }}
               />
-              {!!errors.merchantName && <ErrorText>{errors.merchantName}</ErrorText>}
-              <Field
-                label="Slug Merchant"
-                editable={false}
-                placeholder="toko-saya"
-                value={form.merchantSlug}
-              />
-              {!!errors.merchantSlug && <ErrorText>{errors.merchantSlug}</ErrorText>}
               <Field
                 label="Nomor Telepon (Opsional)"
                 editable={!busy}
@@ -184,20 +196,13 @@ export default function Register() {
                 value={form.merchantAddress}
                 onChangeText={(v) => set('merchantAddress', v)}
               />
-              <View style={styles.actions}>
-                <View style={{ flex: 1 }}>
-                  <Button title="Kembali" variant="secondary" disabled={busy} onPress={() => setStep(1)} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Button title="Lanjut" disabled={busy} onPress={nextFromMerchant} />
-                </View>
-              </View>
             </>
           )}
 
           {step === 3 && (
             <>
               <Field
+                error={errors.outletName ?? errors.outletSlug}
                 label="Nama Outlet"
                 editable={!busy}
                 placeholder="Cabang Utama"
@@ -207,14 +212,6 @@ export default function Register() {
                   setErrors((prev) => ({ ...prev, outletName: undefined, outletSlug: undefined }));
                 }}
               />
-              {!!errors.outletName && <ErrorText>{errors.outletName}</ErrorText>}
-              <Field
-                label="Slug Outlet"
-                editable={false}
-                placeholder="cabang-utama"
-                value={form.outletSlug}
-              />
-              {!!errors.outletSlug && <ErrorText>{errors.outletSlug}</ErrorText>}
               <Field
                 label="Lokasi (Opsional)"
                 editable={!busy}
@@ -223,44 +220,24 @@ export default function Register() {
                 value={form.outletLocation}
                 onChangeText={(v) => set('outletLocation', v)}
               />
-              {!!submitError && <ErrorText assertive>{submitError}</ErrorText>}
-              <View style={styles.actions}>
-                <View style={{ flex: 1 }}>
-                  <Button title="Kembali" variant="secondary" disabled={busy} onPress={() => setStep(2)} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Button title={busy ? 'Memproses...' : 'Daftar'} disabled={busy} onPress={submit} />
-                </View>
-              </View>
             </>
           )}
 
-          <Pressable accessibilityRole="button" onPress={() => router.back()} style={styles.link}>
-            <Text style={common.muted}>
-              Sudah punya akun? <Text style={{ color: colors.primary, fontWeight: '600' }}>Masuk</Text>
-            </Text>
-          </Pressable>
-          <Text style={common.version}>Versi {Constants.expoConfig?.version}</Text>
-        </Card>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </Screen>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  stepper: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
-  stepItem: { flex: 1, alignItems: 'center', gap: 4 },
-  dot: {
-    width: 28,
-    height: 28,
-    borderRadius: radius.full,
-    backgroundColor: colors.primary50,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dotActive: { backgroundColor: colors.primary },
-  dotText: { fontSize: font.label, fontWeight: '700', color: colors.primary },
-  stepLabel: { fontSize: font.caption, color: colors.muted },
-  actions: { flexDirection: 'row', gap: 10 },
+  header: { paddingHorizontal: 16, paddingBottom: 14, gap: 6, backgroundColor: colors.white, borderBottomWidth: 1, borderColor: colors.divider },
+  topRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  back: { width: 40, height: 40, justifyContent: 'center' },
+  logo: { width: 100, height: 40 },
+  count: { width: 40, textAlign: 'right', fontSize: font.label, fontWeight: '600', color: colors.muted },
+  progress: { flexDirection: 'row', gap: 6, marginBottom: 8 },
+  bar: { flex: 1, height: 4, borderRadius: radius.full, backgroundColor: colors.primary50 },
+  barOn: { backgroundColor: colors.primary },
+  title: { fontSize: 24, fontWeight: '700', color: colors.text },
+  hint: { fontSize: font.body, color: colors.muted },
   link: { alignItems: 'center', paddingVertical: 4 },
 });

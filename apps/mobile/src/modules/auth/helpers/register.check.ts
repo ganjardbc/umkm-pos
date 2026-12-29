@@ -23,8 +23,8 @@ assert.deepEqual(validateUserStep({ name: 'Budi', email: 'bukan-email', password
 assert.deepEqual(validateUserStep({ name: 'Budi', email: 'budi@example.com', password: 'secret' }), {});
 
 assert.deepEqual(validateMerchantStep({ merchantName: '', merchantSlug: '' }), {
-  merchantName: 'Nama merchant wajib diisi.',
-  merchantSlug: 'Slug merchant wajib diisi.',
+  merchantName: 'Nama toko wajib diisi.',
+  merchantSlug: 'Nama toko harus berisi huruf atau angka.',
 });
 assert.deepEqual(validateMerchantStep({ merchantName: 'Toko', merchantSlug: 'BAD SLUG' }), {
   merchantSlug: 'Slug hanya boleh berisi huruf kecil, angka, dan tanda hubung.',
@@ -33,7 +33,7 @@ assert.deepEqual(validateMerchantStep({ merchantName: 'Toko Saya', merchantSlug:
 
 assert.deepEqual(validateOutletStep({ outletName: '', outletSlug: '' }), {
   outletName: 'Nama outlet wajib diisi.',
-  outletSlug: 'Slug outlet wajib diisi.',
+  outletSlug: 'Nama outlet harus berisi huruf atau angka.',
 });
 assert.deepEqual(validateOutletStep({ outletName: 'Cabang Utama', outletSlug: 'cabang-utama' }), {});
 

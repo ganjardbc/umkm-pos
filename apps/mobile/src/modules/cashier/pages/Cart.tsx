@@ -117,6 +117,9 @@ export default function Cart() {
                   />
                 </View>
               )}
+              {!addTo && sums.discount > 0 && (
+                <Text style={styles.discountHint}>Bayar Nanti tidak bisa dipakai untuk pesanan berdiskon.</Text>
+              )}
             </View>
           )
         }

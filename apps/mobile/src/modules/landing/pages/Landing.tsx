@@ -63,6 +63,8 @@ export default function Home() {
   // The outlet sells without opening a cashier, so there is no drawer to offer.
   const [shiftOff, setShiftOff] = useState(false);
   const [openSheet, setOpenSheet] = useState(false);
+  // How many of each exist. Missing: not loaded, or this role cannot read it.
+  const [counts, setCounts] = useState<{ products?: number; users?: number; sales?: number }>({});
   const [reloadTick, setReloadTick] = useState(0);
 
   const can = (code: string) => !!outlet?.permissions.includes(code);
@@ -75,6 +77,7 @@ export default function Home() {
     setToday(null);
     setDrawer(null);
     setShiftOff(false);
+    setCounts({});
     setOpenSheet(false);
   }, [outlet?.id]);
 
@@ -105,6 +108,16 @@ export default function Home() {
       } else {
         setToday(null);
       }
+
+      const count = (path: string) =>
+        request<{ meta: { total: number } }>(`${path}?limit=1`)
+          .then((r) => r.meta.total)
+          .catch(() => undefined);
+      Promise.all([
+        can(PRODUCT_CREATE) ? count('/products') : undefined,
+        can(USER_CREATE) ? count('/users') : undefined,
+        can(SELL) ? count('/transactions') : undefined,
+      ]).then(([products, users, sales]) => active && setCounts({ products, users, sales }));
 
       if (canShift) {
         // Unreadable setting counts as required, as on the Kasir screen.
@@ -172,7 +185,7 @@ export default function Home() {
       items: [
         { show: can(CUSTOMER_READ), label: 'Pelanggan', icon: 'users', tint: TINT.blue.fg, bg: TINT.blue.bg, route: '/customers' },
         { show: true, label: 'Printer', icon: 'print', tint: TINT.slate.fg, bg: TINT.slate.bg, route: '/printer' },
-        { show: can(OUTLET_READ), label: 'QR Outlet', icon: 'qrcode', tint: TINT.orange.fg, bg: TINT.orange.bg, route: `/outlet/${outlet.id}` },
+        { show: can(OUTLET_READ), label: 'QR Outlet', icon: 'qrcode', tint: TINT.orange.fg, bg: TINT.orange.bg, route: `/outlet/${outlet.id}?qr=1` },
       ],
     },
     {
@@ -188,19 +201,23 @@ export default function Home() {
 
   const steps = [
     {
-      show: can(PRODUCT_CREATE),
+      done: (counts.products ?? 0) > 0,
+      show: can(PRODUCT_CREATE) && counts.products !== undefined,
       title: 'Tambah produk pertama',
       description: 'Isi nama, harga, dan stok awal.',
       route: '/products/new',
     },
     {
-      show: can(USER_CREATE),
+      // The signed-in user is the first of the staff.
+      done: (counts.users ?? 0) > 1,
+      show: can(USER_CREATE) && counts.users !== undefined,
       title: 'Tambah staf',
       description: 'Buat akun kasir dan atur perannya.',
       route: '/users/new',
     },
     {
-      show: can(SELL) && can(PRODUCT_READ),
+      done: (counts.sales ?? 0) > 0,
+      show: can(SELL) && can(PRODUCT_READ) && counts.sales !== undefined,
       title: 'Buat transaksi pertama',
       description: 'Buka kasir, pilih produk, lalu bayar.',
       route: '/cashier',
@@ -257,11 +274,11 @@ export default function Home() {
             {low > 0 && (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`${low} stok menipis, buka Produk`}
+                accessibilityLabel={`${low} stok menipis, buka daftarnya`}
                 hitSlop={8}
                 onPress={(e) => {
                   e.stopPropagation();
-                  router.push('/products');
+                  router.push('/stock?low=1');
                 }}
                 style={[styles.pill, styles.lowPill]}
               >
@@ -289,6 +306,37 @@ export default function Home() {
         </Pressable>
       )}
 
+      {/* Only until every step this role can do is done. */}
+      {steps.some((s) => !s.done) && (
+        <Card style={styles.groupCard}>
+          <Text accessibilityRole="header" style={styles.groupTitle}>Langkah Awal</Text>
+          {steps.map((step, i) => (
+            <Pressable
+              key={step.title}
+              accessibilityRole="button"
+              onPress={() => (step.route === '/cashier' ? router.navigate('/cashier') : router.push(step.route as never))}
+              style={({ pressed }) => [
+                styles.stepRow,
+                i > 0 && styles.stepDivider,
+                pressed && { opacity: 0.7 },
+              ]}
+            >
+              <View style={[styles.stepNum, step.done && styles.stepDone]}>
+                {step.done ? (
+                  <Icon name="check" size={13} color={tags.success.fg} />
+                ) : (
+                  <Text style={styles.stepNumText}>{i + 1}</Text>
+                )}
+              </View>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={[common.productName, step.done && { color: colors.muted }]}>{step.title}</Text>
+                <Text style={common.muted}>{step.description}</Text>
+              </View>
+              <Icon name="chevronRight" size={12} color={colors.faint} />
+            </Pressable>
+          ))}
+        </Card>
+      )}
       {/* Compact Kas Laci Banner */}
       {canShift && !shiftOff && (
         <Pressable
@@ -415,33 +463,6 @@ export default function Home() {
         );
       })}
 
-      {/* Compact Onboarding Steps */}
-      {steps.length > 0 && (
-        <Card style={styles.groupCard}>
-          <Text accessibilityRole="header" style={styles.groupTitle}>Langkah Awal</Text>
-          {steps.map((step, i) => (
-            <Pressable
-              key={step.title}
-              accessibilityRole="button"
-              onPress={() => (step.route === '/cashier' ? router.navigate('/cashier') : router.push(step.route as never))}
-              style={({ pressed }) => [
-                styles.stepRow,
-                i > 0 && styles.stepDivider,
-                pressed && { opacity: 0.7 },
-              ]}
-            >
-              <View style={styles.stepNum}>
-                <Text style={styles.stepNumText}>{i + 1}</Text>
-              </View>
-              <View style={{ flex: 1, gap: 2 }}>
-                <Text style={common.productName}>{step.title}</Text>
-                <Text style={common.muted}>{step.description}</Text>
-              </View>
-              <Icon name="chevronRight" size={12} color={colors.faint} />
-            </Pressable>
-          ))}
-        </Card>
-      )}
       {openSheet && (
         <OpenShiftSheet
           onClose={() => setOpenSheet(false)}
@@ -575,5 +596,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  stepDone: { backgroundColor: tags.success.bg },
   stepNumText: { fontSize: font.label, fontWeight: '700', color: colors.primary },
 });

@@ -3,6 +3,7 @@ import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '../../../components/Avatar';
+import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
 import { EmptyState } from '../../../components/EmptyState';
 import { ErrorRetry } from '../../../components/ErrorRetry';
@@ -23,8 +24,10 @@ import { ADJUST } from '../services/rbac';
 
 const PAGE_SIZE = 20;
 
+type LowRow = { product_id: string; stock_qty: number; min_stock: number; products: { name: string; price: number } };
+
 /** Stock per product at the active outlet. `header` is the page title and tabs. */
-export function Inventory({ header }: { header: ReactElement }) {
+export function Inventory({ header, lowOnly, onShowAll }: { header: ReactElement; lowOnly: boolean; onShowAll: () => void }) {
   const { outlet, request } = useAuth();
   const insets = useSafeAreaInsets();
   const [search, setSearch] = useState('');
@@ -32,6 +35,15 @@ export function Inventory({ header }: { header: ReactElement }) {
   const canAdjust = !!outlet?.permissions.includes(ADJUST);
 
   const { rows: products, setRows: setProducts, error, fetching, load, loadMore } = usePaginatedList<Product>(async (page) => {
+    if (lowOnly) {
+      const { data } = await request<{ data: LowRow[] }>(
+        `/stock/inventory?outlet_id=${outlet?.id}&low_stock_only=true&page=${page}&limit=${PAGE_SIZE}`,
+      );
+      return {
+        rows: data.map((r) => ({ id: r.product_id, name: r.products.name, price: r.products.price, stock_qty: r.stock_qty, min_stock: r.min_stock })),
+        more: data.length === PAGE_SIZE,
+      };
+    }
     const { data } = await request<{ data: Product[] }>(
       `/products?outlet_id=${outlet?.id}&page=${page}&limit=${PAGE_SIZE}${search ? `&search=${encodeURIComponent(search)}` : ''}${category ? `&category_id=${category}` : ''}`,
     );
@@ -42,7 +54,7 @@ export function Inventory({ header }: { header: ReactElement }) {
     useCallback(() => {
       const timer = setTimeout(() => load(1), 300);
       return () => clearTimeout(timer);
-    }, [outlet?.id, search, category]),
+    }, [outlet?.id, search, category, lowOnly]),
   );
 
   const { adjust, notice, sheet } = useStockAdjust(
@@ -64,8 +76,14 @@ export function Inventory({ header }: { header: ReactElement }) {
         ListHeaderComponent={
           <View style={{ gap: 12 }}>
             {header}
-            <SearchInput label="Cari produk" onChangeText={setSearch} placeholder="Cari produk..." value={search} />
-            {chips}
+            {lowOnly ? (
+              <Button title="Tampilkan semua produk" variant="outline" onPress={onShowAll} />
+            ) : (
+              <>
+                <SearchInput label="Cari produk" onChangeText={setSearch} placeholder="Cari produk..." value={search} />
+                {chips}
+              </>
+            )}
             {!!notice && <ErrorText>{notice}</ErrorText>}
             {!!error && <ErrorRetry message={`Stok gagal dimuat. ${error}`} onRetry={() => { load(1); reloadCategories(); }} />}
             {fetching === 1 && !!products?.length && <Loading />}
@@ -76,7 +94,7 @@ export function Inventory({ header }: { header: ReactElement }) {
           error ? undefined : products && !fetching ? (
             <EmptyState
               icon="warehouse"
-              title={search || category ? 'Produk tidak ditemukan' : 'Belum ada produk'}
+              title={lowOnly ? 'Tidak ada stok menipis' : search || category ? 'Produk tidak ditemukan' : 'Belum ada produk'}
               description={search || category ? 'Coba kata kunci atau kategori lain.' : undefined}
             />
           ) : (
@@ -93,9 +111,12 @@ export function Inventory({ header }: { header: ReactElement }) {
                 <Avatar uri={item.thumbnail} name={item.name} size={46} />
                 <View style={{ flex: 1, gap: 3 }}>
                   <Text numberOfLines={1} style={common.productName}>{item.name}</Text>
-                  <Text numberOfLines={1} style={common.muted}>
-                    {item.product_categories?.name ?? 'Tanpa kategori'}
-                  </Text>
+                  {/* The low stock endpoint does not send the category. */}
+                  {!lowOnly && (
+                    <Text numberOfLines={1} style={common.muted}>
+                      {item.product_categories?.name ?? 'Tanpa kategori'}
+                    </Text>
+                  )}
                   {stock && (
                     <View style={styles.badges}>
                       <Tag {...stock} />

@@ -55,9 +55,9 @@ export function validateUserStep(form: Pick<RegisterForm, 'name' | 'email' | 'pa
 
 export function validateMerchantStep(form: Pick<RegisterForm, 'merchantName' | 'merchantSlug'>) {
   const errors: Partial<Record<'merchantName' | 'merchantSlug', string>> = {};
-  if (!form.merchantName.trim()) errors.merchantName = 'Nama merchant wajib diisi.';
+  if (!form.merchantName.trim()) errors.merchantName = 'Nama toko wajib diisi.';
   const slug = form.merchantSlug.trim();
-  if (!slug) errors.merchantSlug = 'Slug merchant wajib diisi.';
+  if (!slug) errors.merchantSlug = 'Nama toko harus berisi huruf atau angka.';
   else if (!SLUG_PATTERN.test(slug)) errors.merchantSlug = 'Slug hanya boleh berisi huruf kecil, angka, dan tanda hubung.';
   return errors;
 }
@@ -66,7 +66,7 @@ export function validateOutletStep(form: Pick<RegisterForm, 'outletName' | 'outl
   const errors: Partial<Record<'outletName' | 'outletSlug', string>> = {};
   if (!form.outletName.trim()) errors.outletName = 'Nama outlet wajib diisi.';
   const slug = form.outletSlug.trim();
-  if (!slug) errors.outletSlug = 'Slug outlet wajib diisi.';
+  if (!slug) errors.outletSlug = 'Nama outlet harus berisi huruf atau angka.';
   else if (!SLUG_PATTERN.test(slug)) errors.outletSlug = 'Slug hanya boleh berisi huruf kecil, angka, dan tanda hubung.';
   return errors;
 }

@@ -1,4 +1,4 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,6 +18,8 @@ export default function Stock() {
   const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<'inventory' | 'history'>('inventory');
   const canAdjust = !!outlet?.permissions.includes(ADJUST);
+  const { low } = useLocalSearchParams<{ low?: string }>();
+  const [lowOnly, setLowOnly] = useState(low === '1');
 
   const header = (
     <View style={{ gap: 12 }}>
@@ -35,7 +37,7 @@ export default function Stock() {
 
   return (
     <View style={common.fill}>
-      {tab === 'inventory' ? <Inventory header={header} /> : <History header={header} />}
+      {tab === 'inventory' ? <Inventory header={header} lowOnly={lowOnly} onShowAll={() => setLowOnly(false)} /> : <History header={header} />}
       {canAdjust && (
         <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
           <Button title="Stok Opname" onPress={() => router.push('/stock/opname')} />
