@@ -85,6 +85,9 @@ export class TransactionsController {
       query.order_source,
       query.table_id,
       query.search,
+      query.payment_method,
+      query.start_date,
+      query.end_date,
     );
   }
 

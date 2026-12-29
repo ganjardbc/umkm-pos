@@ -71,6 +71,9 @@ export class TransactionsService {
     orderSource?: string,
     tableId?: string,
     search?: string,
+    paymentMethod?: string,
+    startDate?: string,
+    endDate?: string,
   ) {
     const allowedOutletIds = await this.getAllowedOutletIds(userId, merchantId);
 
@@ -88,6 +91,17 @@ export class TransactionsService {
           .map((s) => s.trim())
           .filter(Boolean)
       : [];
+    const parseBound = (raw: string | undefined, endOfDay: boolean) => {
+      if (!raw) return undefined;
+      const d =
+        raw.length === 10
+          ? new Date(`${raw}${endOfDay ? 'T23:59:59.999Z' : 'T00:00:00.000Z'}`)
+          : new Date(raw);
+      return Number.isNaN(d.getTime()) ? undefined : d;
+    };
+    const gte = parseBound(startDate, false);
+    const lte = parseBound(endDate, true);
+
     const where = {
       outlet_id: outletId ? outletId : { in: allowedOutletIds },
       ...(is_cancelled !== undefined && { is_cancelled }),
@@ -95,6 +109,13 @@ export class TransactionsService {
       ...(orderStatuses.length > 1 && { order_status: { in: orderStatuses } }),
       ...(orderSource && { order_source: orderSource }),
       ...(tableId && { table_id: tableId }),
+      ...(paymentMethod && { payment_method: paymentMethod }),
+      ...((gte || lte) && {
+        created_at: {
+          ...(gte && { gte }),
+          ...(lte && { lte }),
+        },
+      }),
       ...(search && {
         OR: [
           { id: { contains: search } },
