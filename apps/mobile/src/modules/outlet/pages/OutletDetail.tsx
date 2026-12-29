@@ -83,7 +83,22 @@ export default function OutletDetail() {
 
   return (
     <View style={common.fill}>
-      <Screen>
+      <Screen
+        footer={
+          detail ? (
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              <View style={{ flex: 1 }}>
+                <Button title="QR Katalog" variant="outline" onPress={() => setQrOpen(true)} />
+              </View>
+              {canUpdate && (
+                <View style={{ flex: 1 }}>
+                  <Button title="Ubah Outlet" onPress={() => router.push(`/outlet/edit/${id}`)} />
+                </View>
+              )}
+            </View>
+          ) : undefined
+        }
+      >
         <PageTitle title="Detail Outlet" />
         {!!error && <ErrorRetry message={`Gagal memuat outlet. ${error}`} onRetry={load} />}
         {!detail && !error && <Loading />}
@@ -108,7 +123,6 @@ export default function OutletDetail() {
               <InfoRow label="Tutup otomatis" value={detail.auto_close_time || 'Mati'} />
               {!assigned && <Text style={common.muted}>Outlet ini belum ada di daftar outlet Anda. Tetapkan role lewat menu Pengguna.</Text>}
               {!!image.error && (image.retry ? <ErrorRetry message={image.error} onRetry={image.retry} /> : <ErrorText>{image.error}</ErrorText>)}
-              <Button title="QR Katalog Pelanggan" variant="outline" onPress={() => setQrOpen(true)} />
             </Card>
             <Text accessibilityRole="header" style={common.bold}>Meja{tables ? ` (${tables.length})` : ''}</Text>
             {canUpdate && <Button title="Tambah Meja" variant="outline" onPress={() => setEditing({})} />}
@@ -127,7 +141,6 @@ export default function OutletDetail() {
                 </View>
               </Card>
             ))}
-            {canUpdate && <Button title="Ubah Outlet" variant="outline" onPress={() => router.push(`/outlet/edit/${id}`)} />}
             {canDelete && (
               <Button title="Hapus Outlet" variant="danger" disabled={deleting} onPress={() => remove(`/outlets/${id}`, 'Hapus Outlet?', `${detail.name}. Stok, riwayat stok, riwayat kasir, meja, dan akses pengguna di outlet ini ikut terhapus.`, 'Outlet yang punya transaksi tidak bisa dihapus. Nonaktifkan lewat Ubah Outlet.')} />
             )}

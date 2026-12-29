@@ -5,6 +5,7 @@ export class ApiError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    readonly errors?: string[],
   ) {
     super(message);
   }
@@ -34,7 +35,8 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
     });
     const json = await response.json().catch(() => null);
     if (!response.ok || !json?.success) {
-      throw new ApiError(json?.message ?? `Server menolak (${response.status}).`, response.status);
+      const errors = Array.isArray(json?.errors) ? json.errors.map(String) : undefined;
+      throw new ApiError(json?.message ?? `Server menolak (${response.status}).`, response.status, errors);
     }
     return json.data as T;
   } catch (error) {

@@ -74,7 +74,24 @@ export default function UserDetail() {
 
   return (
     <View style={common.fill}>
-      <Screen>
+      <Screen
+        footer={
+          user && (canAssign || canUpdate) ? (
+            <View style={{ flexDirection: 'row', gap: 10 }}>
+              {canAssign && (
+                <View style={{ flex: 1 }}>
+                  <Button title="Tetapkan Role" variant="outline" onPress={() => setAssigning(true)} />
+                </View>
+              )}
+              {canUpdate && (
+                <View style={{ flex: 1 }}>
+                  <Button title="Ubah Pengguna" onPress={() => router.push(`/users/edit/${id}`)} />
+                </View>
+              )}
+            </View>
+          ) : undefined
+        }
+      >
         <PageTitle title="Detail Pengguna" />
         {!!error && <ErrorRetry message={`Gagal memuat pengguna. ${error}`} onRetry={load} />}
         {!user && !error && <Loading />}
@@ -120,8 +137,6 @@ export default function UserDetail() {
               </Card>
             ))}
             {!!revoke.error && <ErrorText>{revoke.error}</ErrorText>}
-            {canAssign && <Button title="Tetapkan Role" variant="outline" onPress={() => setAssigning(true)} />}
-            {canUpdate && <Button title="Ubah Pengguna" variant="outline" onPress={() => router.push(`/users/edit/${id}`)} />}
             {permissions.includes(DELETE) && !self && user.is_active && (
               <Button title="Nonaktifkan Pengguna" variant="danger" disabled={busy} onPress={() => deactivate.remove(`/users/${id}`, 'Nonaktifkan Pengguna?', `${user.name} langsung keluar dan tidak bisa masuk lagi.`, undefined, { action: 'Nonaktifkan' })} />
             )}

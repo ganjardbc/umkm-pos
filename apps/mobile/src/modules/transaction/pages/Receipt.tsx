@@ -20,7 +20,10 @@ export default function Receipt() {
   const header = { outlet: outlet.name, cashier: session.userName };
 
   return (
-    <Screen title="Transaksi berhasil">
+    <Screen
+      title="Transaksi berhasil"
+      footer={<Button title="Transaksi baru" onPress={() => router.dismissTo('/cashier')} />}
+    >
       <Text style={common.title}>{rupiah(lastSale.total_amount)}</Text>
       {expectedTotal !== null && (
         <ErrorText assertive>
@@ -34,7 +37,6 @@ export default function Receipt() {
         <Text style={{ fontFamily: 'Courier' }}>{receiptText(lastSale, header)}</Text>
       </Card>
       <ReceiptActions sale={lastSale} header={header} />
-      <Button title="Transaksi baru" onPress={() => router.dismissTo('/cashier')} />
     </Screen>
   );
 }

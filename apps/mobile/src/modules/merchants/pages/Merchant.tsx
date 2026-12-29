@@ -39,17 +39,18 @@ export default function MerchantDetail() {
   useFocusEffect(useCallback(load, []));
 
   return (
-    <Screen title="Merchant">
+    <Screen
+      title="Merchant"
+      footer={merchant && outlet?.permissions.includes(UPDATE) ? <Button title="Edit Merchant" onPress={() => router.push('/merchant/edit')} /> : undefined}
+    >
       {!!error && <ErrorRetry message={`Gagal memuat merchant. ${error}`} onRetry={load} />}
       {!merchant && !error && <Loading />}
       {merchant && (
         <Card>
           <View style={common.between}>
-            <View style={{ flex: 1, gap: 8 }}>
+            <View style={{ flex: 1, gap: 4 }}>
               <Text accessibilityRole="header" style={common.title}>{merchant.name}</Text>
-              {outlet?.permissions.includes(UPDATE) && (
-                <Button small variant="secondary" title="Edit Merchant" onPress={() => router.push('/merchant/edit')} />
-              )}
+              <Text style={common.muted}>{merchant.slug}</Text>
             </View>
             <ImageEditBadge label="Ganti logo" busy={image.busy} onPress={canEditLogo ? () => image.edit('Logo Merchant', !!merchant.logo) : undefined}>
               {merchant.logo ? (

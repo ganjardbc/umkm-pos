@@ -15,7 +15,9 @@ import { customerCatalogUrl, formatQrShareText } from '../helpers/qr';
 type QrSvgHandle = { toDataURL: (cb: (base64: string) => void) => void };
 
 function base64ToBytes(base64: string): Uint8Array {
-  const binary = atob(base64);
+  // react-native-qrcode-svg may emit line breaks or a data URI prefix; atob rejects both.
+  const clean = base64.replace(/^data:[^,]+,/, '').replace(/\s/g, '');
+  const binary = atob(clean);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
   return bytes;

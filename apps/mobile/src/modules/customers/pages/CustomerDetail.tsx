@@ -57,7 +57,10 @@ export default function CustomerDetail() {
   const can = (code: string) => !!outlet?.permissions.includes(code);
 
   return (
-    <Screen title={customer?.name ?? 'Pelanggan'}>
+    <Screen
+      title={customer?.name ?? 'Pelanggan'}
+      footer={customer && can(CUSTOMER_UPDATE) ? <Button title="Ubah Pelanggan" onPress={() => setEditing(true)} /> : undefined}
+    >
       {!!error && <ErrorRetry message={`Gagal memuat pelanggan. ${error}`} onRetry={load} />}
       {!customer && !error && <Loading />}
       {customer && (
@@ -71,7 +74,6 @@ export default function CustomerDetail() {
               <InfoRow label="Kunjungan terakhir" value={customer.stats.last_visit ? dateTime(customer.stats.last_visit) : '-'} />
             </View>
           </Card>
-          {can(CUSTOMER_UPDATE) && <Button title="Ubah" variant="outline" onPress={() => setEditing(true)} />}
           {can(CUSTOMER_DELETE) && (
             <Button title="Hapus" variant="danger" disabled={deleting} onPress={() => remove(`/customers/${id}`, 'Hapus Pelanggan?', `${customer.name}. Transaksinya tetap ada, tanpa tautan ke pelanggan.`)} />
           )}

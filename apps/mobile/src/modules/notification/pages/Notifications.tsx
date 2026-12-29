@@ -16,6 +16,7 @@ import { Loading } from '../../../components/Loading';
 import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { useAuth } from '../../../helpers/auth';
 import { common } from '../../../styles/common';
+import { colors } from '../../../styles/theme';
 import { getNotifications, markAllRead, markRead, type Notification } from '../services/api';
 import { UPDATE } from '../services/rbac';
 import { useNotifications } from '../stores/notification-context';
@@ -79,53 +80,67 @@ export default function Notifications() {
     setMarking(false);
   };
 
+  const showReadAll = canUpdate && unread > 0;
+
   return (
-    <FlatList
-      style={common.fill}
-      data={rows ?? []}
-      keyExtractor={(r) => r.id}
-      contentContainerStyle={[common.page, { paddingBottom: Math.max(insets.bottom, 16) }]}
-      refreshing={false}
-      onRefresh={reload}
-      onEndReached={loadMore}
-      ListHeaderComponent={
-        <View style={{ gap: 12 }}>
-          <PageTitle title="Notifikasi" />
-          <FilterChips
-            items={[
-              { value: 'all', label: 'Semua' },
-              { value: 'unread', label: unread ? `Belum dibaca (${unread})` : 'Belum dibaca' },
-            ]}
-            selected={filter}
-            onSelect={setFilter}
-          />
-          {canUpdate && unread > 0 && <Button small variant="secondary" title="Tandai semua dibaca" onPress={readAll} />}
-          {!!readError && <ErrorRetry message={`Gagal menandai dibaca. ${readError}`} onRetry={readAll} />}
-          <LoadingOverlay visible={marking} />
-          {!!error && <ErrorRetry message={error} onRetry={reload} />}
-          {fetching === 1 && !!rows?.length && <Loading />}
-        </View>
-      }
-      ListFooterComponent={fetching > 1 ? <Loading /> : undefined}
-      ListEmptyComponent={
-        error ? undefined : (
-          rows && !fetching ? <EmptyState icon="bell" title={filter === 'unread' ? 'Semua sudah dibaca' : 'Belum ada notifikasi'} /> : <Loading />
-        )
-      }
-      renderItem={({ item }) => (
-        <Card onPress={() => open(item)} style={[styles.item, !item.is_read && common.outletOn]}>
-          <View style={common.between}>
-            <Text style={[common.productName, { flex: 1 }]}>{item.title}</Text>
-            {!item.is_read && <Tag label="Baru" severity="success" />}
+    <View style={common.fill}>
+      <FlatList
+        style={common.fill}
+        data={rows ?? []}
+        keyExtractor={(r) => r.id}
+        contentContainerStyle={[common.page, { paddingBottom: showReadAll ? 16 : Math.max(insets.bottom, 16) }]}
+        refreshing={false}
+        onRefresh={reload}
+        onEndReached={loadMore}
+        ListHeaderComponent={
+          <View style={{ gap: 12 }}>
+            <PageTitle title="Notifikasi" />
+            <FilterChips
+              items={[
+                { value: 'all', label: 'Semua' },
+                { value: 'unread', label: unread ? `Belum dibaca (${unread})` : 'Belum dibaca' },
+              ]}
+              selected={filter}
+              onSelect={setFilter}
+            />
+            {!!readError && <ErrorRetry message={`Gagal menandai dibaca. ${readError}`} onRetry={readAll} />}
+            <LoadingOverlay visible={marking} />
+            {!!error && <ErrorRetry message={error} onRetry={reload} />}
+            {fetching === 1 && !!rows?.length && <Loading />}
           </View>
-          <Text style={common.message}>{item.message}</Text>
-          <Text style={common.muted}>{dateTime(item.created_at)}</Text>
-        </Card>
+        }
+        ListFooterComponent={fetching > 1 ? <Loading /> : undefined}
+        ListEmptyComponent={
+          error ? undefined : (
+            rows && !fetching ? <EmptyState icon="bell" title={filter === 'unread' ? 'Semua sudah dibaca' : 'Belum ada notifikasi'} /> : <Loading />
+          )
+        }
+        renderItem={({ item }) => (
+          <Card onPress={() => open(item)} style={[styles.item, !item.is_read && common.outletOn]}>
+            <View style={common.between}>
+              <Text style={[common.productName, { flex: 1 }]}>{item.title}</Text>
+              {!item.is_read && <Tag label="Baru" severity="success" />}
+            </View>
+            <Text style={common.message}>{item.message}</Text>
+            <Text style={common.muted}>{dateTime(item.created_at)}</Text>
+          </Card>
+        )}
+      />
+      {showReadAll && (
+        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+          <Button variant="outline" title="Tandai semua dibaca" disabled={marking} onPress={readAll} />
+        </View>
       )}
-    />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   item: { paddingVertical: 14, gap: 6, borderWidth: 1.5, borderColor: 'transparent' },
+  footer: {
+    padding: 16,
+    backgroundColor: colors.white,
+    borderTopWidth: 1,
+    borderColor: colors.divider,
+  },
 });

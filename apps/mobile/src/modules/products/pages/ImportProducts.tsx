@@ -13,7 +13,7 @@ import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { Screen } from '../../../components/Screen';
 import { useAuth } from '../../../helpers/auth';
 import { rupiah } from '../../../helpers/format';
-import { lostAnswer } from '../../../services/api';
+import { ApiError, lostAnswer } from '../../../services/api';
 import { common } from '../../../styles/common';
 import { radius, tags } from '../../../styles/theme';
 import { parseProductBuffer, TEMPLATE_CSV, type ImportRow } from '../helpers/import';
@@ -88,6 +88,8 @@ export default function ImportProducts() {
     } catch (e) {
       if (lostAnswer(e)) {
         setErrors(['Koneksi terputus saat mengimpor. Periksa daftar produk terlebih dulu sebelum mencoba lagi agar tidak duplikat.']);
+      } else if (e instanceof ApiError && e.errors?.length) {
+        setErrors(e.errors);
       } else {
         setErrors([e instanceof Error ? e.message : 'Impor gagal.']);
       }
