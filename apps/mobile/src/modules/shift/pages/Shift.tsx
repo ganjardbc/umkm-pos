@@ -19,9 +19,11 @@ import { useFocusEffect } from '../../../helpers/useFocusEffect';
 import { colors, font, radius, tags } from '../../../styles/theme';
 import { SHIFT_OPEN } from '../../cashier/services/rbac';
 import { CloseShiftSheet } from '../components/CloseShiftSheet';
+import { LastShiftCard, type LastShift } from '../components/LastShiftCard';
 import { OpenShiftSheet } from '../components/OpenShiftSheet';
 import { Participants, type Participant } from '../components/Participants';
-import { duration, show, type Money } from '../helpers/summary';
+import { ShiftGuide } from '../components/ShiftGuide';
+import { duration, isOverdue, show, type Money } from '../helpers/summary';
 import { SHIFT_UPDATE } from '../services/rbac';
 
 type Shift = {
@@ -30,6 +32,8 @@ type Shift = {
   shift_owner?: { name?: string } | null;
   start_time: string;
   opening_cash: Money;
+  total_cash_in?: Money;
+  total_cash_out?: Money;
   total_transactions?: number;
   participants: Participant[];
 };
@@ -40,6 +44,8 @@ export default function ShiftPage() {
   // undefined: loading; null: no open shift.
   const [shift, setShift] = useState<Shift | null | undefined>();
   const [required, setRequired] = useState(true);
+  // 'none': this outlet never closed a shift. undefined: not looked up, or the lookup failed.
+  const [last, setLast] = useState<LastShift | 'none'>();
   const [sheet, setSheet] = useState<'open' | 'close' | null>(null);
   // Kept apart from `shift`: the close sheet stays open after the shift is gone.
   const [closingId, setClosingId] = useState('');
@@ -58,6 +64,13 @@ export default function ShiftPage() {
       const current = id ? await request<Shift>(`/shifts/${id}`) : null;
       const setting = await request<{ shift_required: boolean }>(`/shifts/outlet/${outlet?.id}/setting`).catch(() => null);
       setRequired(setting?.shift_required !== false);
+      // Context for the next opening only, so a failure just hides the card.
+      const closed = current
+        ? null
+        : await request<{ data: { id: string }[] }>(`/shifts?outlet_id=${outlet?.id}&status=closed&limit=1`).catch(() => null);
+      const lastId = closed?.data[0]?.id;
+      if (!closed) setLast(undefined);
+      else setLast(lastId ? await request<LastShift>(`/shifts/${lastId}`).catch(() => undefined) : 'none');
       setShift(current);
     } catch (e) {
       setShift(undefined);
@@ -109,11 +122,15 @@ export default function ShiftPage() {
       ? ({ icon: 'ban', severity: 'danger', note: 'Anda telah dikeluarkan dari kasir bertugas. Hubungi penanggung jawab untuk mengaktifkan kembali.' } as const)
       : ({ icon: 'eye', severity: 'warn', note: 'Anda bukan kasir bertugas saat ini. Untuk ikut bertugas, minta penanggung jawab menambahkan Anda.' } as const);
 
+  const idle = shift === null && required && last !== undefined;
+
   return (
     <Screen
       inTab
       footer={
-        shift &&
+        idle && can(SHIFT_OPEN) ? (
+          <Button title="Buka Kasir" onPress={() => setSheet('open')} />
+        ) : shift &&
         canClose && (
           <Button
             title="Tutup Kasir"
@@ -129,27 +146,47 @@ export default function ShiftPage() {
     >
       <View style={styles.headerRow}>
         <PageTitle title="Shift" />
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Riwayat Shift"
-          onPress={() => router.push('/shift/history')}
-          style={({ pressed }) => [styles.historyBtn, pressed && { opacity: 0.75 }]}
-        >
-          <Icon name="clock" size={14} color={colors.text} />
-          <Text style={styles.historyText}>Riwayat</Text>
-        </Pressable>
+        {!(idle && last === 'none') && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Riwayat Shift"
+            onPress={() => router.push('/shift/history')}
+            style={({ pressed }) => [styles.historyBtn, pressed && { opacity: 0.75 }]}
+          >
+            <Icon name="clock" size={14} color={colors.text} />
+            <Text style={styles.historyText}>Riwayat</Text>
+          </Pressable>
+        )}
       </View>
       {!!error && <ErrorRetry message={error} onRetry={load} />}
       {shift === undefined && !error && <Loading />}
-      {shift === null && (
+      {idle && (
+        <>
+          <Card style={styles.sessionCard}>
+            <View style={styles.statusTitleRow}>
+              <View style={[styles.statusDot, { backgroundColor: colors.faint }]} />
+              <Text style={styles.statusTitle}>Belum ada shift berjalan</Text>
+            </View>
+            <Text style={styles.statusMeta}>
+              {!can(SHIFT_OPEN)
+                ? 'Anda tidak memiliki akses untuk membuka kasir. Hubungi pemilik outlet.'
+                : last === 'none'
+                  ? 'Buka kasir untuk memulai shift pertama di outlet ini.'
+                  : 'Cocokkan uang di laci dengan kas akhir di bawah, lalu buka kasir.'}
+            </Text>
+          </Card>
+          {last === 'none' ? <ShiftGuide /> : <LastShiftCard shift={last!} />}
+        </>
+      )}
+      {shift === null && !idle && (
         <EmptyState
           icon="lock"
-          title={required ? 'Kasir belum dibuka' : 'Buka/tutup kasir tidak diwajibkan'}
+          title={required ? 'Belum ada shift berjalan' : 'Buka/tutup kasir tidak diwajibkan'}
           description={
             !required
               ? 'Outlet ini langsung berjualan tanpa membuka kasir, jadi shift tidak dicatat.'
               : can(SHIFT_OPEN)
-                ? 'Buka kasir untuk mulai menerima transaksi.'
+                ? 'Buka kasir untuk memulai shift baru.'
                 : 'Anda tidak memiliki akses untuk membuka kasir. Hubungi pemilik outlet.'
           }
           action={required && can(SHIFT_OPEN) ? { title: 'Buka Kasir', onPress: () => setSheet('open') } : undefined}
@@ -161,6 +198,14 @@ export default function ShiftPage() {
       {shift && (
         <>
           {!!state.note && <AlertInfo severity={state.severity} icon={state.icon} description={state.note} />}
+          {isOverdue(shift.start_time, now) && (
+            <AlertInfo
+              severity="warn"
+              icon="warning"
+              title="Kasir belum ditutup?"
+              description={`Shift ini sudah berjalan ${duration(shift.start_time, now)}.`}
+            />
+          )}
 
           {/* Compact Active Shift Session Card */}
           <Card style={styles.sessionCard}>
@@ -191,6 +236,22 @@ export default function ShiftPage() {
                 <Text style={styles.stripVal}>{shift.total_transactions ?? 0}</Text>
               </View>
             </View>
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Buka Kas Laci, masuk ${show(shift.total_cash_in ?? 0)}, keluar ${show(shift.total_cash_out ?? 0)}`}
+              onPress={() => router.push('/shift/cash')}
+              style={({ pressed }) => [styles.cashRow, pressed && { opacity: 0.7 }]}
+            >
+              <Icon name="wallet" size={16} color={colors.primary600} />
+              <View style={styles.cashBody}>
+                <Text style={styles.cashTitle}>Kas Laci</Text>
+                <Text style={styles.stripLabel}>
+                  +{show(shift.total_cash_in ?? 0)} masuk · −{show(shift.total_cash_out ?? 0)} keluar
+                </Text>
+              </View>
+              <Icon name="chevronRight" size={12} color={colors.faint} />
+            </Pressable>
           </Card>
 
           {/* Staff on Duty */}
@@ -253,6 +314,17 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderTopColor: colors.divider,
   },
+  cashRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginTop: 8,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.divider,
+  },
+  cashBody: { flex: 1, gap: 2 },
+  cashTitle: { fontSize: font.label, fontWeight: '700', color: colors.text },
   stripCol: { flex: 1, gap: 2 },
   stripColRight: { alignItems: 'flex-end' },
   stripLabel: { fontSize: font.caption, color: colors.muted },

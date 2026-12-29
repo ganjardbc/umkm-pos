@@ -45,6 +45,9 @@ export function duration(start: string, now: number) {
   return hours ? `${hours} jam ${minutes % 60} menit` : `${minutes} menit`;
 }
 
+/** A shift still open this long was most likely forgotten. */
+export const isOverdue = (start: string, now: number) => now - new Date(start).getTime() >= 12 * 3600000;
+
 /** History filters the list endpoint lacks, with the web's rules: whole days, either end optional. */
 export function matchesHistory(
   shift: { start_time: string; cash_difference: Money },
