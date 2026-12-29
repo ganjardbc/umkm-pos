@@ -22,6 +22,8 @@ import { CATEGORY_READ, PRODUCT_READ } from '../../cashier/services/rbac';
 import { STOCK_READ } from '../../dashboard/services/rbac';
 import { READ as MERCHANT_READ } from '../../merchants/services/rbac';
 import { READ as OUTLET_READ } from '../../outlet/services/rbac';
+import { READ as REPORT_READ } from '../../reports/services/rbac';
+import { SHIFT_READ } from '../../shift/services/rbac';
 import { READ as USER_READ } from '../../user/services/rbac';
 import { useFocusEffect } from '../../../helpers/useFocusEffect';
 
@@ -68,6 +70,14 @@ export default function Menu() {
       title: 'Operasional',
       items: [
         { show: outlet.permissions.includes(CUSTOMER_READ), label: 'Pelanggan', description: 'Cari dan tambah pelanggan', icon: 'users', color: stats.green, route: '/customers' },
+      ],
+    },
+    {
+      title: 'Laporan',
+      items: [
+        { show: outlet.permissions.includes(REPORT_READ), label: 'Laporan Penjualan', description: 'Penjualan harian dan produk terlaris', icon: 'bars', color: stats.purple, route: '/reports/sales' },
+        { show: outlet.permissions.includes(REPORT_READ), label: 'Laporan Outlet', description: 'Perbandingan pendapatan antar outlet', icon: 'sitemap', color: stats.green, route: '/reports/outlets' },
+        { show: outlet.permissions.includes(SHIFT_READ), label: 'Laporan Shift Harian', description: 'Rekap kas dan shift per tanggal', icon: 'clock', color: stats.orange, route: '/reports/shift-daily' },
       ],
     },
     {

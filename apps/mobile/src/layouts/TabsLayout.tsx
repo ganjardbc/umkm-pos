@@ -7,6 +7,7 @@ import { Icon } from '../components/Icon';
 import { useAuth } from '../helpers/auth';
 import { colors } from '../styles/theme';
 import { common } from '../styles/common';
+import { DASHBOARD_READ } from '../modules/dashboard/services/rbac';
 import { READ as NOTIFICATION_READ } from '../modules/notification/services/rbac';
 import { useNotifications } from '../modules/notification/stores/notification-context';
 import { SHIFT_READ } from '../modules/shift/services/rbac';
@@ -27,7 +28,7 @@ export default function TabsLayout() {
   if (!session || !outlet) return null;
   const many = session.outlets.length > 1;
 
-  const icon = (name: 'desktop' | 'list' | 'clock' | 'ellipsis') =>
+  const icon = (name: 'dashboard' | 'desktop' | 'list' | 'clock' | 'ellipsis') =>
     ({ color }: { color: React.ComponentProps<typeof Icon>['color'] }) => <Icon name={name} color={color} size={18} />;
 
   return (
@@ -40,7 +41,9 @@ export default function TabsLayout() {
         tabBarStyle: { paddingTop: 8, paddingHorizontal: 12, height: 57 + insets.bottom },
         headerTitle: '',
         headerLeft: () => (
-          <Image accessibilityLabel="insell.id" resizeMode="contain" source={require('../../assets/insell-logo.png')} style={common.headerLogo} />
+          <Pressable accessibilityRole="button" accessibilityLabel="Halaman utama insell.id" onPress={() => router.navigate('/')}>
+            <Image resizeMode="contain" source={require('../../assets/insell-logo.png')} style={common.headerLogo} />
+          </Pressable>
         ),
         headerShadowVisible: false,
         // Height includes the status bar; the extra over the default 44 is the top and bottom breathing room.
@@ -80,7 +83,15 @@ export default function TabsLayout() {
         ),
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Kasir', tabBarIcon: icon('desktop') }} />
+      <Tabs.Screen
+        name="dashboard"
+        options={{
+          title: 'Dashboard',
+          tabBarIcon: icon('dashboard'),
+          href: outlet.permissions.includes(DASHBOARD_READ) ? undefined : null,
+        }}
+      />
+      <Tabs.Screen name="cashier" options={{ title: 'Kasir', tabBarIcon: icon('desktop') }} />
       <Tabs.Screen
         name="transactions"
         options={{
@@ -97,6 +108,8 @@ export default function TabsLayout() {
           href: outlet.permissions.includes(SHIFT_READ) ? undefined : null,
         }}
       />
+      {/* Landing: default after login, reached from the logo. */}
+      <Tabs.Screen name="index" options={{ href: null }} />
       <Tabs.Screen name="menu" options={{ title: 'Lainnya', tabBarIcon: icon('ellipsis') }} />
     </Tabs>
   );

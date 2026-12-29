@@ -1,6 +1,6 @@
 # Aplikasi Mobile Merchant: Paritas dengan Web
 
-**Status:** kode fase 0, 1, 2, dan 3 selesai; fase 1, 2, dan 3 diuji di simulator iOS. Ganti email: API mengirim kode lewat SMTP; variabel SMTP harus diisi di server dan belum dicoba dengan server email asli. Perangkat fisik dan Android belum. Dengan role bawaan seed, PIN persetujuan tidak pernah diminta (kasir tidak boleh membatalkan; owner dan manager langsung menyetujui).
+**Status:** kode fase 0, 1, 2, 3, dan 4 selesai; fase 1, 2, dan 3 diuji di simulator iOS, fase 4 belum diuji di perangkat/simulator. Ganti email: API mengirim kode lewat SMTP; variabel SMTP harus diisi di server dan belum dicoba dengan server email asli. Perangkat fisik dan Android belum. Dengan role bawaan seed, PIN persetujuan tidak pernah diminta (kasir tidak boleh membatalkan; owner dan manager langsung menyetujui).
 **Branch:** `feat/mobile-merchant` (dari `feat/mobile-kasir`).
 
 ## Tujuan
@@ -49,7 +49,7 @@ Endpoint untuk semua baris di atas sudah ada di `apps/api`. Tidak ada migrasi da
 
 - Struktur modul mengikuti `apps/mobile/AGENTS.md`: route satu baris di `src/app/`, isi di `src/modules/<fitur>/`.
 - Kode permission dari `services/rbac.ts` tiap modul. Menu dan tombol disembunyikan tanpa izin.
-- Navigasi tetap 4 tab. Fitur baru masuk tab **Lainnya**, dikelompokkan: Katalog, Operasional, Laporan, Pengaturan.
+- Navigasi utama 5 tab (Dashboard untuk izin `dashboard.read`, Kasir, Transaksi, Shift, Lainnya). Fitur lain masuk tab **Lainnya**, dikelompokkan: Katalog, Operasional, Laporan, Pengaturan, Akun.
 - Aturan validasi disamakan dengan web. Logika non-trivial punya `*.check.ts` dan masuk `pnpm check`.
 - Tulis tanpa idempotency (stok, dan sejenisnya): kalau jawaban server hilang, baca ulang, jangan kirim ulang (pola `lostAnswer`).
 - Sebelum menulis kode Expo atau React Native, baca dokumentasi SDK 58.

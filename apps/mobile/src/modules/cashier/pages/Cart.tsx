@@ -99,7 +99,7 @@ export default function Cart() {
             icon="cart"
             title="Keranjang masih kosong"
             description="Tambahkan produk dari halaman kasir."
-            action={{ title: 'Pilih Produk', onPress: () => router.dismissTo('/') }}
+            action={{ title: 'Pilih Produk', onPress: () => router.dismissTo('/cashier') }}
           />
         )}
         {lines.map((l) => (

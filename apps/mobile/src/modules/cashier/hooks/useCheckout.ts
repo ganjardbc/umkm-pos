@@ -27,7 +27,7 @@ export function useCheckout() {
   };
 
   const openOrder = (id: string) => {
-    router.dismissTo('/');
+    router.dismissTo('/cashier');
     if (outlet?.permissions.includes(READ)) router.push(`/transaction/${id}`);
     else Alert.alert('Pesanan tersimpan');
   };
@@ -39,7 +39,7 @@ export function useCheckout() {
       // A retried order comes back through here too, so look at what was recorded.
       if (sale.payment_method === 'pending') openOrder(sale.id);
       else {
-        router.dismissTo('/');
+        router.dismissTo('/cashier');
         router.push('/receipt');
       }
     });

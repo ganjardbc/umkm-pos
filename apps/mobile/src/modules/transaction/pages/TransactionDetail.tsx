@@ -124,7 +124,7 @@ export default function TransactionDetail() {
       return Alert.alert('Keranjang belum kosong', 'Selesaikan atau kosongkan keranjang dulu.');
     }
     setAddTo({ id: sale.id, label: `#${sale.id.slice(0, 8).toUpperCase()}`, count: sale.transaction_items.length });
-    router.dismissTo('/');
+    router.dismissTo('/cashier');
   };
 
   return (
