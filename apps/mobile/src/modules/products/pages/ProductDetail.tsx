@@ -109,7 +109,7 @@ export default function ProductDetail() {
                 <View style={[styles.fill, { width: `${filled}%`, backgroundColor: tags[stock?.severity ?? 'success'].fg }]} />
                 {minimum > 0 && <View style={[styles.marker, { left: `${(minimum / scale) * 100}%` }]} />}
               </View>
-              {!!stock && canAdjustStock && <Button title="+ Tambah stok" variant="outline" onPress={openAdjust} />}
+              {!!stock && canAdjustStock && <Button title="Tambah stok" variant="outline" onPress={openAdjust} />}
             </Card>
             {!!product.product_option_groups?.length && <Text accessibilityRole="header" style={common.bold}>Opsi Produk</Text>}
             {!!product.product_option_groups?.length && (

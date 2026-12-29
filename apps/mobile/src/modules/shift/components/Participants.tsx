@@ -73,7 +73,7 @@ export function Participants(props: {
     <Card>
       <View style={common.between}>
         <Text style={[common.bold, { flex: 1 }]}>Kasir Bertugas</Text>
-        {manage && outlet?.permissions.includes(USER_READ) && <Button small title="+ Tambah kasir" variant="outline" disabled={busy} onPress={openPicker} />}
+        {manage && outlet?.permissions.includes(USER_READ) && <Button small title="Tambah kasir" variant="outline" disabled={busy} onPress={openPicker} />}
       </View>
       {!people.length && <Text style={common.muted}>Belum ada kasir bertugas.</Text>}
       {people.map((p) => (

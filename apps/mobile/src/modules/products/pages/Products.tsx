@@ -125,7 +125,7 @@ export default function Products() {
             <Button title="Impor Produk" variant="outline" onPress={() => router.push('/products/import')} />
           </View>
           <View style={{ flex: 1 }}>
-            <Button title="+ Tambah Produk" onPress={() => router.push('/products/new')} />
+            <Button title="Tambah Produk" onPress={() => router.push('/products/new')} />
           </View>
         </View>
       )}
