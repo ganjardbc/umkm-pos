@@ -39,6 +39,7 @@ export default function Payment() {
   return (
     <>
       <Screen
+        title="Pembayaran"
         footer={
           <>
             {!shift.canSell && <ErrorText>Kasir belum siap. Kembali ke layar sebelumnya.</ErrorText>}
