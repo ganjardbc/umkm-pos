@@ -106,7 +106,6 @@ export function TransactionCard({ item, busy, onAdvance }: {
           {showAdvance && (
             <Button
               title={next.label}
-              variant={showPrint ? 'outline' : undefined}
               disabled={busy}
               onPress={triggerAdvance}
               style={styles.flexBtn}

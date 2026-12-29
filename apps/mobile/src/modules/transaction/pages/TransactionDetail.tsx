@@ -181,7 +181,7 @@ export default function TransactionDetail() {
     router.dismissTo('/cashier');
   };
 
-  // Contextual sticky footer: prioritize Payment -> Status Progression -> Receipt Print/Share.
+  // Consistent sticky footer: Pay when unpaid, Print/Share receipt when paid.
   const footer = isPendingPay ? (
     <View style={styles.footerRow}>
       {allowAdd && (
@@ -196,13 +196,6 @@ export default function TransactionDetail() {
         }}
         style={styles.flexBtn}
       />
-    </View>
-  ) : allowAdvance ? (
-    <View style={styles.footerRow}>
-      {allowAdd && (
-        <Button title="Tambah Item" variant="outline" disabled={busy} onPress={addItems} style={styles.flexBtn} />
-      )}
-      <Button title={next.label} disabled={busy} onPress={advance} style={styles.flexBtn} />
     </View>
   ) : allowPrint ? (
     <ReceiptActions sale={sale} header={header} disabled={busy} />
@@ -259,7 +252,12 @@ export default function TransactionDetail() {
           />
         )}
 
-        {!sale.is_cancelled && <OrderStatusStepper status={sale.order_status} />}
+        {!sale.is_cancelled && (
+          <OrderStatusStepper
+            status={sale.order_status}
+            action={allowAdvance ? { label: next.label, disabled: busy, onPress: advance } : undefined}
+          />
+        )}
 
         {!!actionError && <ErrorText assertive>{actionError}</ErrorText>}
 
@@ -331,15 +329,6 @@ export default function TransactionDetail() {
             </View>
           </Card>
         </View>
-
-        {/* Secondary Actions (when footer is occupied by Pay / Status) */}
-        {isPendingPay && allowAdvance && (
-          <Button title={next.label} variant="outline" disabled={busy} onPress={advance} />
-        )}
-
-        {(isPendingPay || allowAdvance) && allowPrint && (
-          <ReceiptActions sale={sale} header={header} disabled={busy} />
-        )}
 
         {/* Destructive Cancel Action safely in scroll body */}
         {!sale.is_cancelled && can(CANCEL) && (

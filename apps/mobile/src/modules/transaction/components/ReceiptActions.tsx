@@ -37,7 +37,7 @@ export function ReceiptActions({ sale, header, printOnly, disabled }: { sale: Sa
     return (
       <>
         {!!status && <Text accessibilityLiveRegion="polite" style={common.message}>{status.text}</Text>}
-        {canPrint && <Button title={busy ? 'Mencetak...' : 'Cetak Struk'} icon="print" disabled={busy || disabled} onPress={printReceipt} />}
+        {canPrint && <Button title={busy ? 'Mencetak...' : 'Cetak Struk'} icon="print" variant="outline" disabled={busy || disabled} onPress={printReceipt} />}
       </>
     );
   }

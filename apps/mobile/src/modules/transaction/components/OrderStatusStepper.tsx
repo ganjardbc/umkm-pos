@@ -1,12 +1,19 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
 import { Icon } from '../../../components/Icon';
 import { colors, font, radius, tags } from '../../../styles/theme';
 import { ORDER_STEPS, orderStepIndex } from '../helpers/order';
 
-/** 5-step horizontal order progress tracker so cashiers immediately see where an order stands. */
-export function OrderStatusStepper({ status }: { status?: string }) {
+/** 5-step horizontal order progress tracker with optional inline next-step button. */
+export function OrderStatusStepper({
+  status,
+  action,
+}: {
+  status?: string;
+  action?: { label: string; disabled?: boolean; onPress: () => void };
+}) {
   const currentIdx = orderStepIndex(status);
   if (currentIdx === -1) return null;
   const completedAll = status === 'selesai';
@@ -66,6 +73,18 @@ export function OrderStatusStepper({ status }: { status?: string }) {
           );
         })}
       </View>
+
+      {!!action && !completedAll && (
+        <View style={styles.actionRow}>
+          <View style={styles.actionInfo}>
+            <Text style={styles.actionCaption}>Langkah berikutnya</Text>
+            <Text style={styles.actionHint} numberOfLines={1}>
+              Lanjut ke tahap {ORDER_STEPS[currentIdx + 1]?.label ?? 'Selesai'}
+            </Text>
+          </View>
+          <Button small title={action.label} disabled={action.disabled} onPress={action.onPress} />
+        </View>
+      )}
     </Card>
   );
 }
@@ -133,4 +152,16 @@ const styles = StyleSheet.create({
   label: { fontSize: 10, fontWeight: '500', color: colors.faint, textAlign: 'center' },
   labelDone: { color: colors.text, fontWeight: '600' },
   labelActive: { color: colors.primary, fontWeight: '700' },
+  actionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+    paddingTop: 12,
+    borderTopWidth: 1,
+    borderTopColor: colors.divider,
+  },
+  actionInfo: { flex: 1, gap: 1 },
+  actionCaption: { fontSize: 11, color: colors.muted },
+  actionHint: { fontSize: font.label, fontWeight: '600', color: colors.text },
 });
