@@ -11,17 +11,25 @@ import { rupiah } from '../../../helpers/format';
 import { useFocusEffect } from '../../../helpers/useFocusEffect';
 import { common } from '../../../styles/common';
 import { colors, font, radius, tags } from '../../../styles/theme';
-import { CATEGORY_READ, PRODUCT_READ, SELL } from '../../cashier/services/rbac';
+import { CATEGORY_READ, PRODUCT_READ, SELL, SHIFT_OPEN } from '../../cashier/services/rbac';
 import { DASHBOARD_READ, STOCK_READ } from '../../dashboard/services/rbac';
 import { READ as MERCHANT_READ } from '../../merchants/services/rbac';
 import { READ as OUTLET_READ } from '../../outlet/services/rbac';
 import { EXPORT as REPORT_EXPORT, READ as REPORT_READ } from '../../reports/services/rbac';
+import { OpenShiftSheet } from '../../shift/components/OpenShiftSheet';
 import { SHIFT_READ } from '../../shift/services/rbac';
 import { CUSTOMER_READ } from '../../transaction/services/rbac';
 import { READ as USER_READ } from '../../user/services/rbac';
 import { PRODUCT_CREATE, USER_CREATE } from '../services/rbac';
 
 type Today = { sales: number; transactions: number; lowStock: number };
+type DrawerSnap = {
+  open: boolean;
+  expectedCash: number | null;
+  openingCash: number;
+  cashIn: number;
+  cashOut: number;
+};
 type Tile = {
   show: boolean;
   label: string;
@@ -51,44 +59,82 @@ const TINT = {
 export default function Home() {
   const { session, outlet, request } = useAuth();
   const [today, setToday] = useState<Today | null>(null);
+  const [drawer, setDrawer] = useState<DrawerSnap | null>(null);
+  const [openSheet, setOpenSheet] = useState(false);
+  const [reloadTick, setReloadTick] = useState(0);
 
   const can = (code: string) => !!outlet?.permissions.includes(code);
   const canDashboard = can(DASHBOARD_READ);
+  const canShift = can(SHIFT_READ);
+  const canOpenShift = can(SHIFT_OPEN);
 
   // Clear previous outlet's figures immediately when switching outlets.
   useEffect(() => {
     setToday(null);
+    setDrawer(null);
+    setOpenSheet(false);
   }, [outlet?.id]);
 
   useFocusEffect(
     useCallback(() => {
-      if (!canDashboard || !outlet) {
-        setToday(null);
-        return;
-      }
+      if (!outlet) return;
       let active = true;
       const date = ymd(new Date());
-      Promise.all([
-        request<{ total_sales: number; total_transactions: number }>(
-          `/reports/summary?date_from=${date}&date_to=${date}&outlet_id=${outlet.id}`,
-        ).catch(() => null),
-        can(STOCK_READ)
-          ? request<{ meta: { total: number } }>(
-              `/stock/inventory?outlet_id=${outlet.id}&low_stock_only=true&limit=1`,
-            ).catch(() => null)
-          : null,
-      ]).then(([summary, stock]) => {
-        if (!active || !summary) return;
-        setToday({
-          sales: summary.total_sales,
-          transactions: summary.total_transactions,
-          lowStock: stock?.meta.total ?? 0,
+
+      if (canDashboard) {
+        Promise.all([
+          request<{ total_sales: number; total_transactions: number }>(
+            `/reports/summary?date_from=${date}&date_to=${date}&outlet_id=${outlet.id}`,
+          ).catch(() => null),
+          can(STOCK_READ)
+            ? request<{ meta: { total: number } }>(
+                `/stock/inventory?outlet_id=${outlet.id}&low_stock_only=true&limit=1`,
+              ).catch(() => null)
+            : null,
+        ]).then(([summary, stock]) => {
+          if (!active || !summary) return;
+          setToday({
+            sales: summary.total_sales,
+            transactions: summary.total_transactions,
+            lowStock: stock?.meta.total ?? 0,
+          });
         });
-      });
+      } else {
+        setToday(null);
+      }
+
+      if (canShift) {
+        request<{ data: { id: string }[] }>(`/shifts?outlet_id=${outlet.id}&status=open&limit=1`)
+          .then(async (res) => {
+            const id = res.data[0]?.id;
+            if (!id) {
+              if (active) setDrawer({ open: false, expectedCash: null, openingCash: 0, cashIn: 0, cashOut: 0 });
+              return;
+            }
+            const detail = await request<{
+              opening_cash?: string | number | null;
+              expected_cash_live?: string | number | null;
+              total_cash_in?: string | number | null;
+              total_cash_out?: string | number | null;
+            }>(`/shifts/${id}`);
+            if (!active) return;
+            setDrawer({
+              open: true,
+              expectedCash: detail.expected_cash_live != null ? Number(detail.expected_cash_live) : null,
+              openingCash: Number(detail.opening_cash ?? 0),
+              cashIn: Number(detail.total_cash_in ?? 0),
+              cashOut: Number(detail.total_cash_out ?? 0),
+            });
+          })
+          .catch(() => {});
+      } else {
+        setDrawer(null);
+      }
+
       return () => {
         active = false;
       };
-    }, [outlet?.id, canDashboard]),
+    }, [outlet?.id, canDashboard, canShift, reloadTick]),
   );
 
   if (!session || !outlet) return null;
@@ -117,7 +163,7 @@ export default function Home() {
     {
       title: 'Operasional',
       items: [
-        { show: can(CUSTOMER_READ), label: 'Pelanggan', icon: 'users', tint: TINT.green.fg, bg: TINT.green.bg, route: '/customers' },
+        { show: can(CUSTOMER_READ), label: 'Pelanggan', icon: 'users', tint: TINT.blue.fg, bg: TINT.blue.bg, route: '/customers' },
         { show: true, label: 'Printer', icon: 'print', tint: TINT.slate.fg, bg: TINT.slate.bg, route: '/printer' },
         { show: can(OUTLET_READ), label: 'QR Outlet', icon: 'qrcode', tint: TINT.orange.fg, bg: TINT.orange.bg, route: `/outlet/${outlet.id}` },
       ],
@@ -236,6 +282,49 @@ export default function Home() {
         </Pressable>
       )}
 
+      {/* Compact Kas Laci Banner */}
+      {canShift && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Buka Kas Laci"
+          onPress={() => {
+            if (drawer?.open === false) {
+              if (canOpenShift) setOpenSheet(true);
+              else router.navigate('/shift');
+            } else {
+              router.push('/shift/cash');
+            }
+          }}
+          style={({ pressed }) => [styles.drawerBanner, pressed && { opacity: 0.92 }]}
+        >
+          <View style={[styles.ring, { width: 110, height: 110, top: -45, right: -25 }]} />
+          <View style={styles.drawerIcon}>
+            <Icon name="wallet" size={18} color={colors.white} />
+          </View>
+          <View style={styles.drawerBody}>
+            <Text style={styles.drawerLabel}>Kas Laci</Text>
+            <Text adjustsFontSizeToFit numberOfLines={1} style={styles.drawerValue}>
+              {!drawer
+                ? 'Rp—'
+                : !drawer.open
+                  ? 'Kasir Belum Dibuka'
+                  : drawer.expectedCash != null
+                    ? rupiah(drawer.expectedCash)
+                    : 'Shift Sedang Buka'}
+            </Text>
+            {drawer?.open && (
+              <Text style={styles.drawerSub} numberOfLines={1}>
+                +{rupiah(drawer.cashIn)} masuk · −{rupiah(drawer.cashOut)} keluar
+              </Text>
+            )}
+          </View>
+          <View style={[styles.pill, styles.glass]}>
+            <Text style={styles.pillText}>{drawer?.open === false ? 'Buka' : 'Kelola'}</Text>
+            <Icon name="chevronRight" size={10} color={colors.white} />
+          </View>
+        </Pressable>
+      )}
+
       {/* Quick Actions */}
       {(() => {
         const showCashier = canDashboard && can(SELL) && can(PRODUCT_READ);
@@ -346,6 +435,15 @@ export default function Home() {
           ))}
         </Card>
       )}
+      {openSheet && (
+        <OpenShiftSheet
+          onClose={() => setOpenSheet(false)}
+          onDone={() => {
+            setOpenSheet(false);
+            setReloadTick((n) => n + 1);
+          }}
+        />
+      )}
     </Screen>
   );
 }
@@ -383,6 +481,33 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 2 },
     elevation: 2,
   },
+  drawerBanner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: colors.success,
+    borderRadius: 16,
+    paddingVertical: 13,
+    paddingHorizontal: 14,
+    overflow: 'hidden',
+    shadowColor: colors.success,
+    shadowOpacity: 0.1,
+    shadowRadius: 5,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+  },
+  drawerIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  drawerBody: { flex: 1, gap: 1 },
+  drawerLabel: { fontSize: 11, fontWeight: '600', color: 'rgba(255,255,255,0.88)' },
+  drawerValue: { fontSize: font.lead, fontWeight: '800', color: colors.white },
+  drawerSub: { fontSize: 11, color: 'rgba(255,255,255,0.86)' },
   ring: { position: 'absolute', borderRadius: radius.full, backgroundColor: 'rgba(255,255,255,0.14)' },
   heroLabel: { fontSize: font.label, fontWeight: '600', color: 'rgba(255,255,255,0.92)' },
   heroTitle: { fontSize: 22, fontWeight: '800', color: colors.white },

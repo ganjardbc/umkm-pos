@@ -15,14 +15,24 @@ export type CashEntryRow = {
   created_by_name?: string | null;
 };
 
-/** "Catatan Kas", as on the web. `action` sits beside the heading. */
-export function CashEntries({ entries, action }: { entries: CashEntryRow[]; action?: ReactNode }) {
+/** "Catatan Kas", as on the web. `hideHeader` removes the section heading when rendered inside a Sheet. */
+export function CashEntries({
+  entries,
+  action,
+  hideHeader,
+}: {
+  entries: CashEntryRow[];
+  action?: ReactNode;
+  hideHeader?: boolean;
+}) {
   return (
     <View style={styles.section}>
-      <View style={styles.headerRow}>
-        <Text style={styles.sectionTitle}>Catatan Kas</Text>
-        {action}
-      </View>
+      {!hideHeader && (
+        <View style={styles.headerRow}>
+          <Text style={styles.sectionTitle}>Catatan Kas</Text>
+          {action}
+        </View>
+      )}
       <Card style={styles.card}>
         {!entries.length && (
           <Text style={styles.empty}>Belum ada catatan kas masuk atau keluar.</Text>

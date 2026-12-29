@@ -98,6 +98,8 @@ function Screens() {
         <Stack.Screen name="reports/outlets" options={{ title: 'Outlet' }} />
         <Stack.Screen name="reports/shift-daily" options={{ title: 'Shift Harian' }} />
         <Stack.Screen name="reports/exports" options={{ title: 'Export' }} />
+        <Stack.Screen name="shift/cash" options={{ title: 'Kas Laci' }} />
+        <Stack.Screen name="shift/history" options={{ title: 'Riwayat' }} />
         <Stack.Screen name="shift/[id]" options={{ title: 'Detail' }} />
         <Stack.Screen name="profile/edit" options={{ title: 'Ubah' }} />
         <Stack.Screen name="profile/password" options={{ title: 'Kata Sandi' }} />

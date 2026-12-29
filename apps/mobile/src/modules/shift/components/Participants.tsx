@@ -31,8 +31,9 @@ export function Participants(props: {
   people: Participant[];
   busy: boolean;
   act: (send: () => Promise<unknown>) => Promise<boolean>;
+  hideHeader?: boolean;
 }) {
-  const { shiftId, ownerId, people, busy, act } = props;
+  const { shiftId, ownerId, people, busy, act, hideHeader } = props;
   const { session, outlet, request } = useAuth();
   const [users, setUsers] = useState<User[] | null | undefined>();
   const [error, setError] = useState('');
@@ -90,14 +91,21 @@ export function Participants(props: {
 
   return (
     <View style={styles.section}>
-      <View style={styles.headerRow}>
-        <Text style={styles.sectionTitle}>
-          Kasir Bertugas ({activeCount} aktif)
-        </Text>
-        {manage && outlet?.permissions.includes(USER_READ) && (
-          <Button small title="Tambah Kasir" variant="outline" disabled={busy} onPress={openPicker} />
-        )}
-      </View>
+      {!hideHeader ? (
+        <View style={styles.headerRow}>
+          <Text style={styles.sectionTitle}>
+            Kasir Bertugas ({activeCount} aktif)
+          </Text>
+          {manage && outlet?.permissions.includes(USER_READ) && (
+            <Button small title="Tambah Kasir" variant="outline" disabled={busy} onPress={openPicker} />
+          )}
+        </View>
+      ) : (
+        manage &&
+        outlet?.permissions.includes(USER_READ) && (
+          <Button title="Tambah Kasir" variant="outline" disabled={busy} onPress={openPicker} />
+        )
+      )}
 
       <Card style={styles.card}>
         {!people.length && <Text style={styles.empty}>Belum ada kasir bertugas.</Text>}
