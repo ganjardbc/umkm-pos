@@ -1,23 +1,27 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '../../../components/Button';
 import { PageTitle } from '../../../components/PageTitle';
 import { Tabs } from '../../../components/Tabs';
 import { useAuth } from '../../../helpers/auth';
+import { common } from '../../../styles/common';
+import { colors } from '../../../styles/theme';
 import { History } from '../components/History';
 import { Inventory } from '../components/Inventory';
 import { ADJUST } from '../services/rbac';
 
 export default function Stock() {
   const { outlet } = useAuth();
+  const insets = useSafeAreaInsets();
   const [tab, setTab] = useState<'inventory' | 'history'>('inventory');
+  const canAdjust = !!outlet?.permissions.includes(ADJUST);
 
   const header = (
     <View style={{ gap: 12 }}>
       <PageTitle title="Stok" />
-      {outlet?.permissions.includes(ADJUST) && <Button title="Stok Opname" variant="outline" onPress={() => router.push('/stock/opname')} />}
       <Tabs
         items={[
           { value: 'inventory', label: 'Inventori' },
@@ -29,5 +33,23 @@ export default function Stock() {
     </View>
   );
 
-  return tab === 'inventory' ? <Inventory header={header} /> : <History header={header} />;
+  return (
+    <View style={common.fill}>
+      {tab === 'inventory' ? <Inventory header={header} /> : <History header={header} />}
+      {canAdjust && (
+        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+          <Button title="Stok Opname" onPress={() => router.push('/stock/opname')} />
+        </View>
+      )}
+    </View>
+  );
 }
+
+const styles = StyleSheet.create({
+  footer: {
+    padding: 16,
+    backgroundColor: colors.white,
+    borderTopWidth: 1,
+    borderColor: colors.divider,
+  },
+});

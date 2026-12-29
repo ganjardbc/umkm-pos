@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { FlatList, Text, View } from 'react-native';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '../../../components/Avatar';
@@ -16,6 +16,7 @@ import { useAuth } from '../../../helpers/auth';
 import { useFocusEffect } from '../../../helpers/useFocusEffect';
 import { usePaginatedList } from '../../../helpers/usePaginatedList';
 import { common } from '../../../styles/common';
+import { colors } from '../../../styles/theme';
 import { CREATE } from '../services/rbac';
 
 type Row = { id: string; name: string; email: string; avatar?: string | null; is_active: boolean };
@@ -39,13 +40,15 @@ export default function Users() {
     }, [search]),
   );
 
+  const canCreate = !!outlet?.permissions.includes(CREATE);
+
   return (
     <View style={common.fill}>
       <FlatList
         data={rows ?? []}
         keyExtractor={(u) => u.id}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[common.page, { paddingBottom: Math.max(insets.bottom, 16) }]}
+        contentContainerStyle={[common.page, { paddingBottom: canCreate ? 16 : Math.max(insets.bottom, 16) }]}
         refreshing={false}
         onRefresh={() => load(1)}
         onEndReached={loadMore}
@@ -54,7 +57,6 @@ export default function Users() {
           <View style={{ gap: 12 }}>
             <PageTitle title="Pengguna" />
             <SearchInput label="Cari nama atau email" onChangeText={setSearch} placeholder="Cari nama atau email..." value={search} />
-            {!!outlet?.permissions.includes(CREATE) && <Button title="Tambah Pengguna" onPress={() => router.push('/users/new')} />}
             {!!error && <ErrorRetry message={`Pengguna gagal dimuat. ${error}`} onRetry={() => load(1)} />}
           </View>
         }
@@ -75,6 +77,20 @@ export default function Users() {
           </Card>
         )}
       />
+      {canCreate && (
+        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+          <Button title="+ Tambah Pengguna" onPress={() => router.push('/users/new')} />
+        </View>
+      )}
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  footer: {
+    padding: 16,
+    backgroundColor: colors.white,
+    borderTopWidth: 1,
+    borderColor: colors.divider,
+  },
+});

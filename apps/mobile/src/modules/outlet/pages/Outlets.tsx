@@ -33,8 +33,10 @@ export default function Outlets() {
   useFocusEffect(useCallback(load, []));
 
   return (
-    <Screen title="Outlet">
-      {!!outlet?.permissions.includes(CREATE) && <Button title="Tambah Outlet" onPress={() => router.push('/outlet/new')} />}
+    <Screen
+      title="Outlet"
+      footer={outlet?.permissions.includes(CREATE) ? <Button title="+ Tambah Outlet" onPress={() => router.push('/outlet/new')} /> : undefined}
+    >
       {!!error && <ErrorRetry message={`Gagal memuat outlet. ${error}`} onRetry={load} />}
       {!rows && !error && <Loading />}
       {rows?.length === 0 && <EmptyState icon="building" title="Belum ada outlet" />}

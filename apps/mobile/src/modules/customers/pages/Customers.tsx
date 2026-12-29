@@ -13,6 +13,7 @@ import { PageTitle } from '../../../components/PageTitle';
 import { Loading } from '../../../components/Loading';
 import { useAuth } from '../../../helpers/auth';
 import { common } from '../../../styles/common';
+import { colors } from '../../../styles/theme';
 import { CUSTOMER_CREATE } from '../../transaction/services/rbac';
 import { CustomerFormSheet } from '../components/CustomerFormSheet';
 import { useFocusEffect } from '../../../helpers/useFocusEffect';
@@ -53,13 +54,15 @@ export default function Customers() {
     else setSearch(name);
   };
 
+  const canCreate = !!outlet?.permissions.includes(CUSTOMER_CREATE);
+
   return (
     <View style={common.fill}>
       <FlatList
         data={customers ?? []}
         keyExtractor={(c) => c.id}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[common.page, { paddingBottom: Math.max(insets.bottom, 16) }]}
+        contentContainerStyle={[common.page, { paddingBottom: canCreate ? 16 : Math.max(insets.bottom, 16) }]}
         refreshing={false}
         onRefresh={() => load(1)}
         onEndReached={loadMore}
@@ -76,7 +79,6 @@ export default function Customers() {
               placeholder="Cari nama atau nomor..."
               value={search}
             />
-            {!!outlet?.permissions.includes(CUSTOMER_CREATE) && <Button title="Tambah Pelanggan" onPress={() => setAdding(true)} />}
             {!!notice && <Text accessibilityLiveRegion="polite" style={common.message}>{notice}</Text>}
             {!!error && <ErrorRetry message={`Pelanggan gagal dimuat. ${error}`} onRetry={() => load(1)} />}
             {fetching === 1 && !!customers?.length && <Loading />}
@@ -91,6 +93,11 @@ export default function Customers() {
           </Card>
         )}
       />
+      {canCreate && (
+        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+          <Button title="+ Tambah Pelanggan" onPress={() => setAdding(true)} />
+        </View>
+      )}
       {adding && (
         <CustomerFormSheet
           onClose={() => setAdding(false)}
@@ -104,4 +111,10 @@ export default function Customers() {
 
 const styles = StyleSheet.create({
   item: { paddingVertical: 14, gap: 4 },
+  footer: {
+    padding: 16,
+    backgroundColor: colors.white,
+    borderTopWidth: 1,
+    borderColor: colors.divider,
+  },
 });

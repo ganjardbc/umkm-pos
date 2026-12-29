@@ -18,6 +18,7 @@ import { Tag } from '../../../components/Tag';
 import { Loading } from '../../../components/Loading';
 import { useAuth } from '../../../helpers/auth';
 import { common } from '../../../styles/common';
+import { colors } from '../../../styles/theme';
 import { stockTag, type Product } from '../../cashier/helpers/cart';
 import { useCategoryFilter } from '../../cashier/hooks/useCategoryFilter';
 import { useStockAdjust } from '../../stock/hooks/useStockAdjust';
@@ -55,6 +56,7 @@ export default function Products() {
     () => load(1),
   );
   const canAdjust = !!outlet?.permissions.includes(ADJUST);
+  const canCreate = !!outlet?.permissions.includes(PRODUCT_CREATE);
 
   return (
     <View style={common.fill}>
@@ -62,7 +64,7 @@ export default function Products() {
         data={products ?? []}
         keyExtractor={(p) => p.id}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={[common.page, { paddingBottom: Math.max(insets.bottom, 16) }]}
+        contentContainerStyle={[common.page, { paddingBottom: canCreate ? 16 : Math.max(insets.bottom, 16) }]}
         refreshing={false}
         onRefresh={() => load(1)}
         onEndReached={loadMore}
@@ -77,16 +79,6 @@ export default function Products() {
               value={search}
             />
             {chips}
-            {outlet?.permissions.includes(PRODUCT_CREATE) && (
-              <View style={{ flexDirection: 'row', gap: 8 }}>
-                <View style={{ flex: 1 }}>
-                  <Button title="+ Tambah Produk" variant="outline" onPress={() => router.push('/products/new')} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Button title="Impor Produk" variant="secondary" onPress={() => router.push('/products/import')} />
-                </View>
-              </View>
-            )}
             {!!notice && <ErrorText>{notice}</ErrorText>}
             {!!error && <ErrorRetry message={`Produk gagal dimuat. ${error}`} onRetry={() => { load(1); reloadCategories(); }} />}
             {fetching === 1 && !!products?.length && <Loading />}
@@ -127,6 +119,16 @@ export default function Products() {
           );
         }}
       />
+      {canCreate && (
+        <View style={[styles.footer, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+          <View style={{ flex: 1 }}>
+            <Button title="Impor Produk" variant="outline" onPress={() => router.push('/products/import')} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Button title="+ Tambah Produk" onPress={() => router.push('/products/new')} />
+          </View>
+        </View>
+      )}
       {sheet}
     </View>
   );
@@ -135,4 +137,12 @@ export default function Products() {
 const styles = StyleSheet.create({
   item: { gap: 12, paddingVertical: 14 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  footer: {
+    flexDirection: 'row',
+    gap: 10,
+    padding: 16,
+    backgroundColor: colors.white,
+    borderTopWidth: 1,
+    borderColor: colors.divider,
+  },
 });
