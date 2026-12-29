@@ -1,14 +1,15 @@
 import { router } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { rupiah } from '../../../helpers/format';
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
-import { InfoRow } from '../../../components/InfoRow';
+import { showConfirm } from '../../../components/ConfirmDialog';
+import { Icon } from '../../../components/Icon';
 import { Tag } from '../../../components/Tag';
 import { useAuth } from '../../../helpers/auth';
-import { common } from '../../../styles/common';
-import { nextStatus } from '../helpers/order';
+import { dateTime, rupiah } from '../../../helpers/format';
+import { colors, font, radius, tags } from '../../../styles/theme';
+import { nextStatus, orderStatusSeverity } from '../helpers/order';
 import { PRINT, UPDATE_STATUS } from '../services/rbac';
 import { STATUS } from '../services/status-labels';
 import { PAYMENT_LABELS, type Sale } from '../utils/receipt';
@@ -24,8 +25,7 @@ export type TransactionRow = Sale & {
   cashier?: { name?: string } | null;
 };
 
-// Mirrors the card of the web's /transaction, actions included.
-export function TransactionCard({ item, number, busy, onAdvance }: {
+export function TransactionCard({ item, busy, onAdvance }: {
   item: TransactionRow;
   number: number;
   busy: boolean;
@@ -35,56 +35,133 @@ export function TransactionCard({ item, number, busy, onAdvance }: {
   const can = (code: string) => !!outlet?.permissions.includes(code);
   const next = nextStatus(item);
   const fromCatalog = item.order_source === 'customer_catalog';
+  const code = `#${item.id.slice(0, 8).toUpperCase()}`;
+  const customerOrCashier = item.customer_name_snapshot || item.users?.name || item.cashier?.name || '';
+  const itemCount = item.transaction_items.reduce((sum, line) => sum + line.qty, 0);
+  const statusLabel = item.is_cancelled ? 'Dibatalkan' : (STATUS[item.order_status ?? ''] ?? 'Selesai');
+  const paymentLabel = PAYMENT_LABELS[item.payment_method] ?? item.payment_method ?? 'Belum dibayar';
+
+  const showAdvance = !!next && can(UPDATE_STATUS);
+  const showPrint = !!outlet && can(PRINT) && !item.is_cancelled && item.payment_method !== 'pending';
+
+  const triggerAdvance = () => {
+    if (!next) return;
+    if (next.status === 'selesai') {
+      showConfirm({
+        title: 'Selesaikan Pesanan?',
+        message: `Tandai pesanan ${code} sebagai selesai? Pastikan semua item sudah diterima pelanggan.`,
+        confirmText: 'Selesaikan',
+        onConfirm: () => onAdvance(item.id, next.status),
+      });
+    } else {
+      onAdvance(item.id, next.status);
+    }
+  };
 
   return (
-    <Card>
-      <Pressable accessibilityRole="button" onPress={() => router.push(`/transaction/${item.id}`)} style={{ gap: 8 }}>
-        <View style={common.between}>
-          <View style={{ flex: 1 }}>
-            <Text numberOfLines={1} style={common.productName}>{item.customer_name_snapshot || item.users?.name || '-'}</Text>
-            <Text style={common.muted}>#{number}</Text>
+    <Card style={styles.card}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.push(`/transaction/${item.id}`)}
+        style={({ pressed }) => [styles.body, pressed && { opacity: 0.75 }]}
+      >
+        {/* Top: Code / Customer + Status Badge */}
+        <View style={styles.topRow}>
+          <View style={styles.identity}>
+            <View style={styles.codeRow}>
+              <Text style={styles.code}>{code}</Text>
+              {fromCatalog && <Tag label="QR Menu" severity="info" />}
+              {item.is_offline && <Tag label="Offline" severity="danger" />}
+            </View>
+            {!!customerOrCashier && (
+              <Text numberOfLines={1} style={styles.customer}>{customerOrCashier}</Text>
+            )}
           </View>
-          <Tag label={item.is_cancelled ? 'Dibatalkan' : 'Aktif'} severity={item.is_cancelled ? 'danger' : 'info'} />
-          <Tag label={STATUS[item.order_status ?? ''] ?? item.order_status ?? '-'} severity="warn" />
+          <Tag label={statusLabel} severity={orderStatusSeverity(item)} />
         </View>
-        <View style={[common.divided, { gap: 8 }]}>
-          <View style={common.between}>
-            <Text style={common.muted}>Sumber</Text>
-            <Tag label={fromCatalog ? 'CC' : 'POS'} severity={fromCatalog ? 'warn' : 'info'} />
-          </View>
-          <View style={common.between}>
-            <Text style={common.muted}>Mode</Text>
-            <Tag label={item.is_offline ? 'Offline' : 'Online'} severity={item.is_offline ? 'danger' : 'success'} />
-          </View>
-          <InfoRow label="Pembayaran" value={PAYMENT_LABELS[item.payment_method] ?? item.payment_method ?? 'Pending'} />
-          <InfoRow label="Item" value={`${item.transaction_items.length}x`} />
-          <InfoRow label="Tanggal" value={new Date(item.created_at).toLocaleString('id-ID')} />
-        </View>
-        <View style={common.divided}>
-          <InfoRow label="Total" value={rupiah(item.total_amount)} valueStyle={common.price} />
+
+        {/* Meta strip */}
+        <Text style={styles.meta} numberOfLines={1}>
+          {dateTime(item.created_at)} · {itemCount} item · {paymentLabel}
+        </Text>
+
+        {/* Total row */}
+        <View style={styles.totalRow}>
+          <Text style={[styles.total, item.is_cancelled && styles.totalCancelled]}>
+            {rupiah(item.total_amount)}
+          </Text>
+          {item.payment_method === 'pending' && !item.is_cancelled ? (
+            <View style={styles.unpaidPill}>
+              <Text style={styles.unpaidText}>Belum dibayar</Text>
+            </View>
+          ) : (
+            <Icon name="chevronRight" size={12} color={colors.faint} />
+          )}
         </View>
       </Pressable>
-      {/* Two equal columns, both always there; what does not apply is disabled. */}
-      <View style={[common.divided, { flexDirection: 'row', alignItems: 'flex-end', gap: 8 }]}>
-        <View style={{ flex: 1 }}>
-          <Button
-            title={next?.label ?? STATUS[item.order_status ?? ''] ?? 'Proses'}
-            variant="outline"
-            disabled={busy || !next || !can(UPDATE_STATUS)}
-            onPress={() => next && onAdvance(item.id, next.status)}
-          />
-        </View>
-        {outlet && can(PRINT) && (
-          <View style={{ flex: 1 }}>
-            <ReceiptActions
-              printOnly
-              disabled={item.is_cancelled || item.payment_method === 'pending'}
-              sale={item}
-              header={{ outlet: outlet.name, cashier: item.cashier?.name ?? session?.userName ?? '-' }}
+
+      {/* Only show relevant active actions — no disabled buttons on completed/cancelled orders */}
+      {(showAdvance || showPrint) && (
+        <View style={styles.actionRow}>
+          {showAdvance && (
+            <Button
+              title={next.label}
+              variant={showPrint ? 'outline' : undefined}
+              disabled={busy}
+              onPress={triggerAdvance}
+              style={styles.flexBtn}
             />
-          </View>
-        )}
-      </View>
+          )}
+          {showPrint && (
+            <View style={styles.flexBtn}>
+              <ReceiptActions
+                printOnly
+                disabled={busy}
+                sale={item}
+                header={{ outlet: outlet.name, cashier: item.cashier?.name ?? session?.userName ?? '-' }}
+              />
+            </View>
+          )}
+        </View>
+      )}
     </Card>
   );
 }
+
+const styles = StyleSheet.create({
+  card: { paddingVertical: 14, paddingHorizontal: 14, gap: 12 },
+  body: { gap: 8 },
+  topRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 10 },
+  identity: { flex: 1, gap: 2 },
+  codeRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
+  code: { fontSize: font.body, fontWeight: '700', color: colors.text },
+  customer: { fontSize: font.label, color: colors.muted },
+  meta: { fontSize: font.caption, color: colors.muted },
+
+  totalRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: colors.divider,
+  },
+  total: { fontSize: font.lead, fontWeight: '800', color: colors.text },
+  totalCancelled: { color: colors.muted, textDecorationLine: 'line-through' },
+  unpaidPill: {
+    paddingVertical: 3,
+    paddingHorizontal: 8,
+    borderRadius: radius.full,
+    backgroundColor: tags.warn.bg,
+  },
+  unpaidText: { fontSize: 11, fontWeight: '700', color: tags.warn.fg },
+
+  actionRow: {
+    flexDirection: 'row',
+    gap: 10,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: colors.divider,
+  },
+  flexBtn: { flex: 1 },
+});
