@@ -55,7 +55,8 @@
       <UiCard
         v-for="product in products"
         :key="product.id"
-        class="relative overflow-hidden cursor-pointer transition-shadow hover:shadow-md!"
+        interactive
+        class="relative overflow-hidden"
         @click="onDetailProduct(product)"
       >
         <div class="flex items-start justify-between gap-3">

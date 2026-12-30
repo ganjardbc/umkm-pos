@@ -92,8 +92,8 @@
       <UiCard
         v-for="trx in transactions"
         :key="trx.id"
-        class="relative overflow-hidden transition-shadow"
-        :class="iscanDetail ? 'cursor-pointer hover:shadow-md!' : ''"
+        :interactive="iscanDetail"
+        class="relative overflow-hidden"
         @click="iscanDetail && openDetail(trx)"
       >
         <div class="space-y-3">

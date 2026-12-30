@@ -38,7 +38,8 @@
       <UiCard
         v-for="category in categories"
         :key="category.id"
-        class="relative overflow-hidden flex flex-col justify-between cursor-pointer transition-shadow hover:shadow-md!"
+        interactive
+        class="relative overflow-hidden flex flex-col justify-between"
         @click="onDetailCategory(category)"
       >
         <div class="space-y-3">

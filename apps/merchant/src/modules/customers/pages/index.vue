@@ -63,7 +63,7 @@
       <UiCard
         v-for="customer in customers"
         :key="customer.id"
-        class="cursor-pointer transition-shadow hover:shadow-md"
+        interactive
         @click="openDetail(customer.id)"
       >
         <div class="flex flex-col h-full justify-between gap-3">

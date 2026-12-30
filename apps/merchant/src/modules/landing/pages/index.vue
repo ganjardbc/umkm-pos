@@ -71,7 +71,7 @@
         <UiCard
           v-for="(step, index) in steps"
           :key="step.to"
-          class="cursor-pointer transition-all hover:shadow-md! hover:border-primary/30!"
+          interactive
           @click="router.push(step.to)"
         >
           <div class="flex items-center gap-4">

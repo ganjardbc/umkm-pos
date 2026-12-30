@@ -162,7 +162,8 @@
         <UiCard
           v-for="outlet in outlets"
           :key="outlet.id"
-          class="relative overflow-hidden cursor-pointer transition-shadow hover:shadow-md!"
+          interactive
+          class="relative overflow-hidden"
           :class="outlet.id === activeOutletId ? 'border-primary! dark:border-primary-500!' : ''"
           @click="onDetailOutlet(outlet)"
         >

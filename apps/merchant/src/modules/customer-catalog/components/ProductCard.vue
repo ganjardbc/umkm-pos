@@ -1,5 +1,5 @@
 <template>
-  <div class="overflow-hidden rounded-xl shadow-sm transition-all hover:shadow-lg bg-white dark:bg-dark-secondary">
+  <div class="overflow-hidden rounded-xl shadow-md dark:shadow-xl bg-white dark:bg-dark-secondary transition-all duration-150 hover:shadow-lg dark:hover:shadow-2xl hover:-translate-y-0.5 active:scale-[0.99]">
     <div class="relative p-3 grid grid-cols-[68px_1fr] md:grid-cols-1 gap-4">
       <div class="relative aspect-square md:aspect-video overflow-hidden rounded-xl bg-slate-100 dark:bg-dark flex items-center justify-center">
         <img

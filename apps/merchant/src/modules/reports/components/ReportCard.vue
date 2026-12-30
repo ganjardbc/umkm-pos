@@ -1,5 +1,5 @@
 <template>
-  <UiCard class="transition-shadow hover:shadow-md">
+  <UiCard interactive>
     <div class="flex items-start gap-3.5">
       <div
         class="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center"

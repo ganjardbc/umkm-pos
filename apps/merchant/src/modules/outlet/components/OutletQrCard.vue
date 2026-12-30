@@ -33,7 +33,7 @@
       <!-- Printable / downloadable QR poster -->
       <div
         ref="qrCardRef"
-        class="rounded-2xl bg-linear-to-b from-primary-50 via-white to-stone-50 p-4 text-center ring-1 ring-primary-100 cursor-pointer transition-shadow hover:shadow-md"
+        class="rounded-2xl bg-linear-to-b from-primary-50 via-white to-stone-50 p-4 text-center ring-1 ring-primary-100 cursor-pointer transition-all duration-150 hover:shadow-lg hover:-translate-y-0.5 active:scale-[0.99]"
         title="Klik untuk memperbesar"
         @click="emit('expand')"
       >

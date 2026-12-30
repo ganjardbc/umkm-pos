@@ -129,7 +129,7 @@
           <button
             v-if="showQuickCashier"
             type="button"
-            class="flex items-center gap-3 rounded-2xl border border-primary/20 bg-primary-50/40 dark:bg-dark-secondary dark:border-gray-700 p-3.5 text-left cursor-pointer transition-shadow hover:shadow-sm"
+            class="flex items-center gap-3 rounded-2xl border border-primary/20 bg-primary-50/40 dark:bg-dark-secondary dark:border-gray-700 p-3.5 text-left cursor-pointer transition-all duration-150 hover:shadow-lg dark:hover:shadow-2xl hover:-translate-y-0.5 active:scale-[0.99]"
             @click="router.push(PRP_CASHIER)"
           >
             <div class="w-10 h-10 shrink-0 rounded-xl bg-primary text-white flex items-center justify-center">
@@ -144,7 +144,7 @@
           <button
             v-if="showQuickAddProduct"
             type="button"
-            class="flex items-center gap-3 rounded-2xl border border-gray-200 bg-white dark:bg-dark-secondary dark:border-gray-700 p-3.5 text-left cursor-pointer transition-shadow hover:shadow-sm"
+            class="flex items-center gap-3 rounded-2xl border border-gray-200 bg-white dark:bg-dark-secondary dark:border-gray-700 p-3.5 text-left cursor-pointer transition-all duration-150 hover:shadow-lg dark:hover:shadow-2xl hover:-translate-y-0.5 active:scale-[0.99]"
             @click="router.push(`${PRP_PRODUCT}/create`)"
           >
             <div class="w-10 h-10 shrink-0 rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400 flex items-center justify-center">
@@ -159,7 +159,7 @@
           <button
             v-else-if="showQuickShift"
             type="button"
-            class="flex items-center gap-3 rounded-2xl border border-gray-200 bg-white dark:bg-dark-secondary dark:border-gray-700 p-3.5 text-left cursor-pointer transition-shadow hover:shadow-sm"
+            class="flex items-center gap-3 rounded-2xl border border-gray-200 bg-white dark:bg-dark-secondary dark:border-gray-700 p-3.5 text-left cursor-pointer transition-all duration-150 hover:shadow-lg dark:hover:shadow-2xl hover:-translate-y-0.5 active:scale-[0.99]"
             @click="router.push(PRP_SHIFT)"
           >
             <div class="w-10 h-10 shrink-0 rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400 flex items-center justify-center">

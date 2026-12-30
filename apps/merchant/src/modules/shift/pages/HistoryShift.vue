@@ -57,8 +57,7 @@
       <UiCard
         v-for="item in shifts"
         :key="item.id"
-        class="transition-shadow"
-        :class="isCanDetail && item.status !== 'open' ? 'cursor-pointer hover:shadow-md' : ''"
+        :interactive="isCanDetail && item.status !== 'open'"
         @click="isCanDetail && item.status !== 'open' && onDetailShift(item)"
       >
         <div class="space-y-3">

@@ -5,7 +5,7 @@
     </div>
 
     <UiCard
-      class="cursor-pointer transition-shadow hover:shadow-md!"
+      interactive
       @click="openDetail"
     >
       <div class="space-y-4">

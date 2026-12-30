@@ -89,12 +89,13 @@
         v-for="product in products"
         :key="product.id"
         role="button"
+        :interactive="!isProductSoldOut(product) && !posStore.hasPendingCheckout"
         :tabindex="isProductSoldOut(product) || posStore.hasPendingCheckout ? -1 : 0"
-        class="group p-0! gap-0! overflow-hidden text-left transition-all border! focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--p-primary-color)"
+        class="group p-0! gap-0! overflow-hidden text-left border! focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--p-primary-color)"
         :class="[
           isProductSoldOut(product) || posStore.hasPendingCheckout
             ? 'opacity-60 cursor-not-allowed border-gray-200! dark:border-white/10!'
-            : 'cursor-pointer hover:shadow-lg! hover:-translate-y-0.5 active:scale-[0.98]',
+            : '',
           posStore.productQtyInCart(product.id) > 0 && !isProductSoldOut(product)
             ? 'border-primary! ring-1 ring-primary-200 dark:border-primary-500! dark:ring-primary-800'
             : 'border-gray-200/80! dark:border-white/10! hover:border-gray-300! dark:hover:border-white/20!',
@@ -180,12 +181,13 @@
         v-for="product in products"
         :key="product.id"
         role="button"
+        :interactive="!isProductSoldOut(product) && !posStore.hasPendingCheckout"
         :tabindex="isProductSoldOut(product) || posStore.hasPendingCheckout ? -1 : 0"
-        class="p-2.5! gap-0! flex-row! items-center text-left transition-all border! focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--p-primary-color)"
+        class="p-2.5! gap-0! flex-row! items-center text-left border! focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--p-primary-color)"
         :class="[
           isProductSoldOut(product) || posStore.hasPendingCheckout
             ? 'opacity-60 cursor-not-allowed border-gray-200! dark:border-white/10!'
-            : 'cursor-pointer hover:shadow-lg! active:scale-[0.99]',
+            : '',
           posStore.productQtyInCart(product.id) > 0 && !isProductSoldOut(product)
             ? 'border-primary! ring-1 ring-primary-200 dark:border-primary-500! dark:ring-primary-800'
             : 'border-gray-200/80! dark:border-white/10! hover:border-gray-300! dark:hover:border-white/20!',

@@ -32,7 +32,8 @@
       <UiCard
         v-for="user in users"
         :key="user.id"
-        class="relative overflow-hidden cursor-pointer transition-shadow hover:shadow-md!"
+        interactive
+        class="relative overflow-hidden"
         @click="onDetailUser(user)"
       >
         <div class="flex items-center gap-3">

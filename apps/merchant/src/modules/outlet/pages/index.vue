@@ -35,7 +35,8 @@
       <UiCard
         v-for="outlet in outlets"
         :key="outlet.id"
-        class="relative overflow-hidden cursor-pointer transition-shadow hover:shadow-md!"
+        interactive
+        class="relative overflow-hidden"
         @click="onDetailOutlet(outlet)"
       >
         <div class="flex items-start justify-between gap-3">
