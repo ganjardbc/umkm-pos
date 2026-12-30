@@ -31,18 +31,22 @@
 
     <!-- Order status chips (active tab only) -->
     <div v-if="activeTab === 'active'" class="flex flex-wrap gap-2">
-      <button
+      <Chip
         v-for="item in orderStatusFilters"
         :key="String(item.value)"
-        type="button"
+        :label="item.label"
+        role="button"
+        tabindex="0"
+        class="shrink-0 whitespace-nowrap px-3.5! py-1.5! text-xs! font-semibold! border transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--p-primary-color)"
+        :class="
+          filter.order_status === item.value
+            ? 'bg-primary! text-white! border-primary! shadow-2xs'
+            : 'bg-white! text-gray-600! border-gray-200! hover:bg-gray-100! hover:text-gray-900! dark:bg-dark-secondary! dark:text-gray-300! dark:border-white/10! dark:hover:bg-white/5! dark:hover:text-gray-100!'
+        "
         @click="setOrderStatus(item.value)"
-      >
-        <Tag
-          :value="item.label"
-          :severity="filter.order_status === item.value ? 'success' : 'secondary'"
-          class="cursor-pointer px-4! py-2!"
-        />
-      </button>
+        @keydown.enter.prevent="setOrderStatus(item.value)"
+        @keydown.space.prevent="setOrderStatus(item.value)"
+      />
     </div>
 
     <!-- Active filter chips (removable one by one) -->

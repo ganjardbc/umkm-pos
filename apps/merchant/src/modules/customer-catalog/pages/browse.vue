@@ -7,21 +7,35 @@
     </div>
 
     <div class="flex flex-wrap gap-2">
-      <Tag
-        value="Semua Kategori"
-        :severity="!selectedCategory ? 'success' : 'secondary'"
-        :outlined="!!selectedCategory"
-        class="cursor-pointer px-4! py-2!"
+      <Chip
+        label="Semua Kategori"
+        role="button"
+        tabindex="0"
+        class="shrink-0 whitespace-nowrap px-3.5! py-1.5! text-xs! font-semibold! border transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--p-primary-color)"
+        :class="
+          !selectedCategory
+            ? 'bg-primary! text-white! border-primary! shadow-2xs'
+            : 'bg-white! text-gray-600! border-gray-200! hover:bg-gray-100! hover:text-gray-900! dark:bg-dark-secondary! dark:text-gray-300! dark:border-white/10! dark:hover:bg-white/5! dark:hover:text-gray-100!'
+        "
         @click="selectedCategory = ''"
+        @keydown.enter.prevent="selectedCategory = ''"
+        @keydown.space.prevent="selectedCategory = ''"
       />
-      <Tag
+      <Chip
         v-for="cat in categories"
         :key="cat.id"
-        :value="cat.name"
-        :severity="selectedCategory === cat.id ? 'success' : 'secondary'"
-        :outlined="selectedCategory !== cat.id"
-        class="cursor-pointer px-4! py-2!"
+        :label="cat.name"
+        role="button"
+        tabindex="0"
+        class="shrink-0 whitespace-nowrap px-3.5! py-1.5! text-xs! font-semibold! border transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--p-primary-color)"
+        :class="
+          selectedCategory === cat.id
+            ? 'bg-primary! text-white! border-primary! shadow-2xs'
+            : 'bg-white! text-gray-600! border-gray-200! hover:bg-gray-100! hover:text-gray-900! dark:bg-dark-secondary! dark:text-gray-300! dark:border-white/10! dark:hover:bg-white/5! dark:hover:text-gray-100!'
+        "
         @click="selectedCategory = cat.id"
+        @keydown.enter.prevent="selectedCategory = cat.id"
+        @keydown.space.prevent="selectedCategory = cat.id"
       />
     </div>
 
