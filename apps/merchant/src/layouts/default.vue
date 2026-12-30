@@ -60,6 +60,13 @@
       />
     </template>
 
+    <h1
+      v-if="showPageTitle"
+      class="text-2xl font-extrabold tracking-tight text-gray-900 dark:text-gray-50 mb-4"
+    >
+      {{ title }}
+    </h1>
+
     <slot />
   </UiAppShell>
 </template>
@@ -94,6 +101,14 @@ import { READ as MERCHANT_READ } from '@/modules/merchants/services/rbac.ts';
 const route = useRoute();
 const isBack = computed(() => Boolean(route.meta.isBack));
 const title = computed(() => String(route.meta.title ?? '-'));
+const showPageTitle = computed(() => {
+  const name = String(route.name ?? '');
+  if (!title.value || title.value === '-') return false;
+  if (name === 'dashboard' || name === 'landing' || name === 'cashier') return false;
+  if (/(?:-create|-edit|-detail)$/.test(name)) return false;
+  if (name.startsWith('settings-')) return false;
+  return true;
+});
 const breadcrumbs = computed(() => Array.isArray(route.meta.breadcrumbs) ? route.meta.breadcrumbs : []);
 
 const outlet = getOutlet();

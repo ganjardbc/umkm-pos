@@ -37,6 +37,10 @@
   >
     <!-- POS Product -->
     <div class="pos__content">
+      <h1 class="text-2xl font-extrabold tracking-tight text-gray-900 dark:text-gray-50">
+        Kasir
+      </h1>
+
       <!-- Status bar: only when the outlet requires opening the cashier -->
       <CashierShiftBar v-if="shiftRequired && isShiftOpen" />
 
