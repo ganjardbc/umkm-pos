@@ -83,8 +83,8 @@
         @click="handleOpenSidebar"
       >
         <i
-          class="pi text-[10px]!"
-          :class="isSmallSidebar ? 'pi-chevron-right' : 'pi-chevron-left'"
+          class="pi text-[11px]!"
+          :class="isSmallSidebar ? 'pi-angle-double-right' : 'pi-angle-double-left'"
         />
       </button>
     </aside>
