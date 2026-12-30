@@ -4,28 +4,54 @@
     <DashboardHomeSection />
 
     <!-- Analytics & Reports Section -->
-    <div class="space-y-4">
-      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 class="text-base font-bold text-gray-900 dark:text-gray-50">
-            Laporan &amp; Analitik
-          </h2>
+    <div class="space-y-4 pt-2 border-t border-gray-200 dark:border-gray-800">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-2">
+        <div class="space-y-0.5 min-w-0">
+          <div class="flex items-center gap-3">
+            <h2 class="text-lg font-extrabold tracking-tight text-gray-900 dark:text-gray-50">
+              Laporan &amp; Analitik
+            </h2>
+            <router-link
+              v-if="canReadReports"
+              :to="PATH_SALES"
+              class="inline-flex items-center gap-1 text-xs font-semibold text-primary dark:text-primary-400 hover:opacity-80 whitespace-nowrap"
+            >
+              <span>Selengkapnya</span>
+              <i class="pi pi-chevron-right text-[10px]!" />
+            </router-link>
+          </div>
           <p class="text-xs text-gray-500 dark:text-gray-400">
             Ringkasan penjualan berdasarkan rentang tanggal terpilih.
           </p>
         </div>
 
-        <DatePicker
-          v-model="dateRange"
-          selection-mode="range"
-          :max-date="new Date()"
-          date-format="yy-mm-dd"
-          show-button-bar
-          :manual-input="false"
-          placeholder="Pilih rentang tanggal"
-          showIcon
-          class="w-full sm:w-72"
-        />
+        <div class="flex flex-col sm:flex-row sm:items-center gap-2 shrink-0">
+          <!-- Quick Preset Filter -->
+          <SelectButton
+            v-model="activePreset"
+            :options="datePresets"
+            option-label="label"
+            option-value="key"
+            :allow-empty="false"
+            aria-label="Rentang tanggal cepat"
+            class="w-full sm:w-auto"
+            :pt="{ pcToggleButton: { root: { class: 'flex-1 sm:flex-initial' } } }"
+            @update:model-value="onPresetChange"
+          />
+
+          <DatePicker
+            v-model="dateRange"
+            selection-mode="range"
+            :max-date="new Date()"
+            date-format="yy-mm-dd"
+            show-button-bar
+            :manual-input="false"
+            placeholder="Pilih rentang tanggal"
+            show-icon
+            class="w-full sm:w-64"
+            @update:model-value="onManualDateChange"
+          />
+        </div>
       </div>
 
       <!-- Validation Error Message -->
@@ -38,39 +64,47 @@
         {{ dateRangeError }}
       </Message>
 
-      <!-- Sales Summary Chart -->
+      <!-- Sales Summary KPIs -->
       <SalesSummaryChart
         :data="salesSummaryData"
         :loading="salesSummaryLoading"
         :error="salesSummaryError"
+        :date-from="formattedDateRange?.date_from"
+        :date-to="formattedDateRange?.date_to"
         title="Ringkasan Penjualan"
         @retry="retrySalesSummary"
       />
 
-      <!-- Daily Reports Chart - Wider -->
+      <!-- Daily Reports Chart - Full Width -->
       <DailyReportsChart
         :data="dailyReportsData"
         :loading="dailyReportsLoading"
         :error="dailyReportsError"
+        :date-from="formattedDateRange?.date_from"
+        :date-to="formattedDateRange?.date_to"
         title="Tren Penjualan Harian"
         @retry="retryDailyReports"
       />
 
-      <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
-        <!-- Top Products Chart -->
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-4 items-stretch">
+        <!-- Top Products Leaderboard -->
         <TopProductsChart
           :data="topProductsData"
           :loading="topProductsLoading"
           :error="topProductsError"
+          :date-from="formattedDateRange?.date_from"
+          :date-to="formattedDateRange?.date_to"
           title="Produk Terlaris"
           @retry="retryTopProducts"
         />
 
-        <!-- Outlet Comparison Chart -->
+        <!-- Outlet Comparison Cards -->
         <OutletComparisonChart
           :data="outletComparisonData"
           :loading="outletComparisonLoading"
           :error="outletComparisonError"
+          :date-from="formattedDateRange?.date_from"
+          :date-to="formattedDateRange?.date_to"
           title="Perbandingan Outlet"
           @retry="retryOutletComparison"
         />
@@ -87,7 +121,9 @@ import type {
   OutletComparisonResponse,
 } from '@/modules/dashboard/types/reports.ts';
 import { ref, computed, onMounted, watch } from 'vue';
-import { getOutlet } from '@/helpers/auth.ts';
+import { getOutlet, isHasPermission } from '@/helpers/auth.ts';
+import { PATH_SALES } from '@/modules/reports/services/constants.ts';
+import { READ as REPORT_READ } from '@/modules/reports/services/rbac.ts';
 import {
   getSalesSummary,
   getDailyReports,
@@ -123,6 +159,49 @@ const topProductsError = ref<string | null>(null);
 const outletComparisonError = ref<string | null>(null);
 
 const outlet = getOutlet();
+const canReadReports = computed(() => isHasPermission(REPORT_READ));
+
+type PresetKey = '7d' | '14d' | '30d' | '90d' | 'custom';
+
+const datePresets: { key: Exclude<PresetKey, 'custom'>; label: string }[] = [
+  { key: '7d', label: '7H' },
+  { key: '14d', label: '14H' },
+  { key: '30d', label: '30H' },
+  { key: '90d', label: '90H' },
+];
+
+const activePreset = ref<PresetKey>('30d');
+
+const getPresetRange = (key: Exclude<PresetKey, 'custom'>): [Date, Date] => {
+  const end = new Date();
+  const start = new Date();
+  if (key === '7d') {
+    start.setDate(start.getDate() - 6);
+  } else if (key === '14d') {
+    start.setDate(start.getDate() - 13);
+  } else if (key === '30d') {
+    start.setDate(start.getDate() - 29);
+  } else {
+    start.setDate(start.getDate() - 89);
+  }
+  start.setHours(0, 0, 0, 0);
+  end.setHours(0, 0, 0, 0);
+  return [start, end];
+};
+
+const applyPreset = (key: Exclude<PresetKey, 'custom'>) => {
+  activePreset.value = key;
+  dateRange.value = getPresetRange(key);
+};
+
+const onPresetChange = (key: PresetKey | null) => {
+  if (!key || key === 'custom') return;
+  applyPreset(key);
+};
+
+const onManualDateChange = () => {
+  activePreset.value = 'custom';
+};
 
 function formatDate(date: Date): string {
   const year = date.getFullYear();
@@ -132,10 +211,7 @@ function formatDate(date: Date): string {
 }
 
 const initializeDateRange = () => {
-  const end = new Date();
-  const start = new Date();
-  start.setDate(start.getDate() - 30);
-  dateRange.value = [start, end];
+  applyPreset('30d');
 };
 
 const validateDateRange = (): boolean => {
@@ -148,12 +224,19 @@ const validateDateRange = (): boolean => {
     return false;
   }
 
-  if (start > end) {
+  const startDay = new Date(start);
+  const endDay = new Date(end);
+  const today = new Date();
+  startDay.setHours(0, 0, 0, 0);
+  endDay.setHours(0, 0, 0, 0);
+  today.setHours(0, 0, 0, 0);
+
+  if (startDay > endDay) {
     dateRangeError.value = 'Tanggal mulai harus sebelum atau sama dengan tanggal akhir';
     return false;
   }
 
-  if (end > new Date()) {
+  if (endDay > today) {
     dateRangeError.value = 'Tanggal akhir tidak boleh lebih dari hari ini';
     return false;
   }

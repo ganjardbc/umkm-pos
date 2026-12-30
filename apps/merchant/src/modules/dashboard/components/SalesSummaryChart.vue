@@ -1,89 +1,98 @@
 <template>
-  <UiCard>
-    <template #header>
-      <div class="flex justify-between items-center">
-        <h3 class="text-lg font-semibold">{{ title }}</h3>
+  <div class="space-y-3">
+    <!-- Loading State -->
+    <UiCard v-if="loading">
+      <ChartLoadingState message="Memuat ringkasan penjualan..." />
+    </UiCard>
+
+    <!-- Error State -->
+    <UiCard v-else-if="error">
+      <ChartErrorState :error="error" @retry="emit('retry')" />
+    </UiCard>
+
+    <!-- KPI Grid -->
+    <template v-else-if="data">
+      <div class="flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2 min-w-0">
+          <h3 class="text-sm font-bold text-gray-900 dark:text-gray-50 truncate">
+            {{ title }}
+          </h3>
+          <span
+            v-if="data.total_days"
+            class="shrink-0 rounded-full bg-gray-100 dark:bg-dark-secondary border border-gray-200 dark:border-gray-800 px-2.5 py-0.5 text-[11px] font-semibold text-gray-600 dark:text-gray-300"
+          >
+            {{ data.total_days }} hari
+          </span>
+        </div>
+
         <Button
+          v-if="canExport"
           severity="secondary"
           variant="outlined"
-          v-if="canExport"
+          size="small"
           icon="pi pi-download"
+          label="Ekspor"
           :loading="isExporting"
           :disabled="isExporting"
           @click="handleExport"
         />
       </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+        <div
+          v-for="item in metrics"
+          :key="item.label"
+          class="rounded-2xl border border-gray-200 dark:border-gray-800 bg-white dark:bg-dark-secondary p-4 flex flex-col justify-between gap-3 transition-shadow hover:shadow-sm"
+        >
+          <div class="flex items-start justify-between gap-3">
+            <span class="text-xs font-semibold text-gray-500 dark:text-gray-400">
+              {{ item.label }}
+            </span>
+            <div
+              class="w-9 h-9 shrink-0 rounded-xl flex items-center justify-center"
+              :class="item.badgeClass"
+            >
+              <i :class="['pi', item.icon, 'text-sm!']" />
+            </div>
+          </div>
+
+          <div class="space-y-0.5 min-w-0">
+            <div
+              class="text-xl sm:text-2xl font-extrabold tracking-tight tabular-nums truncate"
+              :class="item.valueClass"
+              :title="item.value"
+            >
+              {{ item.value }}
+            </div>
+            <p class="text-[11px] text-gray-500 dark:text-gray-400 truncate">
+              {{ item.hint }}
+            </p>
+          </div>
+        </div>
+      </div>
     </template>
-
-    <!-- Loading State -->
-    <ChartLoadingState v-if="loading" />
-
-    <!-- Error State -->
-    <ChartErrorState v-else-if="error" :error="error" @retry="handleRetry" />
-
-    <!-- Data Display -->
-    <div v-else-if="data" class="relative grid grid-cols-1 lg:grid-cols-4 gap-4">
-      <!-- Metrics Cards -->
-      <div class="col-span-2 grid grid-cols-2 gap-4">
-        <div class="bg-blue-50 dark:bg-dark! rounded-lg p-4">
-          <p class="text-sm text-gray-400 mb-1">Total Penjualan</p>
-          <p class="text-xl md:text-2xl font-bold text-blue-600">
-            {{ formatCurrency(data?.total_sales) }}
-          </p>
-        </div>
-
-        <div class="bg-green-50 dark:bg-dark! rounded-lg p-4">
-          <p class="text-sm text-gray-400 mb-1">Total Transaksi</p>
-          <p class="text-xl md:text-2xl font-bold text-green-600">
-            {{ formatNumber(data?.total_transactions) }}
-          </p>
-        </div>
-
-        <div class="bg-amber-50 dark:bg-dark! rounded-lg p-4">
-          <p class="text-sm text-gray-400 mb-1">Rata-rata Penjualan Harian</p>
-          <p class="text-xl md:text-2xl font-bold text-amber-600">
-            {{ formatCurrency(data?.avg_daily_sales) }}
-          </p>
-        </div>
-
-        <div class="bg-purple-50 dark:bg-dark! rounded-lg p-4">
-          <p class="text-sm text-gray-400 mb-1">Rata-rata Transaksi Harian</p>
-          <p class="text-xl md:text-2xl font-bold text-purple-600">
-            {{ formatNumber(data?.avg_daily_transactions) }}
-          </p>
-        </div>
-      </div>
-
-      <!-- Chart -->
-      <div class="relative col-span-2 flex justify-center mx-auto">
-        <canvas v-if="isCanViewChart" ref="chartCanvas"></canvas>
-        <ChartEmptyState v-else icon="pi-chart-pie" class="py-12" />
-      </div>
-    </div>
-  </UiCard>
+  </div>
 </template>
+
 <script setup lang="ts">
-import { isHasPermission } from '@/helpers/auth';
+import { computed, ref } from 'vue';
+import { getOutlet, isHasPermission } from '@/helpers/auth';
 import { EXPORT } from '@/modules/reports/services/rbac.ts';
 import type { SalesSummaryResponse } from '../types/reports';
-import { ref, watch, onMounted, onBeforeUnmount, computed } from 'vue';
-import { Chart, registerables } from 'chart.js';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 import ChartLoadingState from './ChartLoadingState.vue';
 import ChartErrorState from './ChartErrorState.vue';
-import ChartEmptyState from './ChartEmptyState.vue';
 import { exportSummary } from '@/modules/reports/services/api.ts';
 import { downloadFile } from '@umkm-pos/ui/helpers/download';
-import { getOutlet } from '@/helpers/auth.ts';
-
-// Register Chart.js components
-Chart.register(...registerables);
+import { showToast } from '@umkm-pos/ui/helpers/toast';
 
 interface Props {
   data: SalesSummaryResponse['data'] | null;
   loading: boolean;
   error: string | null;
   title: string;
+  dateFrom?: string;
+  dateTo?: string;
 }
 
 const props = defineProps<Props>();
@@ -91,183 +100,99 @@ const emit = defineEmits<{
   retry: [];
 }>();
 
-const chartCanvas = ref<HTMLCanvasElement | null>(null);
-let chartInstance: Chart | null = null;
 const isExporting = ref(false);
-const exportError = ref<string | null>(null);
-
 const outlet = getOutlet();
+const canExport = isHasPermission(EXPORT);
 
-const formatCurrency = (value: number): string => {
-  return new Intl.NumberFormat('id-ID', {
+const formatCurrency = (value: number): string =>
+  new Intl.NumberFormat('id-ID', {
     style: 'currency',
     currency: 'IDR',
     minimumFractionDigits: 0,
     maximumFractionDigits: 0,
-  }).format(value);
-};
+  }).format(Number(value || 0));
 
-const formatNumber = (value: number): string => {
-  return new Intl.NumberFormat('id-ID').format(value);
-};
+const formatNumber = (value: number): string =>
+  new Intl.NumberFormat('id-ID').format(Number(value || 0));
 
-const canExport = isHasPermission(EXPORT);
+const avgOrderValue = computed(() => {
+  const sales = Number(props.data?.total_sales || 0);
+  const tx = Number(props.data?.total_transactions || 0);
+  return tx > 0 ? sales / tx : 0;
+});
+
+const metrics = computed(() => {
+  const d = props.data;
+  if (!d) return [];
+
+  const days = Number(d.total_days || 0);
+  const avgTx = Number(d.avg_daily_transactions || 0).toLocaleString('id-ID', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 1,
+  });
+
+  return [
+    {
+      label: 'Total Penjualan',
+      value: formatCurrency(d.total_sales),
+      hint: days ? `Akumulasi ${days} hari` : 'Total omzet periode',
+      icon: 'pi-wallet',
+      badgeClass: 'bg-primary-50 text-primary dark:bg-primary-900 dark:text-primary-200',
+      valueClass: 'text-gray-900 dark:text-gray-50',
+    },
+    {
+      label: 'Total Transaksi',
+      value: formatNumber(d.total_transactions),
+      hint: `Rata-rata ${avgTx} transaksi / hari`,
+      icon: 'pi-shopping-cart',
+      badgeClass: 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400',
+      valueClass: 'text-gray-900 dark:text-gray-50',
+    },
+    {
+      label: 'Rata-rata / Transaksi',
+      value: formatCurrency(avgOrderValue.value),
+      hint: 'Nilai belanja per transaksi',
+      icon: 'pi-receipt',
+      badgeClass: 'bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400',
+      valueClass: 'text-gray-900 dark:text-gray-50',
+    },
+    {
+      label: 'Rata-rata / Hari',
+      value: formatCurrency(d.avg_daily_sales),
+      hint: 'Omzet harian rata-rata',
+      icon: 'pi-chart-line',
+      badgeClass: 'bg-purple-50 text-purple-600 dark:bg-purple-950/60 dark:text-purple-400',
+      valueClass: 'text-gray-900 dark:text-gray-50',
+    },
+  ];
+});
 
 const handleExport = async () => {
-  if (!props.data) return;
-  
+  if (!props.data || isExporting.value) return;
+
   try {
     isExporting.value = true;
-    exportError.value = null;
-    
-    // Get date range from parent or use default
     const end = new Date();
     const start = new Date();
     start.setDate(start.getDate() - 30);
-    
-    const params = {
-      date_from: start.toISOString().split('T')[0],
-      date_to: end.toISOString().split('T')[0],
+
+    const dateFrom = props.dateFrom || props.data.date_from || start.toISOString().split('T')[0];
+    const dateTo = props.dateTo || props.data.date_to || end.toISOString().split('T')[0];
+
+    const blob = await exportSummary({
+      date_from: dateFrom,
+      date_to: dateTo,
       outlet_id: outlet?.id,
-    };
-    
-    const blob = await exportSummary(params);
-    const timestamp = new Date().toISOString().split('T')[0];
-    downloadFile(blob, `Sales_Summary_${timestamp}.xlsx`);
+    });
+    downloadFile(blob, `Ringkasan_Penjualan_${dateFrom}_${dateTo}.xlsx`);
   } catch (error) {
-    exportError.value = error instanceof Error ? error.message : 'Export gagal';
+    showToast({
+      type: 'error',
+      title: 'Gagal ekspor',
+      message: error instanceof Error ? error.message : 'Tidak dapat mengunduh ringkasan penjualan.',
+    });
   } finally {
     isExporting.value = false;
   }
 };
-
-const isCanViewChart = computed(() => {
-  if (!props.data) return false;
-
-  return (
-    props.data?.total_sales ||
-    props.data?.avg_daily_sales ||
-    props.data?.total_transactions
-  ) ? true : false;
-});
-
-const initializeChart = () => {
-  if (!chartCanvas.value || !props.data) return;
-
-  // Destroy existing instance
-  if (chartInstance) {
-    chartInstance.destroy();
-    chartInstance = null;
-  }
-
-  try {
-    // Create pie chart for breakdown visualization
-    const isMobile = window.innerWidth < 768;
-    const aspectRatio = isMobile ? 1 : 2;
-
-    chartInstance = new Chart(chartCanvas.value, {
-      type: 'pie',
-      data: {
-        labels: ['Total Penjualan', 'Rata-rata Penjualan Harian', 'Total Transaksi'],
-        datasets: [
-          {
-            data: [
-              props.data.total_sales,
-              props.data.avg_daily_sales * 100, // Scale for visibility
-              props.data.total_transactions * 10000, // Scale for visibility
-            ],
-            backgroundColor: [
-              '#3B82F6', // Blue
-              '#10B981', // Green
-              '#F59E0B', // Amber
-            ],
-            borderColor: '#ffffff',
-            borderWidth: 2,
-          },
-        ],
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        aspectRatio,
-        plugins: {
-          legend: {
-            display: true,
-            position: 'bottom',
-            labels: {
-              usePointStyle: true,
-              padding: isMobile ? 10 : 15,
-              font: {
-                size: isMobile ? 10 : 12,
-              },
-            },
-          },
-          tooltip: {
-            enabled: true,
-            backgroundColor: 'rgba(0, 0, 0, 0.8)',
-            titleColor: '#fff',
-            bodyColor: '#fff',
-            borderColor: '#ddd',
-            borderWidth: 1,
-            titleFont: {
-              size: isMobile ? 11 : 13,
-            },
-            bodyFont: {
-              size: isMobile ? 10 : 12,
-            },
-            callbacks: {
-              label: (context) => {
-                const label = context.label || '';
-                if (label === 'Total Penjualan' || label === 'Rata-rata Penjualan Harian') {
-                  const actualValue = label === 'Total Penjualan' ? props.data!.total_sales : props.data!.avg_daily_sales;
-                  return `${label}: ${formatCurrency(actualValue)}`;
-                }
-                return `${label}: ${formatNumber(props.data!.total_transactions)}`;
-              },
-            },
-          },
-        },
-        animation: {
-          duration: 750,
-          easing: 'easeInOutQuart',
-        },
-      },
-    });
-  } catch (error) {
-    console.error('Chart rendering error:', error);
-  }
-};
-
-const handleRetry = () => {
-  emit('retry');
-};
-
-watch(
-  () => [props.data, props.loading],
-  () => {
-    if (props.data && !props.loading) {
-      // Use setTimeout to ensure DOM is updated
-      setTimeout(() => {
-        initializeChart();
-      }, 0);
-    }
-  },
-  { deep: true }
-);
-
-onMounted(() => {
-  if (props.data && !props.loading) {
-    // Use setTimeout to ensure DOM is updated
-    setTimeout(() => {
-      initializeChart();
-    }, 0);
-  }
-});
-
-onBeforeUnmount(() => {
-  if (chartInstance) {
-    chartInstance.destroy();
-    chartInstance = null;
-  }
-});
 </script>
