@@ -66,6 +66,7 @@ declare module 'vue' {
     UiSidebarNotification: typeof import('./src/components/UiSidebarNotification.vue')['default']
     UiSidebarOutlet: typeof import('./src/components/UiSidebarOutlet.vue')['default']
     UiSidebarProfile: typeof import('./../../packages/ui/src/components/UiSidebarProfile.vue')['default']
+    UiSidebarShiftStatus: typeof import('./src/components/UiSidebarShiftStatus.vue')['default']
     UiSidebarSubmenuContainer: typeof import('./../../packages/ui/src/components/UiSidebarSubmenuContainer.vue')['default']
     UiSwitch: typeof import('./../../packages/ui/src/components/UiSwitch.vue')['default']
     UiSwitchCard: typeof import('./../../packages/ui/src/components/UiSwitchCard.vue')['default']
