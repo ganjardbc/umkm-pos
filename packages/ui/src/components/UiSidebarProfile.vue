@@ -77,6 +77,34 @@
           <!-- App-specific actions (not routes), e.g. "Pasang Aplikasi". -->
           <slot name="actions" :close="closeProfileMenu" />
         </div>
+        <div class="space-y-1.5">
+          <div class="px-2 text-[11px] font-medium text-gray-500 dark:text-gray-400">
+            Tampilan
+          </div>
+          <div
+            class="grid grid-cols-3 gap-1 rounded-lg bg-gray-100 dark:bg-dark p-1"
+            role="radiogroup"
+            aria-label="Tema tampilan"
+          >
+            <button
+              v-for="option in themeOptions"
+              :key="option.value"
+              type="button"
+              role="radio"
+              :aria-checked="themeMode === option.value"
+              class="flex items-center justify-center gap-1 rounded-md py-1.5 px-1 text-[11px] font-medium cursor-pointer transition-colors"
+              :class="
+                themeMode === option.value
+                  ? 'bg-white text-primary shadow-xs dark:bg-dark-secondary dark:text-primary-400'
+                  : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100'
+              "
+              @click="setThemeMode(option.value)"
+            >
+              <i :class="['pi', option.icon, 'text-[11px]!']" />
+              <span>{{ option.label }}</span>
+            </button>
+          </div>
+        </div>
         <Divider />
         <Button
           severity="secondary"
@@ -99,6 +127,7 @@ import { getMerchant, getPermissions, getRole, getUser } from '../auth';
 import { logout } from '../http';
 import { showConfirm, showToast } from '../helpers/toast';
 import { getUploadSignedUrl } from '../services/uploads';
+import { useDarkMode, type ThemeMode } from '../composables/useDarkMode';
 
 interface ProfileLink {
   label: string;
@@ -131,6 +160,13 @@ const props = withDefaults(
 defineEmits<{ navigate: [] }>();
 
 const router = useRouter();
+const { themeMode, setThemeMode } = useDarkMode();
+
+const themeOptions: { value: ThemeMode; label: string; icon: string }[] = [
+  { value: 'light', label: 'Light', icon: 'pi-sun' },
+  { value: 'dark', label: 'Dark', icon: 'pi-moon' },
+  { value: 'system', label: 'System', icon: 'pi-desktop' },
+];
 
 const personalInfo = computed(() => ({
   user: getUser(),
