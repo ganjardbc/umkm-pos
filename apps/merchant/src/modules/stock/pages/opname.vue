@@ -1,5 +1,18 @@
 <template>
   <div class="w-full space-y-4">
+    <div class="flex items-center gap-3">
+      <Button
+        severity="secondary"
+        icon="pi pi-arrow-left"
+        size="small"
+        aria-label="Kembali"
+        @click="router.push({ name: PREFIX_ROUTE_NAME })"
+      />
+      <h1 class="text-2xl font-extrabold tracking-tight text-gray-900 dark:text-gray-50">
+        Stok Opname
+      </h1>
+    </div>
+
     <div class="flex flex-col md:flex-row gap-4">
       <UiSearch
         v-model="searchText"
@@ -93,6 +106,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
+import { useRouter } from 'vue-router';
 import { getErrorMessage } from '@umkm-pos/ui/helpers/utils';
 import { showToast, showConfirm } from '@umkm-pos/ui/helpers/toast';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
@@ -101,6 +115,9 @@ import UiLoading from '@umkm-pos/ui/components/UiLoading.vue';
 import UiQtyStepper from '@umkm-pos/ui/components/UiQtyStepper.vue';
 import { getOutlet } from '@/helpers/auth.ts';
 import { getListInventory, postStockOpname } from '@/modules/stock/services/api.ts';
+import { PREFIX_ROUTE_NAME } from '@/modules/stock/services/constants.ts';
+
+const router = useRouter();
 
 interface Row {
   product_id: string;

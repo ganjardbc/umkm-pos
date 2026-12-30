@@ -118,6 +118,7 @@ const showPageTitle = computed(() => {
     || name === 'shift'
     || name === 'shift-history'
     || name === 'shift-cash'
+    || name === 'stock-opname'
   ) return false;
   if (/(?:-create|-edit|-detail)$/.test(name)) return false;
   if (name.startsWith('settings-') || name.startsWith('reports-')) return false;
