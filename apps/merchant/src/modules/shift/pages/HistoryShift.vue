@@ -1,5 +1,18 @@
 <template>
   <div class="w-full space-y-4">
+    <div class="flex items-center gap-3">
+      <Button
+        severity="secondary"
+        icon="pi pi-arrow-left"
+        size="small"
+        aria-label="Kembali"
+        @click="router.push({ name: PREFIX_ROUTE_NAME })"
+      />
+      <h1 class="text-2xl font-extrabold tracking-tight text-gray-900 dark:text-gray-50">
+        Riwayat Shift
+      </h1>
+    </div>
+
     <div class="flex flex-col md:flex-row md:items-center gap-4">
       <UiSearch
         v-model="form.search"

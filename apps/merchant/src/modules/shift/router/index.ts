@@ -31,6 +31,33 @@ export default [
     }
   },
   {
+    path: `${PREFIX_ROUTE_PATH}/history`,
+    name: `${PREFIX_ROUTE_NAME}-history`,
+    component: () => import('@/modules/shift/pages/HistoryShift.vue'),
+    meta: {
+      title: 'Riwayat Shift',
+      layout: 'default',
+      permission: PERMISSIONS,
+      breadcrumbs: [
+        {
+          label: 'Beranda',
+          route: '/landing',
+          isActive: false,
+        },
+        {
+          label: 'Shift',
+          route: PREFIX_ROUTE_PATH,
+          isActive: false,
+        },
+        {
+          label: 'Riwayat',
+          route: `${PREFIX_ROUTE_PATH}/history`,
+          isActive: true,
+        },
+      ]
+    }
+  },
+  {
     path: `${PREFIX_ROUTE_PATH}/cash`,
     name: `${PREFIX_ROUTE_NAME}-cash`,
     component: () => import('@/modules/shift/pages/CashDrawer.vue'),
