@@ -8,21 +8,20 @@
         @click="onBack"
       />
       <div class="flex flex-wrap items-center gap-2">
-        <h1 class="text-lg font-semibold">
-          Detail Transaksi
+        <h1 class="text-lg font-bold">
+          {{ transactionDetail ? formatTransactionCode(transactionDetail) : 'Detail Transaksi' }}
         </h1>
 
         <Tag
           v-if="transactionDetail"
-          :value="transactionDetail.is_cancelled ? 'Dibatalkan' : 'Aktif'"
-          :severity="transactionDetail.is_cancelled ? 'danger' : 'success'"
+          :value="transactionDetail.is_cancelled ? 'Dibatalkan' : getOrderStatusLabel(transactionDetail.order_status)"
+          :severity="orderStatusSeverity(transactionDetail)"
         />
-        <span
-          v-if="transactionDetail?.is_cancelled && transactionDetail.cancel_reason"
-          class="text-sm text-gray-500"
-        >
-          Alasan: {{ transactionDetail.cancel_reason }}
-        </span>
+        <Tag
+          v-if="transactionDetail && !transactionDetail.is_cancelled"
+          :value="getPaymentMethodLabel(transactionDetail.payment_method)"
+          :severity="transactionDetail.payment_method === 'pending' ? 'warn' : 'secondary'"
+        />
       </div>
     </div>
 
@@ -39,6 +38,24 @@
 
     <div v-else class="transaction-detail__layout">
       <div class="min-w-0 space-y-4">
+        <!-- Cancel reason alert -->
+        <Message
+          v-if="transactionDetail.is_cancelled && transactionDetail.cancel_reason"
+          severity="error"
+          icon="pi pi-ban"
+        >
+          <b>Alasan pembatalan:</b> {{ transactionDetail.cancel_reason }}
+        </Message>
+
+        <!-- Order Status Stepper -->
+        <OrderStatusStepper
+          v-if="!transactionDetail.is_cancelled"
+          :status="transactionDetail.order_status"
+          :action-label="canAdvance ? nextStep?.label : undefined"
+          @advance="onAdvanceStatus"
+        />
+
+        <!-- Order Items -->
         <UiCard>
           <template #header>
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -109,48 +126,42 @@
           </div>
         </UiCard>
 
+        <!-- Transaction Info (technical UUID and device_id hidden) -->
         <UiCard>
           <template #header>
             <div>
               <p class="text-lg font-semibold text-gray-900 dark:text-gray-50">Informasi transaksi</p>
-              <p class="mt-0.5 text-sm text-gray-500">Referensi, pelanggan, dan waktu transaksi.</p>
+              <p class="mt-0.5 text-sm text-gray-500">Pelanggan, kasir, dan waktu transaksi.</p>
             </div>
           </template>
 
           <dl class="transaction-metadata">
-            <div class="transaction-metadata__item transaction-metadata__item--wide">
-              <dt>ID transaksi</dt>
-              <dd class="break-all font-mono text-sm">{{ transactionDetail.id }}</dd>
-            </div>
             <div class="transaction-metadata__item">
               <dt>Pelanggan</dt>
-              <dd>{{ transactionDetail.customer_name_snapshot || transactionDetail.users?.name || '-' }}</dd>
+              <dd>{{ transactionDetail.customer_name_snapshot || '-' }}</dd>
             </div>
-            <div class="transaction-metadata__item">
+            <div v-if="transactionDetail.customer_phone_snapshot" class="transaction-metadata__item">
               <dt>No. telepon</dt>
-              <dd>{{ transactionDetail.customer_phone_snapshot || '-' }}</dd>
+              <dd>{{ transactionDetail.customer_phone_snapshot }}</dd>
             </div>
             <div class="transaction-metadata__item">
+              <dt>Kasir</dt>
+              <dd>{{ transactionDetail.users?.name || transactionDetail.cashier?.name || '-' }}</dd>
+            </div>
+            <div v-if="transactionDetail.store_tables?.name" class="transaction-metadata__item">
               <dt>Meja</dt>
-              <dd>{{ transactionDetail.store_tables?.name || '-' }}</dd>
-            </div>
-            <div class="transaction-metadata__item">
-              <dt>ID perangkat</dt>
-              <dd class="break-all font-mono text-sm">{{ transactionDetail.device_id || '-' }}</dd>
+              <dd>{{ transactionDetail.store_tables.name }}</dd>
             </div>
             <div class="transaction-metadata__item">
               <dt>Dibuat</dt>
               <dd>{{ formatDateTime(transactionDetail.created_at) }}</dd>
             </div>
-            <div class="transaction-metadata__item">
-              <dt>Terakhir diperbarui</dt>
-              <dd>{{ formatDateTime(transactionDetail.updated_at) }}</dd>
-            </div>
           </dl>
         </UiCard>
       </div>
 
-      <aside class="transaction-detail__aside">
+      <!-- Summary & Actions Aside -->
+      <aside class="transaction-detail__aside space-y-4">
         <UiCard class="transaction-summary">
           <div class="flex items-start justify-between gap-3">
             <div>
@@ -161,7 +172,7 @@
             </div>
             <Tag
               :value="transactionDetail.payment_method === 'pending' ? 'Belum dibayar' : 'Dibayar'"
-              :severity="transactionDetail.payment_method === 'pending' ? 'warning' : 'success'"
+              :severity="transactionDetail.payment_method === 'pending' ? 'warn' : 'success'"
             />
           </div>
 
@@ -170,28 +181,32 @@
           <dl class="space-y-3 text-sm">
             <div class="flex items-center justify-between gap-4">
               <dt class="text-gray-500">Metode pembayaran</dt>
-              <dd class="font-medium capitalize text-gray-900 dark:text-gray-50">{{ transactionDetail.payment_method }}</dd>
+              <dd class="font-medium text-gray-900 dark:text-gray-50">
+                {{ getPaymentMethodLabel(transactionDetail.payment_method) }}
+              </dd>
             </div>
             <div class="flex items-center justify-between gap-4">
               <dt class="text-gray-500">Sumber pesanan</dt>
               <dd>
                 <Tag
-                  :value="transactionDetail.order_source === 'customer_catalog' ? 'Customer Catalog' : 'POS'"
-                  :severity="transactionDetail.order_source === 'customer_catalog' ? 'warning' : 'info'"
+                  :value="getOrderSourceLabel(transactionDetail.order_source)"
+                  :severity="transactionDetail.order_source === 'customer_catalog' ? 'info' : 'secondary'"
                 />
               </dd>
-            </div>
-            <div class="flex items-center justify-between gap-4">
-              <dt class="text-gray-500">Status pesanan</dt>
-              <dd class="font-medium text-gray-900 dark:text-gray-50">{{ getOrderStatusLabel(transactionDetail.order_status) }}</dd>
             </div>
             <div class="flex items-center justify-between gap-4">
               <dt class="text-gray-500">Mode</dt>
               <dd>
                 <Tag
                   :value="transactionDetail.is_offline ? 'Offline' : 'Online'"
-                  :severity="transactionDetail.is_offline ? 'warning' : 'info'"
+                  :severity="transactionDetail.is_offline ? 'secondary' : 'success'"
                 />
+              </dd>
+            </div>
+            <div v-if="Number(transactionDetail.discount_amount || 0) > 0" class="flex items-center justify-between gap-4">
+              <dt class="text-gray-500">Diskon</dt>
+              <dd class="font-medium text-emerald-600 dark:text-emerald-400">
+                -{{ formatPrice(transactionDetail.discount_amount) }}
               </dd>
             </div>
             <div v-if="transactionDetail.cash_received !== null && transactionDetail.cash_received !== undefined" class="flex items-center justify-between gap-4">
@@ -204,41 +219,35 @@
             </div>
           </dl>
 
-          <div class="transaction-summary__actions">
+          <!-- Primary action: Bayar (when unpaid) or Cetak Struk (when paid) -->
+          <div
+            v-if="!transactionDetail.is_cancelled && (showPrimaryPay || showPrimaryPrint)"
+            class="transaction-summary__actions"
+          >
             <Button
-              :label="advanceStatusLabel"
-              :severity="transactionDetail.order_status !== 'selesai' ? 'success' : 'secondary'"
-              variant="outlined"
-              icon="pi pi-ellipsis-h"
-              size="small"
-              fluid
-              :disabled="!isCanUpdateStatus || transactionDetail.is_cancelled || transactionDetail.order_status === 'selesai'"
-              @click="advanceStatus"
-            />
-            <Button
-              v-if="transactionDetail.payment_method === 'pending'"
-              severity="warning"
+              v-if="showPrimaryPay"
+              severity="warn"
               icon="pi pi-wallet"
               label="Bayar"
-              size="small"
               fluid
-              :disabled="!isCanPay || transactionDetail.is_cancelled"
               @click="openPaymentModal"
             />
             <Button
-              v-else
-              severity="secondary"
-              variant="outlined"
+              v-else-if="showPrimaryPrint"
               icon="pi pi-print"
               label="Cetak Struk"
-              size="small"
               fluid
-              :disabled="!isCanPrint || transactionDetail.is_cancelled"
               @click="openPrintReceipt(transactionDetail)"
             />
+          </div>
+        </UiCard>
 
-            <Divider class="my-0!" />
-
+        <!-- Separate Cancel section at the bottom -->
+        <UiCard v-if="!transactionDetail.is_cancelled && isCanCancel">
+          <div class="space-y-2">
+            <p class="text-xs text-gray-500 dark:text-gray-400">
+              Membatalkan transaksi akan mengembalikan stok produk ke inventori.
+            </p>
             <Button
               severity="danger"
               variant="outlined"
@@ -246,7 +255,6 @@
               label="Batalkan Transaksi"
               size="small"
               fluid
-              :disabled="!isCanCancel || transactionDetail.is_cancelled"
               @click="onCancelTransaction(transactionDetail)"
             />
           </div>
@@ -277,12 +285,13 @@
     @confirm="onPayTransaction"
   />
 </template>
+
 <script lang="ts" setup>
 import { type ReceiptData } from '../utils/receiptGenerator';
 import { ref, onMounted, computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { getErrorMessage, getCurrency, formatDateTime, formatPrice } from '@umkm-pos/ui/helpers/utils';
-import { showToast } from '@umkm-pos/ui/helpers/toast';
+import { showConfirm, showToast } from '@umkm-pos/ui/helpers/toast';
 import { showLoading, hideLoading } from '@umkm-pos/ui/helpers/loading';
 import { isHasPermission } from '@/helpers/auth.ts';
 import { useShift } from '@/modules/shift/composables/useShift.ts';
@@ -294,6 +303,14 @@ import {
 } from '@/modules/transaction/services/api.ts';
 import { PRINT, CANCEL, CREATE, UPDATE_STATUS } from '@/modules/transaction/services/rbac.ts';
 import { getOrderStatusLabel } from '@/modules/transaction/services/status-labels.ts';
+import {
+  formatTransactionCode,
+  getOrderSourceLabel,
+  getPaymentMethodLabel,
+  nextOrderStatus,
+  orderStatusSeverity,
+} from '@/modules/transaction/helpers/order.ts';
+import OrderStatusStepper from '@/modules/transaction/components/OrderStatusStepper.vue';
 import ReceiptModal from '@/modules/transaction/components/ReceiptModal.vue';
 import CancelReasonModal from '@/modules/transaction/components/CancelReasonModal.vue';
 import PaymentModal from '@/modules/transaction/components/PaymentModal.vue';
@@ -313,32 +330,18 @@ const isCanPrint = computed(() => isHasPermission(PRINT));
 const isCanCancel = computed(() => isHasPermission(CANCEL));
 const isCanUpdateStatus = computed(() => isHasPermission(UPDATE_STATUS));
 const isCanPay = computed(() => isHasPermission(CREATE));
-// Items can only be added while the transaction is still open: not cancelled,
-// not yet paid (the total is settled at payment), and not yet completed.
+
+// Items can only be added while the transaction is still open.
 const isCanAddItems = computed(() => (
   !transactionDetail.value?.is_cancelled &&
   transactionDetail.value?.payment_method === 'pending' &&
   transactionDetail.value?.order_status !== 'selesai'
 ));
 
-const nextStatusMap: Record<string, string> = {
-  menunggu_konfirmasi: 'diterima',
-  diterima: 'diproses',
-  diproses: 'sampai',
-  sampai: 'selesai',
-};
-
-const advanceStatusLabelMap: Record<string, string> = {
-  menunggu_konfirmasi: 'Terima',
-  diterima: 'Proses',
-  diproses: 'Sampai',
-  sampai: 'Selesaikan',
-  selesai: 'Selesai',
-};
-
-const advanceStatusLabel = computed(() => {
-  return advanceStatusLabelMap[transactionDetail.value?.order_status] || 'Update Status';
-});
+const nextStep = computed(() => nextOrderStatus(transactionDetail.value));
+const canAdvance = computed(() => Boolean(isCanUpdateStatus.value && nextStep.value));
+const showPrimaryPay = computed(() => Boolean(isCanPay.value && transactionDetail.value?.payment_method === 'pending'));
+const showPrimaryPrint = computed(() => Boolean(isCanPrint.value && transactionDetail.value?.payment_method !== 'pending'));
 
 // Receipt Modal
 const showReceiptModal = ref(false);
@@ -389,7 +392,7 @@ const cancelTransaction = async (
       showToast({
         type: 'success',
         title: 'Sukses',
-        message: 'Transaksi berhasil dibatalkan dan stok telah dikembalikan.'
+        message: 'Transaksi berhasil dibatalkan dan stok telah dikembalikan.',
       });
       fetchDetail();
     }
@@ -412,13 +415,10 @@ const onCancelTransaction = (transaction: any) => {
   showCancelModal.value = true;
 };
 
-// Advance order status (pure workflow, no payment involved)
-const advanceStatus = async () => {
+// Advance order status (with confirmation before Selesai)
+const runAdvanceStatus = async (nextStatus: string) => {
   const transaction = transactionDetail.value;
   if (!transaction || transaction.is_cancelled) return;
-
-  const nextStatus = nextStatusMap[transaction.order_status];
-  if (!nextStatus) return;
 
   try {
     showLoading();
@@ -437,6 +437,22 @@ const advanceStatus = async () => {
     });
   } finally {
     hideLoading();
+  }
+};
+
+const onAdvanceStatus = () => {
+  if (!nextStep.value || !transactionDetail.value) return;
+  if (nextStep.value.status === 'selesai') {
+    showConfirm({
+      header: 'Selesaikan Pesanan?',
+      message: `Tandai pesanan ${formatTransactionCode(transactionDetail.value)} sebagai selesai? Pastikan semua item sudah diterima pelanggan.`,
+      rejectLabel: 'Batal',
+      acceptLabel: 'Selesaikan',
+      type: 'info',
+      accept: () => runAdvanceStatus(nextStep.value!.status),
+    });
+  } else {
+    runAdvanceStatus(nextStep.value.status);
   }
 };
 
@@ -507,7 +523,7 @@ const onGoToAddItems = () => {
 };
 
 // Helpers
-const getProductTotalQuantity = (items: any[] ) => {
+const getProductTotalQuantity = (items: any[]) => {
   return items?.reduce((total, item) => total + (item.qty || 0), 0) || 0;
 };
 
@@ -527,10 +543,6 @@ onMounted(() => {
 
 .transaction-detail {
   @apply w-full space-y-4;
-}
-
-.transaction-detail__header {
-  @apply flex items-start gap-3;
 }
 
 .transaction-detail__layout {
@@ -591,10 +603,6 @@ onMounted(() => {
 
 .transaction-metadata__item {
   @apply min-w-0;
-}
-
-.transaction-metadata__item--wide {
-  @apply sm:col-span-2;
 }
 
 .transaction-metadata dt {

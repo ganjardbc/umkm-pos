@@ -1,6 +1,15 @@
 <template>
   <div class="w-full space-y-4">
-    <div class="flex flex-col xl:flex-row gap-3 xl:items-end">
+    <!-- Tabs: Aktif & Dibatalkan -->
+    <Tabs v-model:value="activeTab" @update:value="onTabChange">
+      <TabList class="bg-transparent!">
+        <Tab value="active">Aktif</Tab>
+        <Tab value="cancelled">Dibatalkan</Tab>
+      </TabList>
+    </Tabs>
+
+    <!-- Search + Filter button -->
+    <div class="flex gap-2 items-center">
       <div class="flex-1 min-w-0">
         <UiSearch
           v-model="form.search"
@@ -10,21 +19,18 @@
           @input="search"
         />
       </div>
-
-      <div class="min-w-0 xl:w-48">
-        <Select
-          v-model="filter.is_cancelled"
-          :options="listOfCancelFilters"
-          option-label="label"
-          option-value="value"
-          placeholder="Status"
-          class="w-full"
-          @change="applyFilters"
-        />
-      </div>
+      <Button
+        icon="pi pi-sliders-h"
+        label="Filter"
+        :severity="activeFilterChips.length ? 'primary' : 'secondary'"
+        :variant="activeFilterChips.length ? undefined : 'outlined'"
+        :badge="activeFilterChips.length ? String(activeFilterChips.length) : undefined"
+        @click="openFilterDialog"
+      />
     </div>
 
-    <div class="flex flex-wrap gap-2">
+    <!-- Order status chips (active tab only) -->
+    <div v-if="activeTab === 'active'" class="flex flex-wrap gap-2">
       <button
         v-for="item in orderStatusFilters"
         :key="String(item.value)"
@@ -39,136 +45,140 @@
       </button>
     </div>
 
+    <!-- Active filter chips (removable one by one) -->
+    <div v-if="activeFilterChips.length" class="flex flex-wrap items-center gap-2">
+      <button
+        v-for="chip in activeFilterChips"
+        :key="chip.key"
+        type="button"
+        class="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary-50 px-3 py-1 text-xs font-semibold text-primary dark:bg-dark-secondary dark:text-primary-400 cursor-pointer hover:opacity-80"
+        @click="chip.clear()"
+      >
+        <span>{{ chip.label }}</span>
+        <i class="pi pi-times text-[10px]!" />
+      </button>
+    </div>
+
     <UiLoading
       v-if="loading"
       message="Memuat transaksi..."
     />
 
-    <UiEmptyState v-else-if="transactions.length === 0" icon="pi pi-receipt" title="Belum ada transaksi" description="" />
+    <UiEmptyState
+      v-else-if="transactions.length === 0"
+      icon="pi pi-receipt"
+      :title="
+        hasAnyFilter
+          ? 'Transaksi tidak ditemukan'
+          : activeTab === 'cancelled'
+            ? 'Belum ada transaksi dibatalkan'
+            : 'Belum ada transaksi'
+      "
+      :description="
+        hasAnyFilter
+          ? 'Ubah pencarian atau filter.'
+          : activeTab === 'cancelled'
+            ? 'Transaksi yang dibatalkan akan tampil di sini.'
+            : 'Transaksi dari kasir akan tampil di sini.'
+      "
+    />
 
+    <!-- Transaction Cards -->
     <div v-else class="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
       <UiCard
-        v-for="(trx, index) in transactions"
+        v-for="trx in transactions"
         :key="trx.id"
-        class="relative overflow-hidden"
+        class="relative overflow-hidden transition-shadow"
+        :class="iscanDetail ? 'cursor-pointer hover:shadow-md!' : ''"
+        @click="iscanDetail && openDetail(trx)"
       >
-        <div class="flex items-start justify-between gap-2">
-          <div class="min-w-0 flex-1">
-            <p class="truncate text-sm font-semibold text-slate-900 dark:text-slate-50">
-              {{ trx.customer_name_snapshot || trx.users?.name || '-' }}
-            </p>
-            <p class="mt-0.5 text-xs text-slate-400">
-              #{{ getNoTable(index, pagination.page, pagination.rows) }}
-            </p>
-          </div>
-          <div class="flex shrink-0 gap-1">
-            <Tag
-              :value="trx.is_cancelled ? 'Dibatalkan' : 'Aktif'"
-              :severity="trx.is_cancelled ? 'danger' : 'info'"
-              class="capitalize text-xs!"
-            />
-            <Tag
-              :value="getOrderStatusLabel(trx.order_status)"
-              severity="warning"
-              class="capitalize text-xs!"
-            />
-          </div>
-        </div>
+        <div class="space-y-3">
+          <!-- Top: Code + Source/Mode tags + Single status tag -->
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-sm font-bold text-slate-900 dark:text-slate-50">
+                  {{ formatTransactionCode(trx) }}
+                </span>
+                <Tag
+                  v-if="trx.order_source === 'customer_catalog'"
+                  value="QR Menu"
+                  severity="info"
+                  class="text-[11px]!"
+                />
+                <Tag
+                  :value="trx.is_offline ? 'Offline' : 'Online'"
+                  :severity="trx.is_offline ? 'secondary' : 'success'"
+                  class="text-[11px]!"
+                />
+              </div>
+              <p class="truncate text-sm text-slate-600 dark:text-slate-300">
+                {{ trx.customer_name_snapshot || trx.users?.name || trx.cashier?.name || '-' }}
+              </p>
+            </div>
 
-        <Divider class="my-0!" />
-
-        <div class="w-full space-y-2">
-          <div class="flex justify-between items-center gap-2">
-            <span class="text-xs text-slate-400">Sumber</span>
             <Tag
-              :value="trx.order_source === 'customer_catalog' ? 'CC' : 'POS'"
-              :severity="trx.order_source === 'customer_catalog' ? 'warning' : 'info'"
+              :value="trx.is_cancelled ? 'Dibatalkan' : getOrderStatusLabel(trx.order_status)"
+              :severity="orderStatusSeverity(trx)"
+              class="shrink-0 text-xs!"
+            />
+          </div>
+
+          <!-- Single meta line: time · item count · payment method -->
+          <p class="text-xs text-slate-500 dark:text-slate-400 truncate">
+            {{ formatDateTime(trx.created_at) }} · {{ getItemCount(trx) }} item · {{ getPaymentMethodLabel(trx.payment_method) }}
+          </p>
+
+          <!-- Total row -->
+          <div class="flex items-center justify-between gap-2 pt-2 border-t border-gray-200 dark:border-gray-700">
+            <span
+              class="text-base font-extrabold"
+              :class="trx.is_cancelled ? 'text-slate-400 line-through' : 'text-primary dark:text-primary-400'"
+            >
+              {{ getCurrency(trx.total_amount) }}
+            </span>
+            <Tag
+              v-if="trx.payment_method === 'pending' && !trx.is_cancelled"
+              value="Belum dibayar"
+              severity="warn"
               class="text-xs!"
             />
+            <i v-else class="pi pi-chevron-right text-xs text-gray-400" />
           </div>
 
-          <div class="flex justify-between items-center gap-2">
-            <span class="text-xs text-slate-400">Mode</span>
-            <Tag
-              :value="trx.is_offline ? 'Offline' : 'Online'"
-              :severity="trx.is_offline ? 'danger' : 'success'"
-              class="capitalize text-xs!"
-            />
-          </div>
-
-          <div class="flex justify-between items-center gap-2">
-            <span class="text-xs text-slate-400">Pembayaran</span>
-            <span class="text-sm text-right capitalize text-slate-700 dark:text-slate-300">{{ trx.payment_method }}</span>
-          </div>
-
-          <div class="flex justify-between items-center gap-2">
-            <span class="text-xs text-slate-400">Item</span>
-            <span class="text-sm text-right text-slate-700 dark:text-slate-300">{{ trx.transaction_items?.length || 0 }}x</span>
-          </div>
-
-          <div class="flex justify-between items-center gap-2">
-            <span class="text-xs text-slate-400">Tanggal</span>
-            <span class="text-sm text-right text-slate-700 dark:text-slate-300">{{ formatDateTime(trx.created_at) }}</span>
-          </div>
-        </div>
-
-        <Divider class="my-0!" />
-
-        <div class="flex justify-between items-center gap-2">
-          <span class="text-xs text-slate-400">Total</span>
-          <span class="text-right text-base font-bold text-primary dark:text-primary-400">
-            {{ getCurrency(trx.total_amount) }}
-          </span>
-        </div>
-
-        <Divider class="my-0!" />
-
-        <div class="flex-1 flex justify-between items-center">
-          <Button
-            :label="advanceStatusLabelMap[trx.order_status]"
-            :severity="trx.order_status !== 'selesai' ? 'success' : 'secondary'"
-            variant="outlined"
-            icon="pi pi-ellipsis-h"
-            size="small"
-            :disabled="!isCanUpdateStatus || trx.is_cancelled || trx.order_status === 'selesai'"
-            @click="advanceStatus(trx)"
-          />
-
-          <div class="flex gap-1 justify-end">
+          <!-- Active actions only (with clear labels, no dead disabled icons) -->
+          <div
+            v-if="hasCardActions(trx)"
+            class="flex gap-2 pt-2 border-t border-gray-200 dark:border-gray-700"
+            @click.stop
+          >
             <Button
-              severity="secondary"
+              v-if="canAdvanceTrx(trx)"
+              :label="nextOrderStatus(trx)!.label"
+              severity="success"
               variant="outlined"
-              icon="pi pi-eye"
               size="small"
-              :disabled="!iscanDetail"
-              @click="openDetail(trx)"
+              class="flex-1"
+              @click="onAdvanceStatus(trx)"
             />
             <Button
-              v-if="trx.payment_method === 'pending'"
-              severity="warning"
-              variant="outlined"
+              v-if="canPayTrx(trx)"
+              label="Bayar"
               icon="pi pi-wallet"
+              severity="warn"
               size="small"
-              :disabled="!isCanPay || trx.is_cancelled"
+              class="flex-1"
               @click="openPaymentModal(trx)"
             />
             <Button
-              v-else
+              v-if="canPrintTrx(trx)"
+              label="Cetak"
+              icon="pi pi-print"
               severity="secondary"
               variant="outlined"
-              icon="pi pi-print"
               size="small"
-              :disabled="!isCanPrint || trx.is_cancelled"
+              class="flex-1"
               @click="openPrintReceipt(trx)"
-            />
-            <Button
-              v-if="false"
-              severity="danger"
-              variant="outlined"
-              icon="pi pi-times"
-              size="small"
-              :disabled="!isCanCancel || trx.is_cancelled"
-              @click="onCancelTransaction(trx)"
             />
           </div>
         </div>
@@ -182,10 +192,80 @@
     />
   </div>
 
-  <CancelReasonModal
-    v-model:visibility="showCancelModal"
-    @confirm="(payload) => cancelTransaction(cancelTargetId, payload)"
-  />
+  <!-- Advanced Filter Dialog -->
+  <Dialog
+    v-model:visible="showFilterDialog"
+    modal
+    header="Filter Transaksi"
+    class="w-full max-w-md"
+  >
+    <div class="space-y-4">
+      <UiFormGroup label="Tanggal" variant="vertical">
+        <DatePicker
+          v-model="draftFilter.dateRange"
+          selection-mode="range"
+          :manual-input="false"
+          date-format="dd/mm/yy"
+          placeholder="Pilih rentang tanggal"
+          show-button-bar
+          fluid
+        />
+      </UiFormGroup>
+
+      <UiFormGroup label="Metode Pembayaran" variant="vertical">
+        <Select
+          v-model="draftFilter.payment_method"
+          :options="paymentMethodOptions"
+          option-label="label"
+          option-value="value"
+          placeholder="Semua metode"
+          show-clear
+          fluid
+        />
+      </UiFormGroup>
+
+      <UiFormGroup label="Sumber Pesanan" variant="vertical">
+        <Select
+          v-model="draftFilter.order_source"
+          :options="orderSourceOptions"
+          option-label="label"
+          option-value="value"
+          placeholder="Semua sumber"
+          show-clear
+          fluid
+        />
+      </UiFormGroup>
+
+      <UiFormGroup v-if="tables.length" label="Meja" variant="vertical">
+        <Select
+          v-model="draftFilter.table_id"
+          :options="tables"
+          option-label="name"
+          option-value="id"
+          placeholder="Semua meja"
+          show-clear
+          fluid
+        />
+      </UiFormGroup>
+    </div>
+
+    <template #footer>
+      <div class="w-full flex gap-2">
+        <Button
+          label="Reset"
+          severity="secondary"
+          variant="outlined"
+          class="flex-1"
+          @click="resetAdvancedFilters"
+        />
+        <Button
+          label="Terapkan"
+          class="flex-1"
+          @click="applyFilterDialog"
+        />
+      </div>
+    </template>
+  </Dialog>
 
   <ReceiptModal
     v-if="isCanPrint"
@@ -208,23 +288,36 @@
 import { type ReceiptData } from '../utils/receiptGenerator';
 import { onMounted, ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
-import { getNoTable, getErrorMessage, getCurrency, formatDateTime, useDebounce } from '@umkm-pos/ui/helpers/utils';
-import { getListTransaction, patchTransactionStatus, patchTransactionPay, postCancelTransaction } from '@/modules/transaction/services/api.ts';
-import { showToast } from '@umkm-pos/ui/helpers/toast';
+import dayjs from 'dayjs';
+import { getErrorMessage, getCurrency, formatDateTime, useDebounce } from '@umkm-pos/ui/helpers/utils';
+import {
+  getListTransaction,
+  getOutletTables,
+  patchTransactionStatus,
+  patchTransactionPay,
+} from '@/modules/transaction/services/api.ts';
+import { showConfirm, showToast } from '@umkm-pos/ui/helpers/toast';
 import { showLoading, hideLoading } from '@umkm-pos/ui/helpers/loading';
-import { getOutlet } from '@/helpers/auth.ts';
-import { isHasPermission } from '@/helpers/auth.ts';
+import { getOutlet, isHasPermission } from '@/helpers/auth.ts';
 import { useShift } from '@/modules/shift/composables/useShift.ts';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 import UiSearch from '@umkm-pos/ui/components/UiSearch.vue';
 import UiPagination from '@umkm-pos/ui/components/UiPagination.vue';
 import UiLoading from '@umkm-pos/ui/components/UiLoading.vue';
+import UiEmptyState from '@umkm-pos/ui/components/UiEmptyState.vue';
+import UiFormGroup from '@umkm-pos/ui/components/UiFormGroup.vue';
 import ReceiptModal from '@/modules/transaction/components/ReceiptModal.vue';
-import CancelReasonModal from '@/modules/transaction/components/CancelReasonModal.vue';
 import PaymentModal from '@/modules/transaction/components/PaymentModal.vue';
-import { READ, PRINT, CREATE, CANCEL, UPDATE_STATUS } from '@/modules/transaction/services/rbac.ts';
+import { READ, PRINT, CREATE, UPDATE_STATUS } from '@/modules/transaction/services/rbac.ts';
 import { getOrderStatusLabel } from '@/modules/transaction/services/status-labels.ts';
 import { PREFIX_ROUTE_NAME } from '@/modules/transaction/services/constants.ts';
+import {
+  formatTransactionCode,
+  getOrderSourceLabel,
+  getPaymentMethodLabel,
+  nextOrderStatus,
+  orderStatusSeverity,
+} from '@/modules/transaction/helpers/order.ts';
 
 const { currentShift } = useShift();
 const router = useRouter();
@@ -233,32 +326,138 @@ const outlet = getOutlet();
 // RBAC
 const isCanPrint = computed(() => isHasPermission(PRINT));
 const iscanDetail = computed(() => isHasPermission(READ));
-const isCanCancel = computed(() => isHasPermission(CANCEL));
 const isCanUpdateStatus = computed(() => isHasPermission(UPDATE_STATUS));
 const isCanPay = computed(() => isHasPermission(CREATE));
 
-const listOfCancelFilters = [
-  { label: 'Semua Status', value: null },
-  { label: 'Aktif', value: false },
-  { label: 'Dibatalkan', value: true },
-];
+// Tabs & filters
+const activeTab = ref<'active' | 'cancelled'>('active');
 const orderStatusFilters = [
-  { label: 'Semua Pesanan', value: null },
+  { label: 'Semua', value: null as string | null },
   { label: 'Menunggu', value: 'menunggu_konfirmasi' },
-  { label: 'Diterima', value: 'diterima' },
-  { label: 'Diproses', value: 'diproses' },
-  { label: 'Sampai', value: 'sampai' },
+  { label: 'Berjalan', value: 'diterima,diproses,sampai' },
   { label: 'Selesai', value: 'selesai' },
 ];
 
-// Fetch Data
+const paymentMethodOptions = [
+  { label: 'Belum dibayar', value: 'pending' },
+  { label: 'Tunai', value: 'cash' },
+  { label: 'QRIS', value: 'qris' },
+  { label: 'E-Wallet', value: 'e-wallet' },
+  { label: 'Kartu Debit', value: 'debit' },
+];
+
+const orderSourceOptions = [
+  { label: 'POS', value: 'pos' },
+  { label: 'QR Menu', value: 'customer_catalog' },
+];
+
+const tables = ref<any[]>([]);
 const loading = ref(false);
 const transactions = ref<any[]>([]);
+
 const filter = ref({
-  outlet_id: outlet?.id,
-  is_cancelled: null,
   order_status: null as string | null,
+  dateRange: null as (Date | null)[] | null,
+  payment_method: null as string | null,
+  order_source: null as string | null,
+  table_id: null as string | null,
 });
+
+const showFilterDialog = ref(false);
+const draftFilter = ref({
+  dateRange: null as (Date | null)[] | null,
+  payment_method: null as string | null,
+  order_source: null as string | null,
+  table_id: null as string | null,
+});
+
+const openFilterDialog = () => {
+  draftFilter.value = {
+    dateRange: filter.value.dateRange ? [...filter.value.dateRange] : null,
+    payment_method: filter.value.payment_method,
+    order_source: filter.value.order_source,
+    table_id: filter.value.table_id,
+  };
+  showFilterDialog.value = true;
+};
+
+const applyFilterDialog = () => {
+  filter.value.dateRange = draftFilter.value.dateRange;
+  filter.value.payment_method = draftFilter.value.payment_method;
+  filter.value.order_source = draftFilter.value.order_source;
+  filter.value.table_id = draftFilter.value.table_id;
+  showFilterDialog.value = false;
+  applyFilters();
+};
+
+const resetAdvancedFilters = () => {
+  draftFilter.value = {
+    dateRange: null,
+    payment_method: null,
+    order_source: null,
+    table_id: null,
+  };
+  applyFilterDialog();
+};
+
+const activeFilterChips = computed(() => {
+  const chips: { key: string; label: string; clear: () => void }[] = [];
+  const [from, to] = filter.value.dateRange || [];
+  if (from) {
+    const label =
+      to && !dayjs(from).isSame(dayjs(to), 'day')
+        ? `${dayjs(from).format('DD MMM')} – ${dayjs(to).format('DD MMM')}`
+        : dayjs(from).format('DD MMM YYYY');
+    chips.push({
+      key: 'date',
+      label,
+      clear: () => {
+        filter.value.dateRange = null;
+        applyFilters();
+      },
+    });
+  }
+  if (filter.value.payment_method) {
+    chips.push({
+      key: 'payment',
+      label: getPaymentMethodLabel(filter.value.payment_method),
+      clear: () => {
+        filter.value.payment_method = null;
+        applyFilters();
+      },
+    });
+  }
+  if (filter.value.order_source) {
+    chips.push({
+      key: 'source',
+      label: getOrderSourceLabel(filter.value.order_source),
+      clear: () => {
+        filter.value.order_source = null;
+        applyFilters();
+      },
+    });
+  }
+  if (filter.value.table_id) {
+    const tableName = tables.value.find((t) => t.id === filter.value.table_id)?.name || 'Meja';
+    chips.push({
+      key: 'table',
+      label: tableName,
+      clear: () => {
+        filter.value.table_id = null;
+        applyFilters();
+      },
+    });
+  }
+  return chips;
+});
+
+const hasAnyFilter = computed(
+  () =>
+    Boolean(form.value.search.trim()) ||
+    (activeTab.value === 'active' && Boolean(filter.value.order_status)) ||
+    activeFilterChips.value.length > 0,
+);
+
 const pagination = ref({
   page: 1,
   pageCount: 0,
@@ -269,15 +468,28 @@ const pagination = ref({
 const fetchTransaction = async () => {
   try {
     loading.value = true;
+    const [from, to] = filter.value.dateRange || [];
+    const start_date = from ? dayjs(from).startOf('day').toISOString() : undefined;
+    const end_date = to
+      ? dayjs(to).endOf('day').toISOString()
+      : from
+        ? dayjs(from).endOf('day').toISOString()
+        : undefined;
 
-    const payload = {
+    const payload: Record<string, any> = {
       outlet_id: outlet?.id,
       page: pagination.value.page,
       limit: pagination.value.rows,
-      is_cancelled: filter.value.is_cancelled,
-      order_status: filter.value.order_status,
+      is_cancelled: activeTab.value === 'cancelled',
+      order_status: activeTab.value === 'active' ? filter.value.order_status || undefined : undefined,
+      payment_method: filter.value.payment_method || undefined,
+      order_source: filter.value.order_source || undefined,
+      table_id: filter.value.table_id || undefined,
+      start_date,
+      end_date,
       search: form.value.search ? form.value.search.trim() : undefined,
-    }
+    };
+
     const response = await getListTransaction(payload);
     const { data, meta } = response?.data?.data || {};
 
@@ -287,9 +499,9 @@ const fetchTransaction = async () => {
   } catch (error) {
     console.log(error);
     showToast({
-        type: 'error',
-        title: 'Gagal',
-        message: getErrorMessage(error) || 'Terjadi kesalahan saat memuat transaksi.',
+      type: 'error',
+      title: 'Gagal',
+      message: getErrorMessage(error) || 'Terjadi kesalahan saat memuat transaksi.',
     });
   } finally {
     loading.value = false;
@@ -300,6 +512,20 @@ const onPageChange = (event: any) => {
   pagination.value.page = event.page + 1;
   fetchTransaction();
 };
+
+const onTabChange = () => {
+  pagination.value.page = 1;
+  fetchTransaction();
+};
+
+const getItemCount = (trx: any) =>
+  (trx.transaction_items || []).reduce((sum: number, item: any) => sum + Number(item.qty || 0), 0);
+
+// Card action visibility (only currently available actions)
+const canAdvanceTrx = (trx: any) => Boolean(isCanUpdateStatus.value && nextOrderStatus(trx));
+const canPayTrx = (trx: any) => Boolean(isCanPay.value && !trx.is_cancelled && trx.payment_method === 'pending');
+const canPrintTrx = (trx: any) => Boolean(isCanPrint.value && !trx.is_cancelled && trx.payment_method !== 'pending');
+const hasCardActions = (trx: any) => canAdvanceTrx(trx) || canPayTrx(trx) || canPrintTrx(trx);
 
 // Receipt Modal
 const showReceiptModal = ref(false);
@@ -314,22 +540,7 @@ const openPrintReceipt = (transaction: any) => {
   showReceiptModal.value = true;
 };
 
-const nextStatusMap: Record<string, any> = {
-  menunggu_konfirmasi: { order_status: 'diterima' },
-  diterima: { order_status: 'diproses' },
-  diproses: { order_status: 'sampai' },
-  sampai: { order_status: 'selesai' },
-};
-
-const advanceStatusLabelMap: Record<string, string> = {
-  menunggu_konfirmasi: 'Terima',
-  diterima: 'Proses',
-  diproses: 'Sampai',
-  sampai: 'Selesaikan',
-  selesai: 'Selesai',
-};
-
-// Payment Modal (independent of order status)
+// Payment Modal
 const showPaymentModal = ref(false);
 const paymentTarget = ref<any>(null);
 const paymentPayload = ref({
@@ -381,47 +592,11 @@ const confirmPayment = async () => {
   }
 };
 
-// Actions
-const cancelTransaction = async (
-  id: string,
-  payload: { reason: string; approver_pin?: string },
-) => {
+// Advance status (confirm before marking Selesai)
+const runAdvanceStatus = async (transaction: any, nextStatus: string) => {
   try {
     showLoading();
-
-    const response = await postCancelTransaction(id, payload);
-    const { success } = response?.data || {};
-    if (success) {
-      showToast({
-        type: 'success',
-        title: 'Sukses',
-        message: 'Transaksi berhasil dibatalkan dan stok telah dikembalikan.'
-      });
-      fetchTransaction();
-    }
-  } catch (error) {
-    showToast({
-      type: 'error',
-      title: 'Gagal',
-      message: getErrorMessage(error) || 'Terjadi kesalahan.',
-    });
-  } finally {
-    hideLoading();
-  }
-};
-
-const showCancelModal = ref(false);
-const cancelTargetId = ref('');
-
-const onCancelTransaction = (transaction: any) => {
-  cancelTargetId.value = transaction?.id;
-  showCancelModal.value = true;
-};
-
-const advanceStatus = async (transaction: any) => {
-  try {
-    const payload = { ...nextStatusMap[transaction.order_status] };
-    await patchTransactionStatus(transaction.id, payload);
+    await patchTransactionStatus(transaction.id, { order_status: nextStatus });
     fetchTransaction();
   } catch (error) {
     showToast({
@@ -429,18 +604,37 @@ const advanceStatus = async (transaction: any) => {
       title: 'Gagal memperbarui status.',
       message: getErrorMessage(error) || 'Terjadi kesalahan.',
     });
+  } finally {
+    hideLoading();
   }
 };
 
-// Detail Transactions
+const onAdvanceStatus = (transaction: any) => {
+  const next = nextOrderStatus(transaction);
+  if (!next) return;
+  if (next.status === 'selesai') {
+    showConfirm({
+      header: 'Selesaikan Pesanan?',
+      message: `Tandai pesanan ${formatTransactionCode(transaction)} sebagai selesai? Pastikan semua item sudah diterima pelanggan.`,
+      rejectLabel: 'Batal',
+      acceptLabel: 'Selesaikan',
+      type: 'info',
+      accept: () => runAdvanceStatus(transaction, next.status),
+    });
+  } else {
+    runAdvanceStatus(transaction, next.status);
+  }
+};
+
+// Detail navigation
 const openDetail = (transaction: any) => {
   router.push({
     name: `${PREFIX_ROUTE_NAME}-detail`,
-    params: { id: transaction.id }
+    params: { id: transaction.id },
   });
 };
 
-// Filters
+// Filters & Search
 const applyFilters = () => {
   pagination.value.page = 1;
   fetchTransaction();
@@ -451,7 +645,6 @@ const setOrderStatus = (value: string | null) => {
   applyFilters();
 };
 
-// Search
 const form = ref({
   search: '',
 });
@@ -461,7 +654,18 @@ const search = useDebounce(() => {
   fetchTransaction();
 }, 300);
 
+const fetchTables = async () => {
+  if (!outlet?.id) return;
+  try {
+    const res = await getOutletTables(outlet.id);
+    tables.value = res?.data?.data || [];
+  } catch {
+    tables.value = [];
+  }
+};
+
 onMounted(() => {
+  fetchTables();
   fetchTransaction();
 });
 </script>
