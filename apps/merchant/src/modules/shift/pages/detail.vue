@@ -1,62 +1,84 @@
 <template>
-  <div class="w-full space-y-4">
-    <div class="flex gap-3 items-center">
+  <div class="w-full space-y-5">
+    <!-- Top Bar -->
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2.5 min-w-0">
+        <Button
+          severity="secondary"
+          icon="pi pi-arrow-left"
+          size="small"
+          aria-label="Kembali"
+          @click="onBack"
+        />
+        <h1 class="text-2xl font-extrabold tracking-tight text-gray-900 dark:text-gray-50">
+          Detail Shift
+        </h1>
+        <Tag
+          v-if="currentShift?.id"
+          :value="currentShift.status === 'open' ? 'Buka' : 'Tutup'"
+          :severity="currentShift.status === 'open' ? 'success' : 'secondary'"
+        />
+        <span
+          v-if="currentShift?.closed_by_system"
+          class="rounded-full bg-amber-50 dark:bg-amber-950/40 px-2.5 py-0.5 text-[11px] font-semibold text-amber-700 dark:text-amber-300"
+        >
+          Otomatis
+        </span>
+      </div>
+
       <Button
-        severity="secondary"
-        icon="pi pi-arrow-left"
+        v-if="canRecordCash"
+        label="Catat Kas"
+        icon="pi pi-plus"
         size="small"
-        aria-label="Kembali"
-        @click="onBack"
+        @click="showCashEntry = true"
       />
-      <h1 class="text-2xl font-extrabold tracking-tight text-gray-900 dark:text-gray-50">
-        Detail Shift
-      </h1>
     </div>
 
     <UiLoading v-if="loading" message="Memuat detail shift..." />
 
     <template v-else-if="currentShift?.id">
-      <!-- Shift Information -->
-      <Information :current-shift="currentShift" />
+      <!-- 2-Column Layout -->
+      <div class="grid grid-cols-1 xl:grid-cols-3 gap-5 items-start">
+        <!-- Main Column (Left) -->
+        <div class="xl:col-span-2 space-y-5 min-w-0">
+          <Information :current-shift="currentShift" />
 
-      <CashEntryList :entries="currentShift.cash_entries || []">
-        <template #action>
-          <Button
-            v-if="canRecordCash"
-            label="Catat Kas"
-            icon="pi pi-plus"
-            size="small"
-            @click="showCashEntry = true"
+          <CashEntryList :entries="currentShift.cash_entries || []" />
+
+          <MetricsDisplay
+            :shift-id="currentShift?.id"
+            :participants="participants"
+            :show-removed-status="false"
           />
-        </template>
-      </CashEntryList>
+        </div>
+
+        <!-- Sticky Cash Summary Column (Right) -->
+        <div class="xl:col-span-1 xl:sticky xl:top-[80px] min-w-0">
+          <ShiftCashSummary :shift="currentShift" />
+        </div>
+      </div>
 
       <CashEntryDialog
         v-model:visible="showCashEntry"
         :submit="(data) => addCashEntry(shiftID, data)"
         @saved="fetchDetailShift"
       />
-
-      <!-- Metrics Tab -->
-      <MetricsDisplay
-        :shift-id="currentShift?.id"
-        :participants="participants"
-        :show-removed-status="false"
-      />
     </template>
   </div>
 </template>
 
 <script setup lang="ts">
+import { ref, computed, onMounted } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import MetricsDisplay from '@/modules/shift/components/MetricsDisplay.vue';
 import CashEntryDialog from '@/modules/shift/components/CashEntryDialog.vue';
 import CashEntryList from '@/modules/shift/components/CashEntryList.vue';
-import { isHasPermission } from '@/helpers/auth.ts';
 import Information from '@/modules/shift/components/Information.vue';
+import ShiftCashSummary from '@/modules/shift/components/ShiftCashSummary.vue';
 import UiLoading from '@umkm-pos/ui/components/UiLoading.vue';
+import { isHasPermission } from '@/helpers/auth.ts';
 import { addCashEntry, getDetailShift, getOutletShiftSetting, getShiftParticipants } from '@/modules/shift/services/api';
-import { useRoute, useRouter } from 'vue-router';
-import { ref, computed, onMounted } from 'vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -112,7 +134,6 @@ const fetchParticipantShift = async () => {
   }
 };
 
-// Methods
 const onBack = () => {
   router.back();
 };
@@ -123,5 +144,3 @@ onMounted(async () => {
   await fetchParticipantShift();
 });
 </script>
-
-<style scoped></style>

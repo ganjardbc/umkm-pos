@@ -1,73 +1,39 @@
 <template>
   <UiCard>
-    <div class="w-full flex gap-4 items-center justify-between">
-      <h1 class="text-lg font-semibold">
-        Informasi Kasir
-      </h1>
-    </div>
-
     <div class="space-y-4">
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <!-- Outlet Information -->
-        <div class="space-y-2">
-          <label class="text-sm font-medium text-gray-600 dark:text-gray-400">Outlet</label>
-          <div class="text-base font-semibold text-gray-900 dark:text-white">
-            {{ currentShift.outlet?.name || '-' }}
-          </div>
+      <!-- Hero Identity -->
+      <div class="flex items-start gap-4">
+        <div
+          class="w-14 h-14 shrink-0 rounded-2xl flex items-center justify-center font-extrabold text-xl"
+          :class="
+            currentShift.status === 'open'
+              ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
+              : 'bg-primary-50 text-primary dark:bg-primary-900 dark:text-primary-200'
+          "
+        >
+          {{ ownerInitial }}
         </div>
 
-        <!-- Shift Owner -->
-        <div class="space-y-2">
-          <label class="text-sm font-medium text-gray-600 dark:text-gray-400">Penanggung Jawab</label>
-          <div class="text-base font-semibold text-gray-900 dark:text-white">
+        <div class="min-w-0 flex-1 space-y-1">
+          <div class="text-[11px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">
+            Penanggung Jawab Shift
+          </div>
+          <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight text-gray-900 dark:text-gray-50 truncate">
             {{ currentShift.shift_owner?.name || '-' }}
-          </div>
-        </div>
-
-        <!-- Created At -->
-        <div class="space-y-2">
-          <label class="text-sm font-medium text-gray-600 dark:text-gray-400">Waktu Dibuat</label>
-          <div class="text-base font-semibold text-gray-900 dark:text-white">
-            {{ currentShift.created_at ? formatDateTime(currentShift.created_at) : '-' }}
-          </div>
-        </div>
-
-        <!-- Status -->
-        <div class="space-y-2">
-          <label class="text-sm font-medium text-gray-600 dark:text-gray-400">Status</label>
-          <div>
-            <Tag
-              :value="currentShift.status === 'open' ? 'BUKA' : 'TUTUP'"
-              :severity="currentShift.status === 'open' ? 'success' : 'secondary'"
-            />
-          </div>
-        </div>
-      </div>
-
-      <Divider />
-
-      <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
-        <!-- Participant Count -->
-        <div class="p-4 flex flex-row xl:flex-col gap-2 justify-between items-center rounded-lg bg-gray-50 dark:bg-dark">
-          <label class="text-sm font-medium text-gray-600 dark:text-gray-400">Kasir Bertugas</label>
-          <div class="text-base font-semibold text-gray-900 dark:text-white">
-            {{ currentShift.participant_count || 0 }}
-          </div>
-        </div>
-
-        <!-- Total Transactions -->
-        <div class="p-4 flex flex-row xl:flex-col gap-2 justify-between items-center rounded-lg bg-gray-50 dark:bg-dark">
-          <label class="text-sm font-medium text-gray-600 dark:text-gray-400">Total Transaksi</label>
-          <div class="text-base font-semibold text-gray-900 dark:text-white">
-            {{ currentShift.total_transactions || 0 }}
-          </div>
-        </div>
-
-        <!-- Shift Time -->
-        <div class="p-4 flex flex-row xl:flex-col gap-2 justify-between items-center rounded-lg bg-gray-50 dark:bg-dark">
-          <label class="text-sm font-medium text-gray-600 dark:text-gray-400">Waktu Kasir Buka</label>
-          <div class="text-base font-semibold text-gray-900 dark:text-white">
-            {{ formatRangeTime(currentShift.start_time, currentShift.end_time) }}
+          </h2>
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
+            <span class="inline-flex items-center gap-1">
+              <i class="pi pi-shop text-[11px]!" />
+              <span>{{ currentShift.outlet?.name || '-' }}</span>
+            </span>
+            <span class="inline-flex items-center gap-1">
+              <i class="pi pi-calendar text-[11px]!" />
+              <span>{{ currentShift.start_time ? formatDate(currentShift.start_time) : '-' }}</span>
+            </span>
+            <span v-if="currentShift.created_at" class="inline-flex items-center gap-1">
+              <i class="pi pi-clock text-[11px]!" />
+              <span>Dibuat {{ formatDateTime(currentShift.created_at) }}</span>
+            </span>
           </div>
         </div>
       </div>
@@ -76,12 +42,42 @@
         Ditutup otomatis oleh sistem. Kas akhir tidak dihitung, jadi selisih tidak tersedia.
       </Message>
 
-      <Divider />
+      <!-- 3-Column Operational KPI Strip -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-gray-100 dark:border-white/10">
+        <div class="flex items-center gap-3 rounded-xl bg-gray-50 dark:bg-dark px-3.5 py-3">
+          <div class="w-9 h-9 shrink-0 rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400 flex items-center justify-center">
+            <i class="pi pi-users text-sm!" />
+          </div>
+          <div class="min-w-0">
+            <div class="text-[11px] text-gray-500 dark:text-gray-400">Kasir Bertugas</div>
+            <div class="text-sm font-bold text-gray-900 dark:text-gray-50 tabular-nums">
+              {{ currentShift.participant_count || 0 }} orang
+            </div>
+          </div>
+        </div>
 
-      <div class="grid grid-cols-2 xl:grid-cols-4 gap-4">
-        <div v-for="item in cashItems" :key="item.label" class="space-y-1">
-          <label class="text-sm font-medium text-gray-600 dark:text-gray-400">{{ item.label }}</label>
-          <div class="text-base font-semibold text-gray-900 dark:text-white">{{ item.value }}</div>
+        <div class="flex items-center gap-3 rounded-xl bg-gray-50 dark:bg-dark px-3.5 py-3">
+          <div class="w-9 h-9 shrink-0 rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400 flex items-center justify-center">
+            <i class="pi pi-shopping-cart text-sm!" />
+          </div>
+          <div class="min-w-0">
+            <div class="text-[11px] text-gray-500 dark:text-gray-400">Total Transaksi</div>
+            <div class="text-sm font-bold text-gray-900 dark:text-gray-50 tabular-nums">
+              {{ currentShift.total_transactions || 0 }} trx
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-3 rounded-xl bg-gray-50 dark:bg-dark px-3.5 py-3">
+          <div class="w-9 h-9 shrink-0 rounded-lg bg-purple-50 text-purple-600 dark:bg-purple-950/50 dark:text-purple-400 flex items-center justify-center">
+            <i class="pi pi-clock text-sm!" />
+          </div>
+          <div class="min-w-0">
+            <div class="text-[11px] text-gray-500 dark:text-gray-400">Jam Operasional</div>
+            <div class="text-sm font-bold text-gray-900 dark:text-gray-50 truncate">
+              {{ formatRangeTime(currentShift.start_time, currentShift.end_time) }}
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -90,28 +86,14 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { formatCash } from '@/modules/shift/services/cash.ts';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
-import { formatDateTime, formatRangeTime } from '@umkm-pos/ui/helpers/utils';
+import { formatDate, formatDateTime, formatRangeTime } from '@umkm-pos/ui/helpers/utils';
 
-const props = defineProps({
-  currentShift: {
-    type: Object,
-    required: true
-  }
-})
+const props = defineProps<{
+  currentShift: any;
+}>();
 
-const cashItems = computed(() => [
-  { label: 'Kas Awal', value: formatCash(props.currentShift.opening_cash) },
-  { label: 'Kas Masuk', value: formatCash(props.currentShift.total_cash_in ?? 0) },
-  { label: 'Kas Keluar', value: formatCash(props.currentShift.total_cash_out ?? 0) },
-  { label: 'Kas Seharusnya', value: formatCash(props.currentShift.expected_cash) },
-  { label: 'Kas Akhir', value: formatCash(props.currentShift.closing_cash) },
-  { label: 'Selisih', value: formatCash(props.currentShift.cash_difference) },
-]);
+const ownerInitial = computed(() =>
+  props.currentShift?.shift_owner?.name?.trim().charAt(0).toUpperCase() || '?',
+);
 </script>
-
-<style scoped>
-@import "tailwindcss";
-@import "@umkm-pos/ui/styles/themes.css";
-</style>
