@@ -1,154 +1,293 @@
 <template>
-  <div class="w-full space-y-4" :class="{ 'pb-14': catalogStore.cartItems.length > 0 }">
-    <UiCard v-if="catalogStore.cartItems.length === 0">
-      <div class="flex flex-col items-center justify-center py-8 text-center text-gray-500">
-        <i class="pi pi-shopping-cart mb-3 text-3xl" />
-        <p class="mb-4 text-sm">Keranjang masih kosong.</p>
-        <Button label="Pilih Menu" icon="pi pi-plus" size="small" @click="goToBrowse" />
+  <div class="w-full space-y-3.5">
+    <!-- Empty cart -->
+    <UiCard v-if="catalogStore.cartItems.length === 0" class="rounded-2xl! border! border-gray-100! dark:border-white/5!">
+      <div class="flex flex-col items-center justify-center py-10 text-center space-y-2">
+        <div class="flex h-12 w-12 items-center justify-center rounded-2xl bg-gray-100 text-gray-400 dark:bg-dark dark:text-gray-500">
+          <i class="pi pi-shopping-cart text-xl!" />
+        </div>
+        <p class="text-sm font-bold text-gray-900 dark:text-gray-50">
+          Keranjang masih kosong
+        </p>
+        <p class="text-xs text-gray-500 dark:text-gray-400 max-w-[240px]">
+          Yuk pilih menu favoritmu dulu sebelum membuat pesanan.
+        </p>
+        <Button
+          class="mt-2! rounded-xl!"
+          label="Pilih Menu"
+          icon="pi pi-plus"
+          size="small"
+          @click="goToBrowse"
+        />
       </div>
     </UiCard>
 
     <template v-else>
-      <UiCard>
-        <div class="flex items-center justify-between gap-3">
-          <div>
-            <h1 class="text-lg font-semibold">Menu Dipilih</h1>
-            <p class="text-sm text-gray-500">{{ catalogStore.cartItemCount }} item dalam keranjang</p>
+      <!-- Cart header bar -->
+      <div class="flex items-center justify-between gap-2 px-0.5">
+        <div class="flex items-center gap-2 min-w-0">
+          <h2 class="text-sm font-extrabold text-gray-900 dark:text-gray-50 truncate">
+            Menu Dipilih
+          </h2>
+          <Tag
+            :value="`${catalogStore.cartItemCount} item`"
+            severity="secondary"
+            rounded
+            class="text-[11px]! shrink-0"
+          />
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <Button
+            label="Tambah"
+            icon="pi pi-plus"
+            severity="secondary"
+            variant="outlined"
+            size="small"
+            class="rounded-xl! text-xs!"
+            @click="goToBrowse"
+          />
+          <Button
+            icon="pi pi-trash"
+            severity="danger"
+            variant="text"
+            rounded
+            size="small"
+            aria-label="Kosongkan keranjang"
+            title="Kosongkan keranjang"
+            @click="onClearCart"
+          />
+        </div>
+      </div>
+
+      <!-- Cart item card list (matching cashier sticky cart pattern) -->
+      <div class="space-y-3">
+        <UiCard
+          v-for="item in catalogStore.cartItems"
+          :key="item.key ?? item.id"
+          class="p-3.5! gap-2.5! rounded-2xl! border! border-gray-200/80! dark:border-white/10!"
+        >
+          <!-- Top: Thumbnail + Product Info + Remove (when qty > 1) -->
+          <div class="flex items-start gap-3">
+            <UiLazyImage
+              :src="item.thumbnail"
+              :alt="item.name"
+              class="w-12 h-12 rounded-lg shrink-0 bg-slate-100 dark:bg-dark"
+              icon-class="text-base text-gray-300 dark:text-gray-600"
+            />
+
+            <div class="flex-1 min-w-0 space-y-0.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="text-sm font-bold text-gray-900 dark:text-gray-50 leading-snug line-clamp-2">
+                  {{ item.name }}
+                </div>
+                <Button
+                  v-if="item.quantity > 1"
+                  icon="pi pi-times"
+                  severity="secondary"
+                  variant="text"
+                  rounded
+                  size="small"
+                  class="-mr-1.5! -mt-1! w-6! h-6! shrink-0"
+                  aria-label="Hapus item"
+                  @click="catalogStore.removeFromCart(item.key ?? item.id)"
+                />
+              </div>
+
+              <div v-if="item.options?.length" class="flex flex-wrap gap-1 pt-0.5">
+                <Tag
+                  v-for="option in item.options"
+                  :key="option.option_id"
+                  severity="secondary"
+                  class="px-1.5! py-0.5! text-[10px]! font-medium!"
+                  :value="option.price_delta > 0 ? `${option.name} (+${getCurrency(option.price_delta)})` : option.name"
+                />
+              </div>
+            </div>
           </div>
-          <div class="flex gap-2">
+
+          <!-- Middle: Line Subtotal + PrimeVue Qty Stepper -->
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-sm font-extrabold text-primary dark:text-primary-400 tabular-nums">
+                {{ getCurrency(Number(item.price) * item.quantity) }}
+              </div>
+              <div v-if="item.quantity > 1" class="text-[11px] text-gray-400 tabular-nums">
+                {{ getCurrency(item.price) }} / item
+              </div>
+              <div
+                v-if="catalogStore.productQtyInCart(item.id) >= item.stock_qty"
+                class="text-[11px] font-semibold text-amber-600 dark:text-amber-400"
+              >
+                Stok maksimal
+              </div>
+            </div>
+
+            <div class="inline-flex items-center rounded-full border border-gray-200 bg-gray-50 p-0.5 shrink-0 dark:border-gray-700 dark:bg-dark">
+              <Button
+                :icon="item.quantity === 1 ? 'pi pi-trash' : 'pi pi-minus'"
+                :severity="item.quantity === 1 ? 'danger' : 'secondary'"
+                variant="text"
+                rounded
+                size="small"
+                class="w-7! h-7! p-0!"
+                :aria-label="item.quantity === 1 ? `Hapus ${item.name}` : `Kurangi ${item.name}`"
+                @click="catalogStore.decrementQuantity(item.key ?? item.id)"
+              />
+              <span class="min-w-7 text-center text-xs font-bold text-gray-900 dark:text-gray-50 select-none tabular-nums">
+                {{ item.quantity }}
+              </span>
+              <Button
+                icon="pi pi-plus"
+                variant="text"
+                rounded
+                size="small"
+                class="w-7! h-7! p-0!"
+                :aria-label="`Tambah ${item.name}`"
+                :disabled="catalogStore.productQtyInCart(item.id) >= item.stock_qty"
+                @click="catalogStore.incrementQuantity(item.key ?? item.id)"
+              />
+            </div>
+          </div>
+
+          <!-- Bottom: Item Note trigger (opens modal textarea) -->
+          <Divider class="m-0!" />
+
+          <Button
+            variant="text"
+            severity="secondary"
+            size="small"
+            fluid
+            class="justify-between! px-0! py-0.5! text-xs! font-normal!"
+            @click="openNoteModal(item)"
+          >
+            <span v-if="item.customer_note?.trim()" class="truncate italic text-gray-700 dark:text-gray-300 text-left">
+              Catatan: {{ item.customer_note }}
+            </span>
+            <span v-else class="flex items-center gap-1.5 text-gray-400">
+              <i class="pi pi-plus text-[10px]!" />
+              Tambah catatan
+            </span>
+            <i class="pi pi-pencil text-[10px]! shrink-0 text-gray-400" />
+          </Button>
+        </UiCard>
+      </div>
+
+      <!-- Table selection card -->
+      <UiCard class="p-4! gap-3! rounded-2xl! border! border-gray-100! dark:border-white/5!">
+        <div class="flex items-center gap-2.5">
+          <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary-50 text-primary dark:bg-primary-900 dark:text-primary-200">
+            <i class="pi pi-map-marker text-sm!" />
+          </div>
+          <div class="min-w-0">
+            <h2 class="text-sm font-bold text-gray-900 dark:text-gray-50">
+              Nomor Meja
+            </h2>
+            <p class="text-[11px] text-gray-500 dark:text-gray-400">
+              Wajib dipilih agar pesanan diantar ke meja yang tepat.
+            </p>
+          </div>
+        </div>
+
+        <Select
+          v-model="selectedTableId"
+          :options="tables"
+          optionLabel="label"
+          optionValue="id"
+          placeholder="Pilih meja tempat duduk"
+          fluid
+          :invalid="tableError"
+          @change="tableError = false"
+        />
+        <Message v-if="tableError" severity="error" variant="simple" size="small">
+          Pilih meja terlebih dahulu sebelum membuat pesanan.
+        </Message>
+      </UiCard>
+
+      <!-- Payment summary card -->
+      <UiCard class="p-4! gap-3! rounded-2xl! border! border-gray-100! dark:border-white/5!">
+        <h2 class="text-sm font-bold text-gray-900 dark:text-gray-50">
+          Ringkasan Pesanan
+        </h2>
+
+        <div class="space-y-2 text-sm">
+          <div class="flex items-center justify-between text-gray-500 dark:text-gray-400">
+            <span>Jumlah Item</span>
+            <span class="font-semibold text-gray-900 dark:text-gray-100 tabular-nums">
+              {{ catalogStore.cartItemCount }} item
+            </span>
+          </div>
+          <Divider type="dashed" class="my-0!" />
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-gray-900 dark:text-gray-50">Total Estimasi</span>
+            <span class="text-base font-extrabold text-primary dark:text-primary-400 tabular-nums">
+              {{ getCurrency(catalogStore.cartTotal) }}
+            </span>
+          </div>
+        </div>
+
+        <Message severity="secondary" icon="pi pi-info-circle" :closable="false" class="text-[11px]!">
+          Pembayaran dilakukan langsung di kasir setelah pesanan dikonfirmasi.
+        </Message>
+      </UiCard>
+
+      <!-- Item Note Modal -->
+      <Dialog
+        v-model:visible="showNoteDialog"
+        modal
+        header="Catatan Item"
+        :style="{ width: 'min(400px, calc(100vw - 2rem))' }"
+      >
+        <div class="space-y-2.5">
+          <p v-if="editingNoteItem" class="text-xs font-semibold text-gray-500 dark:text-gray-400 truncate">
+            {{ editingNoteItem.name }}
+          </p>
+          <Textarea
+            v-model="noteDraft"
+            rows="4"
+            auto-resize
+            fluid
+            autofocus
+            placeholder="Contoh: sedikit es, tidak pedas, pisah saus..."
+            class="text-sm!"
+          />
+        </div>
+
+        <template #footer>
+          <div class="grid w-full grid-cols-2 gap-2.5">
             <Button
+              label="Batal"
               severity="secondary"
               variant="outlined"
-              icon="pi pi-plus"
-              size="small"
-              @click="goToBrowse"
+              fluid
+              @click="showNoteDialog = false"
             />
             <Button
-              severity="danger"
-              variant="outlined"
-              icon="pi pi-trash"
-              size="small"
-              @click="onClearCart"
+              label="Simpan"
+              fluid
+              @click="saveNote"
             />
           </div>
-        </div>
-      </UiCard>
+        </template>
+      </Dialog>
 
-      <UiCard>
-        <div class="space-y-3">
-          <div
-            v-for="item in catalogStore.cartItems"
-            :key="item.key ?? item.id"
-            :class="{
-              'mb-6 pb-4 border-b border-gray-200 dark:border-white/10': item !== catalogStore.cartItems[catalogStore.cartItems.length - 1],
-            }"
-            class="rounded bg-gray-50 dark:bg-dark-secondary space-y-4"
-          >
-            <div class="flex gap-3">
-              <UiLazyImage
-                :src="item.thumbnail"
-                :alt="item.name"
-                class="h-12 w-12 shrink-0 rounded"
-                icon-class="text-2xl text-gray-300 dark:text-gray-600"
-              />
-
-              <div class="min-w-0 flex-1 space-y-3">
-                <div class="flex items-start justify-between gap-3">
-                  <div class="min-w-0">
-                    <p class="truncate font-semibold">{{ item.name }}</p>
-                    <p class="mt-1 text-sm text-gray-500">{{ getCurrency(item.price) }}</p>
-                    <ul
-                      v-if="item.options?.length"
-                      class="mt-1 text-xs text-gray-500"
-                    >
-                      <li
-                        v-for="option in item.options"
-                        :key="option.option_id"
-                      >
-                        {{ option.group_name }}: {{ option.name }}<template v-if="option.price_delta > 0"> (+{{ getCurrency(option.price_delta) }})</template>
-                      </li>
-                    </ul>
-                  </div>
-                  <Button
-                    icon="pi pi-trash"
-                    severity="danger"
-                    text
-                    rounded
-                    size="small"
-                    @click="catalogStore.removeFromCart(item.key ?? item.id)"
-                  />
-                </div>
-              </div>
-            </div>
-            
-            <div class="flex items-center justify-between gap-3">
-              <div class="flex items-center gap-2">
-                <Button
-                  icon="pi pi-minus"
-                  size="small"
-                  severity="secondary"
-                  variant="outlined"
-                  @click="catalogStore.decrementQuantity(item.key ?? item.id)"
-                />
-                <span class="w-8 text-center text-sm font-semibold">{{ item.quantity }}</span>
-                <Button
-                  icon="pi pi-plus"
-                  size="small"
-                  severity="secondary"
-                  variant="outlined"
-                  :disabled="catalogStore.productQtyInCart(item.id) >= item.stock_qty"
-                  @click="catalogStore.incrementQuantity(item.key ?? item.id)"
-                />
-              </div>
-              <p class="text-sm font-semibold">{{ getCurrency(Number(item.price) * item.quantity) }}</p>
-            </div>
-
-            <Textarea v-model="item.customer_note" class="w-full" rows="2" placeholder="Catatan untuk item ini..." />
-          </div>
-        </div>
-      </UiCard>
-
-      <UiCard>
-        <div class="space-y-4">
-          <div>
-            <h1 class="text-lg font-semibold">Detail Pemesanan</h1>
-            <p class="text-sm text-gray-500">Pilih meja sebelum membuat pesanan.</p>
-          </div>
-
-          <div>
-            <label class="text-sm font-medium text-gray-500">Meja</label>
-            <Select
-              v-model="selectedTableId"
-              :options="tables"
-              optionLabel="label"
-              optionValue="id"
-              placeholder="Pilih meja"
-              class="mt-1 w-full"
-            />
-          </div>
-
-          <div class="space-y-2 rounded bg-gray-50 dark:bg-dark-secondary">
-            <div class="flex items-center justify-between">
-              <span class="text-sm text-gray-500">Jumlah Item</span>
-              <span class="text-sm font-semibold">{{ catalogStore.cartItemCount }}</span>
-            </div>
-            <div class="flex items-center justify-between">
-              <span class="text-sm text-gray-500">Total</span>
-              <span class="text-base font-semibold">{{ getCurrency(catalogStore.cartTotal) }}</span>
-            </div>
-          </div>
-        </div>
-      </UiCard>
-
-      <div class="fixed inset-x-0 bottom-0 z-20 border-t border-gray-200 bg-white px-4 py-3 dark:border-white/10 dark:bg-dark">
-        <div class="mx-auto flex max-w-4xl items-center gap-3">
+      <!-- Sticky mobile checkout footer -->
+      <div class="fixed inset-x-0 bottom-0 z-20">
+        <div
+          class="mx-auto flex max-w-[440px] items-center gap-3 border-t border-gray-200/80 bg-white/95 px-4 py-3 backdrop-blur-md dark:border-white/10 dark:bg-[#18181b]/95"
+        >
           <div class="min-w-0 flex-1">
-            <p class="text-xs text-gray-500">Total</p>
-            <p class="truncate text-base font-semibold">{{ getCurrency(catalogStore.cartTotal) }}</p>
+            <p class="text-[11px] font-medium text-gray-500 dark:text-gray-400">
+              Total ({{ catalogStore.cartItemCount }} item)
+            </p>
+            <p class="truncate text-base font-extrabold text-gray-900 dark:text-gray-50 tabular-nums">
+              {{ getCurrency(catalogStore.cartTotal) }}
+            </p>
           </div>
           <Button
             label="Buat Pesanan"
             icon="pi pi-check"
+            class="shrink-0 rounded-xl! px-5! py-2.5! font-bold!"
             :loading="isSubmitting"
             :disabled="!catalogStore.isShiftOpen"
             @click="confirmSubmitOrder"
@@ -176,7 +315,25 @@ const catalogStore = useCatalogStore();
 
 const tables = ref<any[]>([]);
 const selectedTableId = ref('');
+const tableError = ref(false);
 const isSubmitting = ref(false);
+
+const showNoteDialog = ref(false);
+const editingNoteItem = ref<any>(null);
+const noteDraft = ref('');
+
+const openNoteModal = (item: any) => {
+  editingNoteItem.value = item;
+  noteDraft.value = item.customer_note || '';
+  showNoteDialog.value = true;
+};
+
+const saveNote = () => {
+  if (editingNoteItem.value) {
+    editingNoteItem.value.customer_note = noteDraft.value.trim();
+  }
+  showNoteDialog.value = false;
+};
 
 const goToBrowse = () => {
   router.push({ name: 'customer-catalog-browse', params: { outletId } });
@@ -191,6 +348,8 @@ const onClearCart = () => {
     type: 'warn',
     accept: () => {
       catalogStore.clearCart();
+      editingNoteItem.value = null;
+      noteDraft.value = '';
       showToast({
         type: 'success',
         title: 'Keranjang dikosongkan',
@@ -213,6 +372,7 @@ const confirmSubmitOrder = () => {
   }
 
   if (!selectedTableId.value) {
+    tableError.value = true;
     showToast({ type: 'warn', title: 'Pilih meja dulu.', message: 'Meja wajib dipilih.' });
     return;
   }
@@ -251,12 +411,14 @@ const submitOrder = async () => {
         option_ids: item.options?.length ? item.options.map((o) => o.option_id) : undefined,
       })),
     });
+    editingNoteItem.value = null;
+    noteDraft.value = '';
     showToast({
       type: 'success',
       title: 'Pesanan dibuat.',
       message: 'Tunggu konfirmasi dari kasir ya.',
     });
-    router.push({ name: 'customer-catalog-home', params: { outletId: outletId } });
+    router.push({ name: 'customer-catalog-home', params: { outletId } });
   } catch (error) {
     showToast({
       type: 'error',

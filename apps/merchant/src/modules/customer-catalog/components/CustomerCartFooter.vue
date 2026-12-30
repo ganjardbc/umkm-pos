@@ -1,9 +1,9 @@
 <template>
   <div
-    class="fixed inset-x-0 z-10 px-4 pb-4"
+    class="fixed inset-x-0 z-20 px-4 pb-4"
     :class="withBottomMenu ? 'bottom-16' : 'bottom-0'"
   >
-    <div class="mx-auto max-w-4xl">
+    <div class="mx-auto max-w-[440px]">
       <div class="rounded-lg bg-white p-4 shadow-xl dark:bg-dark-secondary">
         <div class="flex items-center justify-between gap-3">
           <div class="flex min-w-0 items-center gap-3">
