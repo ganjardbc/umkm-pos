@@ -40,10 +40,6 @@
             <p class="text-base mt-1">{{ merchantDetail.name }}</p>
           </div>
           <div>
-            <label class="text-sm font-medium text-gray-500">Slug</label>
-            <p class="text-base mt-1">{{ merchantDetail.slug }}</p>
-          </div>
-          <div>
             <label class="text-sm font-medium text-gray-500">Nomor Telepon</label>
             <p class="text-base mt-1">{{ merchantDetail.phone || '-' }}</p>
           </div>

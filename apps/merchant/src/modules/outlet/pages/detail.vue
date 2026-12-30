@@ -21,7 +21,7 @@
           <div class="flex flex-col md:flex-row gap-2">
             <Button
               icon="pi pi-qrcode"
-              label="Customer QR"
+              label="QR Outlet"
               size="small"
               severity="secondary"
               variant="outlined"
@@ -50,8 +50,8 @@
             <p class="text-base mt-1">{{ outletDetail.name }}</p>
           </div>
           <div>
-            <label class="text-sm font-medium text-gray-500">Slug</label>
-            <p class="text-base mt-1">{{ outletDetail.slug }}</p>
+            <label class="text-sm font-medium text-gray-500">Merchant</label>
+            <p class="text-base mt-1">{{ outletDetail.merchants?.name || '-' }}</p>
           </div>
         </div>
 
@@ -67,10 +67,6 @@
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label class="text-sm font-medium text-gray-500">Merchant</label>
-            <p class="text-base mt-1">{{ outletDetail.merchants?.name || '-' }}</p>
-          </div>
           <div>
             <label class="text-sm font-medium text-gray-500">Status</label>
             <div class="mt-1">

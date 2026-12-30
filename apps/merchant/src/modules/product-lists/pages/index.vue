@@ -22,19 +22,19 @@
         @update:modelValue="onFilterChange"
       />
       <Button
+        v-if="isCanCreate"
         icon="pi pi-upload"
         label="Impor"
         severity="secondary"
         variant="outlined"
         class="w-full md:w-32"
-        :disabled="!isCanCreate"
         @click="showImport = true"
       />
       <Button
+        v-if="isCanCreate"
         icon="pi pi-plus"
         label="Tambah Produk"
         class="w-full md:w-[192px]"
-        :disabled="!isCanCreate"
         @click="addProduct"
       />
     </div>
@@ -45,13 +45,18 @@
     />
 
     <UiEmptyState
-      v-else-if="products.length === 0" icon="pi pi-box" title="Belum ada produk" description="" />
+      v-else-if="products.length === 0"
+      icon="pi pi-box"
+      :title="hasFilter ? 'Produk tidak ditemukan' : 'Belum ada produk'"
+      :description="hasFilter ? 'Ubah pencarian atau filter.' : 'Tambahkan produk pertama untuk mulai berjualan.'"
+    />
 
     <div v-else class="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
       <UiCard
-        v-for="(product, index) in products"
+        v-for="product in products"
         :key="product.id"
-        class="relative overflow-hidden"
+        class="relative overflow-hidden cursor-pointer transition-shadow hover:shadow-md!"
+        @click="onDetailProduct(product)"
       >
         <div class="flex items-start justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0 flex-1">
@@ -75,9 +80,6 @@
               <p class="truncate text-xs text-gray-400">
                 {{ product.product_categories?.name || '-' }}
               </p>
-              <p class="mt-0.5 text-xs text-slate-400">
-                #{{ getNoTable(index, pagination.page, pagination.rows) }}
-              </p>
             </div>
           </div>
 
@@ -98,65 +100,56 @@
             {{ getCurrency(product.price) }}
           </span>
 
-          <span class="text-slate-400">Modal</span>
-          <span class="text-right text-slate-700 dark:text-slate-300">
-            {{ getCurrency(product.cost) }}
-          </span>
+          <template v-if="isCanUpdate">
+            <span class="text-slate-400">Modal</span>
+            <span class="text-right text-slate-700 dark:text-slate-300">
+              {{ getCurrency(product.cost) }}
+            </span>
+          </template>
 
-          <span class="text-slate-400">Stok Minimum</span>
-          <span class="text-right text-slate-700 dark:text-slate-300">
-            {{ product.min_stock }}
-          </span>
-
-          <span class="text-slate-400">Jumlah Stok</span>
+          <span class="text-slate-400">Stok</span>
           <span
             class="text-right font-medium"
             :class="isLowStock(product) ? 'text-orange-600 font-semibold' : 'text-slate-700 dark:text-slate-300'"
           >
             {{ product.stock_qty }}
-          </span>
-
-          <span class="text-slate-400">Dibuat Pada</span>
-          <span class="text-right text-slate-700 dark:text-slate-300">
-            {{ formatDateTime(product.created_at) }}
+            <span v-if="product.min_stock" class="text-slate-400 font-normal">/ min {{ product.min_stock }}</span>
           </span>
         </div>
 
-        <Divider class="my-0!" />
+        <template v-if="isCanAdjust || isCanUpdate || isCanDelete">
+          <Divider class="my-0!" />
 
-        <div class="flex items-center justify-end gap-2">
-          <Button
-            severity="secondary"
-            variant="outlined"
-            icon="pi pi-cog"
-            size="small"
-            :disabled="!isCanAdjust"
-            @click="onAddjustProduct(product)"
-          />
-          <Button
-            severity="secondary"
-            variant="outlined"
-            icon="pi pi-eye"
-            size="small"
-            @click="onDetailProduct(product)"
-          />
-          <Button
-            severity="secondary"
-            variant="outlined"
-            icon="pi pi-pencil"
-            size="small"
-            :disabled="!isCanUpdate"
-            @click="onEditProduct(product)"
-          />
-          <Button
-            severity="secondary"
-            variant="outlined"
-            icon="pi pi-trash"
-            size="small"
-            :disabled="!isCanDelete"
-            @click="onDeleteProduct(product)"
-          />
-        </div>
+          <div class="flex flex-wrap items-center justify-end gap-2" @click.stop>
+            <Button
+              v-if="isCanAdjust"
+              severity="secondary"
+              variant="outlined"
+              icon="pi pi-sliders-h"
+              label="Stok"
+              size="small"
+              @click="onAddjustProduct(product)"
+            />
+            <Button
+              v-if="isCanUpdate"
+              severity="secondary"
+              variant="outlined"
+              icon="pi pi-pencil"
+              label="Ubah"
+              size="small"
+              @click="onEditProduct(product)"
+            />
+            <Button
+              v-if="isCanDelete"
+              severity="danger"
+              variant="outlined"
+              icon="pi pi-trash"
+              label="Hapus"
+              size="small"
+              @click="onDeleteProduct(product)"
+            />
+          </div>
+        </template>
       </UiCard>
     </div>
 
@@ -185,17 +178,17 @@
 import { onMounted, ref, computed } from 'vue';
 import ImportProductsModal from '@/modules/product-lists/components/ImportProductsModal.vue';
 import { useRouter } from 'vue-router';
-import { getNoTable, getErrorMessage, getCurrency, formatDateTime } from '@umkm-pos/ui/helpers/utils';
+import { getErrorMessage, getCurrency } from '@umkm-pos/ui/helpers/utils';
 import { getListProduct, deleteProduct, postAdjustStock } from '@/modules/product-lists/services/api';
 import { getActiveCategories } from '@/modules/product-categories/services/api';
-import { getOutlet } from '@/helpers/auth.ts';
+import { getOutlet, isHasPermission } from '@/helpers/auth.ts';
 import { showToast, showConfirm } from '@umkm-pos/ui/helpers/toast';
 import { showLoading, hideLoading } from '@umkm-pos/ui/helpers/loading';
-import { isHasPermission } from '@/helpers/auth.ts';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 import UiSearch from '@umkm-pos/ui/components/UiSearch.vue';
 import UiPagination from '@umkm-pos/ui/components/UiPagination.vue';
 import UiLoading from '@umkm-pos/ui/components/UiLoading.vue';
+import UiEmptyState from '@umkm-pos/ui/components/UiEmptyState.vue';
 import { PREFIX_ROUTE_NAME } from '@/modules/product-lists/services/constants';
 import { CREATE, UPDATE, DELETE, ADJUST } from '@/modules/product-lists/services/rbac';
 import AdjustStockModal from '@/modules/product-lists/components/AdjustStockModal.vue';
@@ -220,6 +213,13 @@ const pagination = ref({
   totalRecords: 0,
 });
 
+const form = ref<{ search: string; category_id: string | null }>({
+  search: '',
+  category_id: null,
+});
+
+const hasFilter = computed(() => Boolean(form.value.search.trim() || form.value.category_id));
+
 const fetchProduct = async () => {
   try {
     loading.value = true;
@@ -231,7 +231,7 @@ const fetchProduct = async () => {
       outlet_id: outlet?.id,
       ...(form.value.search && { search: form.value.search }),
       ...(form.value.category_id && { category_id: form.value.category_id }),
-    }
+    };
     const response = await getListProduct(payload);
     const { data, meta } = response?.data?.data || {};
 
@@ -305,7 +305,7 @@ const removeProduct = async (id: string) => {
       showToast({
         type: 'success',
         title: 'Berhasil',
-        message: 'Produk berhasil dihapus.'
+        message: 'Produk berhasil dihapus.',
       });
       fetchProduct();
     }
@@ -351,7 +351,7 @@ const submitAdjustStockModal = async (payload: any) => {
       showToast({
         type: 'success',
         title: 'Berhasil',
-        message: 'Stok berhasil disesuaikan.'
+        message: 'Stok berhasil disesuaikan.',
       });
       showAdjustStockModal.value = false;
       selectedAdjustStock.value = null;
@@ -367,12 +367,6 @@ const submitAdjustStockModal = async (payload: any) => {
     hideLoading();
   }
 };
-
-// Search & Filter
-const form = ref<{ search: string; category_id: string | null }>({
-  search: '',
-  category_id: null,
-});
 
 let searchDebounceTimer: ReturnType<typeof setTimeout>;
 const search = () => {

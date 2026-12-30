@@ -11,10 +11,10 @@
         />
       </div>
       <Button
+        v-if="isCanCreate"
         icon="pi pi-plus"
         label="Tambah Kategori"
         class="w-full md:w-[192px]"
-        :disabled="!isCanCreate"
         @click="addCategory"
       />
     </div>
@@ -25,80 +25,59 @@
     />
 
     <UiEmptyState
-      v-else-if="categories.length === 0" icon="pi pi-tags" title="Belum ada kategori" description="" />
+      v-else-if="categories.length === 0"
+      icon="pi pi-tags"
+      :title="hasSearch ? 'Kategori tidak ditemukan' : 'Belum ada kategori'"
+      :description="hasSearch ? 'Ubah pencarian.' : 'Tambahkan kategori untuk mengelompokkan produk.'"
+    />
 
     <div
       v-else
       class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
     >
       <UiCard
-        v-for="(category, index) in categories"
+        v-for="category in categories"
         :key="category.id"
-        class="relative overflow-hidden flex flex-col justify-between"
+        class="relative overflow-hidden flex flex-col justify-between cursor-pointer transition-shadow hover:shadow-md!"
+        @click="onDetailCategory(category)"
       >
         <div class="space-y-3">
           <div class="flex items-start justify-between gap-2">
-            <div class="min-w-0 flex-1">
-              <p class="truncate text-base font-semibold text-slate-900 dark:text-slate-50">
-                {{ category.name }}
-              </p>
-              <p class="mt-0.5 text-xs text-slate-400">
-                #{{ getNoTable(index, pagination.page, pagination.rows) }}
-              </p>
-            </div>
-            <div class="shrink-0">
-              <Tag
-                :value="category.is_active ? 'Aktif' : 'Tidak Aktif'"
-                :severity="category.is_active ? 'success' : 'danger'"
-                class="capitalize text-xs!"
-              />
-            </div>
+            <p class="min-w-0 flex-1 truncate text-base font-semibold text-slate-900 dark:text-slate-50">
+              {{ category.name }}
+            </p>
+            <Tag
+              :value="category.is_active ? 'Aktif' : 'Tidak Aktif'"
+              :severity="category.is_active ? 'success' : 'danger'"
+              class="capitalize text-xs! shrink-0"
+            />
           </div>
 
-          <Divider class="my-0!" />
-
-          <div class="space-y-2 text-xs">
-            <div>
-              <span class="text-slate-400 block mb-0.5">Deskripsi</span>
-              <p class="text-slate-700 dark:text-slate-300 line-clamp-2">
-                {{ category.description || '-' }}
-              </p>
-            </div>
-
-            <div class="flex items-center justify-between">
-              <span class="text-slate-400">Dibuat Pada</span>
-              <span class="text-slate-700 dark:text-slate-300">
-                {{ formatDateTime(category.created_at) }}
-              </span>
-            </div>
-          </div>
+          <p class="text-xs text-slate-600 dark:text-slate-300 line-clamp-2">
+            {{ category.description || 'Tanpa deskripsi' }}
+          </p>
         </div>
 
-        <div>
+        <div v-if="isCanUpdate || isCanDelete" @click.stop>
           <Divider class="my-3!" />
 
           <div class="flex items-center justify-end gap-2">
             <Button
-              severity="secondary"
-              variant="outlined"
-              icon="pi pi-eye"
-              size="small"
-              @click="onDetailCategory(category)"
-            />
-            <Button
+              v-if="isCanUpdate"
               severity="secondary"
               variant="outlined"
               icon="pi pi-pencil"
+              label="Ubah"
               size="small"
-              :disabled="!isCanUpdate"
               @click="onEditCategory(category)"
             />
             <Button
-              severity="secondary"
+              v-if="isCanDelete"
+              severity="danger"
               variant="outlined"
               icon="pi pi-trash"
+              label="Hapus"
               size="small"
-              :disabled="!isCanDelete"
               @click="onDeleteCategory(category)"
             />
           </div>
@@ -117,7 +96,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
-import { getNoTable, getErrorMessage, formatDateTime } from '@umkm-pos/ui/helpers/utils';
+import { getErrorMessage } from '@umkm-pos/ui/helpers/utils';
 import { getListCategories, deleteCategories } from '@/modules/product-categories/services/api';
 import { showToast, showConfirm } from '@umkm-pos/ui/helpers/toast';
 import { showLoading, hideLoading } from '@umkm-pos/ui/helpers/loading';
@@ -126,6 +105,7 @@ import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 import UiSearch from '@umkm-pos/ui/components/UiSearch.vue';
 import UiPagination from '@umkm-pos/ui/components/UiPagination.vue';
 import UiLoading from '@umkm-pos/ui/components/UiLoading.vue';
+import UiEmptyState from '@umkm-pos/ui/components/UiEmptyState.vue';
 import { PREFIX_ROUTE_NAME } from '@/modules/product-categories/services/constants';
 import { CREATE, UPDATE, DELETE } from '@/modules/product-categories/services/rbac';
 
@@ -146,6 +126,12 @@ const pagination = ref({
   totalRecords: 0,
 });
 
+const form = ref({
+  search: '',
+});
+
+const hasSearch = computed(() => Boolean(form.value.search.trim()));
+
 const fetchCategory = async () => {
   try {
     loading.value = true;
@@ -154,7 +140,7 @@ const fetchCategory = async () => {
       page: pagination.value.page,
       limit: pagination.value.rows,
       ...(form.value.search && { search: form.value.search }),
-    }
+    };
     const response = await getListCategories(payload);
     const { data, meta } = response?.data?.data || {};
 
@@ -180,28 +166,28 @@ const onPageChange = (event: any) => {
 // Actions
 const addCategory = () => {
   router.push({ name: `${PREFIX_ROUTE_NAME}-create` });
-}
+};
 
-const onDetailCategory = (product: any) => {
+const onDetailCategory = (category: any) => {
   router.push({
     name: `${PREFIX_ROUTE_NAME}-detail`,
     params: {
-      id: product.id,
+      id: category.id,
     },
   });
 };
 
-const onEditCategory = (product: any) => {
+const onEditCategory = (category: any) => {
   router.push({
     name: `${PREFIX_ROUTE_NAME}-edit`,
     params: {
-      id: product.id,
+      id: category.id,
     },
   });
 };
 
 // Delete Process
-const removeProduct = async (id: string) => {
+const removeCategory = async (id: string) => {
   try {
     showLoading();
 
@@ -211,7 +197,7 @@ const removeProduct = async (id: string) => {
       showToast({
         type: 'success',
         title: 'Berhasil',
-        message: 'Kategori berhasil dihapus.'
+        message: 'Kategori berhasil dihapus.',
       });
       fetchCategory();
     }
@@ -226,7 +212,7 @@ const removeProduct = async (id: string) => {
   }
 };
 
-const onDeleteCategory = (product: any) => {
+const onDeleteCategory = (category: any) => {
   showConfirm({
     header: 'Hapus Kategori',
     message: 'Apakah Anda yakin ingin menghapus kategori ini?',
@@ -234,15 +220,10 @@ const onDeleteCategory = (product: any) => {
     acceptLabel: 'Hapus',
     type: 'warn',
     accept: () => {
-      removeProduct(product?.id);
+      removeCategory(category?.id);
     },
   });
 };
-
-// Search
-const form = ref({
-  search: '',
-});
 
 let searchDebounceTimer: ReturnType<typeof setTimeout>;
 const search = () => {

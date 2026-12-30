@@ -11,10 +11,10 @@
         />
       </div>
       <Button
+        v-if="isCanCreate"
         icon="pi pi-plus"
         label="Tambah Outlet"
         class="w-full md:w-48"
-        :disabled="!isCanCreate"
         @click="addOutlet"
       />
     </div>
@@ -25,13 +25,18 @@
     />
 
     <UiEmptyState
-      v-else-if="outlets.length === 0" icon="pi pi-building" title="Belum ada outlet" description="" />
+      v-else-if="outlets.length === 0"
+      icon="pi pi-building"
+      :title="hasSearch ? 'Outlet tidak ditemukan' : 'Belum ada outlet'"
+      :description="hasSearch ? 'Ubah pencarian.' : 'Tambahkan outlet untuk mulai beroperasi.'"
+    />
 
     <div v-else class="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
       <UiCard
-        v-for="(outlet, index) in outlets"
+        v-for="outlet in outlets"
         :key="outlet.id"
-        class="relative overflow-hidden"
+        class="relative overflow-hidden cursor-pointer transition-shadow hover:shadow-md!"
+        @click="onDetailOutlet(outlet)"
       >
         <div class="flex items-start justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0 flex-1">
@@ -45,14 +50,14 @@
               v-else
               class="w-12 h-12 rounded-lg bg-gray-100 dark:bg-gray-800 flex items-center justify-center shrink-0"
             >
-              <i class="pi pi-image text-lg text-gray-400" />
+              <i class="pi pi-building text-lg text-gray-400" />
             </div>
             <div class="min-w-0 flex-1">
               <p class="truncate text-sm font-semibold text-slate-900 dark:text-slate-50">
                 {{ outlet.name }}
               </p>
-              <p class="mt-0.5 text-xs text-slate-400">
-                #{{ getNoTable(index, pagination.page, pagination.rows) }}
+              <p class="mt-0.5 truncate text-xs text-slate-400">
+                {{ outlet.location || '-' }}
               </p>
             </div>
           </div>
@@ -65,54 +70,30 @@
           </div>
         </div>
 
-        <Divider class="my-0!" />
+        <template v-if="isCanUpdate || isCanDelete">
+          <Divider class="my-0!" />
 
-        <div class="grid grid-cols-2 gap-y-2 text-xs">
-          <span class="text-slate-400">Merchant</span>
-          <span class="text-right truncate text-slate-700 dark:text-slate-300">
-            {{ outlet.merchants?.name || '-' }}
-          </span>
-
-          <span class="text-slate-400">Lokasi</span>
-          <span class="text-right truncate text-slate-700 dark:text-slate-300">
-            {{ outlet.location || '-' }}
-          </span>
-
-          <span class="text-slate-400">Dibuat Pada</span>
-          <span class="text-right text-slate-700 dark:text-slate-300">
-            {{ formatDateTime(outlet.created_at) }}
-          </span>
-        </div>
-
-        <Divider class="my-0!" />
-
-        <div class="flex items-center justify-end">
-          <div class="flex gap-1">
+          <div class="flex items-center justify-end gap-2" @click.stop>
             <Button
-              severity="secondary"
-              variant="outlined"
-              icon="pi pi-eye"
-              size="small"
-              @click="onDetailOutlet(outlet)"
-            />
-            <Button
+              v-if="isCanUpdate"
               severity="secondary"
               variant="outlined"
               icon="pi pi-pencil"
+              label="Ubah"
               size="small"
-              :disabled="!isCanUpdate"
               @click="onEditOutlet(outlet)"
             />
             <Button
+              v-if="isCanDelete"
               severity="danger"
               variant="outlined"
               icon="pi pi-trash"
+              label="Hapus"
               size="small"
-              :disabled="!isCanDelete"
               @click="onDeleteOutlet(outlet)"
             />
           </div>
-        </div>
+        </template>
       </UiCard>
     </div>
 
@@ -127,7 +108,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
-import { getNoTable, getErrorMessage, formatDateTime } from '@umkm-pos/ui/helpers/utils';
+import { getErrorMessage } from '@umkm-pos/ui/helpers/utils';
 import { getListOutlet, deleteOutlet } from '@/modules/outlet/services/api.ts';
 import { showToast, showConfirm } from '@umkm-pos/ui/helpers/toast';
 import { showLoading, hideLoading } from '@umkm-pos/ui/helpers/loading';
@@ -138,6 +119,7 @@ import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 import UiSearch from '@umkm-pos/ui/components/UiSearch.vue';
 import UiPagination from '@umkm-pos/ui/components/UiPagination.vue';
 import UiLoading from '@umkm-pos/ui/components/UiLoading.vue';
+import UiEmptyState from '@umkm-pos/ui/components/UiEmptyState.vue';
 
 const router = useRouter();
 
@@ -155,6 +137,12 @@ const pagination = ref({
   rows: 10,
   totalRecords: 0,
 });
+
+const form = ref({
+  search: '',
+});
+
+const hasSearch = computed(() => Boolean(form.value.search.trim()));
 
 const fetchOutlet = async () => {
   try {
@@ -244,11 +232,6 @@ const onDeleteOutlet = (outlet: any) => {
     },
   });
 };
-
-// Search & Filter
-const form = ref({
-  search: '',
-});
 
 let searchDebounceTimer: ReturnType<typeof setTimeout>;
 const search = () => {

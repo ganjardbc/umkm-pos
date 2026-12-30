@@ -11,29 +11,30 @@
         />
       </div>
       <Button
+        v-if="isCanCreate"
         icon="pi pi-plus"
         label="Tambah Pengguna"
         class="w-full md:w-[192px]"
-        :disabled="!isCanCreate"
         @click="onAddUser"
       />
     </div>
 
-    <!-- Loading state -->
     <UiLoading v-if="loading" message="Memuat pengguna..." />
 
-    <!-- Empty state -->
     <UiEmptyState
-      v-else-if="users.length === 0" icon="pi pi-users" title="Belum ada pengguna" description="" />
+      v-else-if="users.length === 0"
+      icon="pi pi-users"
+      :title="hasSearch ? 'Pengguna tidak ditemukan' : 'Belum ada pengguna'"
+      :description="hasSearch ? 'Ubah pencarian.' : 'Tambahkan staf dan atur perannya per outlet.'"
+    />
 
-    <!-- Card grid -->
     <div v-else class="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
       <UiCard
         v-for="user in users"
         :key="user.id"
-        class="relative overflow-hidden"
+        class="relative overflow-hidden cursor-pointer transition-shadow hover:shadow-md!"
+        @click="onDetailUser(user)"
       >
-        <!-- Header: avatar + name + status tag -->
         <div class="flex items-center gap-3">
           <img
             v-if="user.avatar"
@@ -43,13 +44,18 @@
           />
           <div
             v-else
-            class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center shrink-0"
+            class="w-10 h-10 rounded-full bg-gray-100 dark:bg-dark flex items-center justify-center shrink-0"
           >
             <i class="pi pi-user text-sm text-gray-400" />
           </div>
-          <p class="flex-1 truncate text-sm font-semibold text-slate-900 dark:text-slate-50">
-            {{ user.name }}
-          </p>
+          <div class="min-w-0 flex-1">
+            <p class="truncate text-sm font-semibold text-slate-900 dark:text-slate-50">
+              {{ user.name }}
+            </p>
+            <p class="truncate text-xs text-slate-400">
+              {{ user.email }}
+            </p>
+          </div>
           <Tag
             :value="user.is_active ? 'Aktif' : 'Tidak Aktif'"
             :severity="user.is_active ? 'success' : 'danger'"
@@ -57,52 +63,33 @@
           />
         </div>
 
-        <Divider class="my-0!" />
+        <template v-if="isCanUpdate || (isCanDelete && user.is_active)">
+          <Divider class="my-0!" />
 
-        <!-- Metadata -->
-        <div class="grid grid-cols-2 gap-y-2 text-xs">
-          <span class="text-slate-400">Email</span>
-          <span class="text-right text-slate-700 dark:text-slate-300 truncate">{{ user.email }}</span>
-
-          <span class="text-slate-400">Merchant</span>
-          <span class="text-right text-slate-700 dark:text-slate-300">{{ user.merchants?.name }}</span>
-
-          <span class="text-slate-400">Dibuat Pada</span>
-          <span class="text-right text-slate-700 dark:text-slate-300">{{ formatDateTime(user.created_at) }}</span>
-        </div>
-
-        <Divider class="my-0!" />
-
-        <!-- Actions -->
-        <div class="flex gap-2 justify-end">
-          <Button
-            severity="secondary"
-            variant="outlined"
-            icon="pi pi-eye"
-            size="small"
-            @click="onDetailUser(user)"
-          />
-          <Button
-            severity="secondary"
-            variant="outlined"
-            icon="pi pi-pencil"
-            size="small"
-            :disabled="!isCanUpdate"
-            @click="onEditUser(user)"
-          />
-          <Button
-            severity="secondary"
-            variant="outlined"
-            icon="pi pi-trash"
-            size="small"
-            :disabled="!isCanDelete || !user.is_active"
-            @click="onDeleteUser(user)"
-          />
-        </div>
+          <div class="flex gap-2 justify-end" @click.stop>
+            <Button
+              v-if="isCanUpdate"
+              severity="secondary"
+              variant="outlined"
+              icon="pi pi-pencil"
+              label="Ubah"
+              size="small"
+              @click="onEditUser(user)"
+            />
+            <Button
+              v-if="isCanDelete && user.is_active"
+              severity="danger"
+              variant="outlined"
+              icon="pi pi-ban"
+              label="Nonaktifkan"
+              size="small"
+              @click="onDeleteUser(user)"
+            />
+          </div>
+        </template>
       </UiCard>
     </div>
 
-    <!-- Pagination (unchanged) -->
     <UiPagination
       v-model="pagination"
       class="px-0!"
@@ -114,7 +101,7 @@
 <script setup lang="ts">
 import { onMounted, ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
-import { getErrorMessage, formatDateTime, useDebounce } from '@umkm-pos/ui/helpers/utils';
+import { getErrorMessage, useDebounce } from '@umkm-pos/ui/helpers/utils';
 import { getListUser, deactivateUser } from '@/modules/user/services/api.ts';
 import { showToast, showConfirm } from '@umkm-pos/ui/helpers/toast';
 import { showLoading, hideLoading } from '@umkm-pos/ui/helpers/loading';
@@ -125,6 +112,7 @@ import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 import UiLoading from '@umkm-pos/ui/components/UiLoading.vue';
 import UiSearch from '@umkm-pos/ui/components/UiSearch.vue';
 import UiPagination from '@umkm-pos/ui/components/UiPagination.vue';
+import UiEmptyState from '@umkm-pos/ui/components/UiEmptyState.vue';
 
 const router = useRouter();
 
@@ -143,6 +131,12 @@ const pagination = ref({
   totalRecords: 0,
 });
 
+const form = ref({
+  search: '',
+});
+
+const hasSearch = computed(() => Boolean(form.value.search.trim()));
+
 const fetchUser = async () => {
   try {
     loading.value = true;
@@ -150,19 +144,19 @@ const fetchUser = async () => {
       page: pagination.value.page,
       limit: pagination.value.rows,
       search: form.value.search || undefined,
-    }
+    };
     const response = await getListUser(payload);
     const { data, meta } = response?.data?.data || {};
 
-    users.value = data;
+    users.value = data || [];
     pagination.value.totalRecords = meta?.total;
     pagination.value.pageCount = meta?.totalPages;
   } catch (error) {
     console.log(error);
     showToast({
-        type: 'error',
-        title: 'Gagal.',
-        message: getErrorMessage(error) || 'Terjadi kesalahan.',
+      type: 'error',
+      title: 'Gagal.',
+      message: getErrorMessage(error) || 'Terjadi kesalahan.',
     });
   } finally {
     loading.value = false;
@@ -177,7 +171,7 @@ const onPageChange = (event: any) => {
 // Actions
 const onAddUser = () => {
   router.push({
-    name: `${PREFIX_ROUTE_NAME}-create`
+    name: `${PREFIX_ROUTE_NAME}-create`,
   });
 };
 
@@ -185,8 +179,8 @@ const onDetailUser = (user: any) => {
   router.push({
     name: `${PREFIX_ROUTE_NAME}-detail`,
     params: {
-      id: user.id
-    }
+      id: user.id,
+    },
   });
 };
 
@@ -194,8 +188,8 @@ const onEditUser = (user: any) => {
   router.push({
     name: `${PREFIX_ROUTE_NAME}-edit`,
     params: {
-      id: user.id
-    }
+      id: user.id,
+    },
   });
 };
 
@@ -210,7 +204,7 @@ const deleteUser = async (id: string) => {
       showToast({
         type: 'success',
         title: 'Berhasil',
-        message: 'Pengguna berhasil dinonaktifkan.'
+        message: 'Pengguna berhasil dinonaktifkan.',
       });
       fetchUser();
     }
@@ -237,11 +231,6 @@ const onDeleteUser = (user: any) => {
     },
   });
 };
-
-// Search
-const form = ref({
-  search: '',
-});
 
 const search = useDebounce(() => {
   pagination.value.page = 1;

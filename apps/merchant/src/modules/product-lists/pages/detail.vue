@@ -43,19 +43,8 @@
             <p class="text-base mt-1">{{ productDetail.name }}</p>
           </div>
           <div>
-            <label class="text-sm font-medium text-gray-500">Slug</label>
-            <p class="text-base mt-1">{{ productDetail.slug }}</p>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
             <label class="text-sm font-medium text-gray-500">Kategori</label>
             <p class="text-base mt-1">{{ productDetail.product_categories?.name || '-' }}</p>
-          </div>
-          <div>
-            <label class="text-sm font-medium text-gray-500">Merchant</label>
-            <p class="text-base mt-1">{{ productDetail.merchants?.name || '-' }}</p>
           </div>
         </div>
 
@@ -64,7 +53,7 @@
             <label class="text-sm font-medium text-gray-500">Harga</label>
             <p class="text-base mt-1">{{ getCurrency(productDetail.price) }}</p>
           </div>
-          <div>
+          <div v-if="isCanUpdate">
             <label class="text-sm font-medium text-gray-500">Modal</label>
             <p class="text-base mt-1">{{ getCurrency(productDetail.cost) }}</p>
           </div>

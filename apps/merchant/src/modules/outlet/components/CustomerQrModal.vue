@@ -2,7 +2,7 @@
   <Dialog
     v-model:visible="visible"
     modal
-    :header="`${outlet?.name || 'Outlet'} — QR Code`"
+    :header="`${outlet?.name || 'Outlet'} — QR Outlet`"
     class="w-[92vw] max-w-lg"
   >
     <div class="space-y-4">
