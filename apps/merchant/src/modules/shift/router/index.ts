@@ -31,6 +31,34 @@ export default [
     }
   },
   {
+    path: `${PREFIX_ROUTE_PATH}/cash`,
+    name: `${PREFIX_ROUTE_NAME}-cash`,
+    component: () => import('@/modules/shift/pages/CashDrawer.vue'),
+    meta: {
+      title: 'Kas Laci',
+      layout: 'default',
+      isBack: true,
+      permission: PERMISSIONS,
+      breadcrumbs: [
+        {
+          label: 'Beranda',
+          route: '/landing',
+          isActive: false,
+        },
+        {
+          label: 'Buka/Tutup Kasir',
+          route: PREFIX_ROUTE_PATH,
+          isActive: false,
+        },
+        {
+          label: 'Kas Laci',
+          route: `${PREFIX_ROUTE_PATH}/cash`,
+          isActive: true,
+        },
+      ]
+    }
+  },
+  {
     path: `${PREFIX_ROUTE_PATH}/detail/:id`,
     name: `${PREFIX_ROUTE_NAME}-detail`,
     component: () => import('@/modules/shift/pages/detail.vue'),
