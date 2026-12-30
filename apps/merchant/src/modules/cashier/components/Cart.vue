@@ -291,21 +291,21 @@
         </div>
         <div
           v-else
-          class="flex gap-2"
+          class="grid grid-cols-2 gap-2"
         >
           <Button
             label="Bayar Nanti"
             size="medium"
             severity="secondary"
             variant="outlined"
-            class="flex-1"
+            fluid
             :disabled="isCanCheckout || isCreatingOrder"
             @click="onCreateOrder"
           />
           <Button
             label="Lanjut Bayar"
             size="medium"
-            class="flex-[1.35]"
+            fluid
             :disabled="isCanCheckout"
             @click="openPaymentModal"
           />
