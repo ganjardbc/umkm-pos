@@ -185,7 +185,7 @@ onMounted(() => {
 }
 
 .pos__content {
-  @apply relative flex-1 space-y-4;
+  @apply relative flex-1 min-w-0 space-y-4;
 }
 
 .pos__cart {
