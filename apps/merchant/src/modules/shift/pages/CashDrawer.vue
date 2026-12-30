@@ -1,5 +1,18 @@
 <template>
   <div class="w-full space-y-4">
+    <div class="flex items-center gap-3">
+      <Button
+        severity="secondary"
+        icon="pi pi-arrow-left"
+        size="small"
+        aria-label="Kembali"
+        @click="router.back()"
+      />
+      <h1 class="text-2xl font-extrabold tracking-tight text-gray-900 dark:text-gray-50">
+        Kas Laci
+      </h1>
+    </div>
+
     <UiLoading v-if="loading" message="Memuat kas laci..." />
 
     <UiCard v-else-if="loadError" class="py-10 text-center">
