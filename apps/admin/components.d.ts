@@ -54,6 +54,7 @@ declare module 'vue' {
     UiLoading: typeof import('./../../packages/ui/src/components/UiLoading.vue')['default']
     UiPagination: typeof import('./../../packages/ui/src/components/UiPagination.vue')['default']
     UiPercentage: typeof import('./../../packages/ui/src/components/UiPercentage.vue')['default']
+    UiQtyStepper: typeof import('./../../packages/ui/src/components/UiQtyStepper.vue')['default']
     UiSearch: typeof import('./../../packages/ui/src/components/UiSearch.vue')['default']
     UiSidebarMenu: typeof import('./../../packages/ui/src/components/UiSidebarMenu.vue')['default']
     UiSidebarMenuItem: typeof import('./../../packages/ui/src/components/UiSidebarMenuItem.vue')['default']
@@ -61,6 +62,7 @@ declare module 'vue' {
     UiSidebarProfile: typeof import('./../../packages/ui/src/components/UiSidebarProfile.vue')['default']
     UiSidebarSubmenuContainer: typeof import('./../../packages/ui/src/components/UiSidebarSubmenuContainer.vue')['default']
     UiSwitch: typeof import('./../../packages/ui/src/components/UiSwitch.vue')['default']
+    UiSwitchCard: typeof import('./../../packages/ui/src/components/UiSwitchCard.vue')['default']
     UiToast: typeof import('./../../packages/ui/src/components/UiToast.vue')['default']
     UiWrapIcon: typeof import('./../../packages/ui/src/components/UiWrapIcon.vue')['default']
   }
