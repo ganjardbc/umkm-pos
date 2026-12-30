@@ -55,63 +55,78 @@
         :description="hasInventoryFilter ? 'Ubah pencarian atau filter.' : 'Produk yang ditambahkan akan tampil di sini.'"
       />
 
-      <UiCard v-else>
-        <DataTable :value="inventory" size="small" scrollable>
-          <Column header="Produk">
-            <template #body="{ data }">
-              <div class="font-medium">{{ data.name || data.products?.name || '-' }}</div>
-              <div class="text-xs text-gray-400">{{ data.product_categories?.name || data.category_name || '-' }}</div>
-            </template>
-          </Column>
-          <Column header="Stok">
-            <template #body="{ data }">
-              <span
-                class="font-semibold"
-                :class="Number(data.stock_qty ?? 0) <= Number(data.min_stock ?? 0) ? 'text-amber-600' : ''"
-              >
-                {{ data.stock_qty ?? 0 }}
-              </span>
-            </template>
-          </Column>
-          <Column header="Batas Min.">
-            <template #body="{ data }">{{ data.min_stock ?? 0 }}</template>
-          </Column>
-          <Column header="Status">
-            <template #body="{ data }">
+      <div v-else class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <UiCard
+          v-for="item in inventory"
+          :key="item.product_id || item.id"
+        >
+          <div class="flex flex-col h-full justify-between gap-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="text-sm font-bold text-gray-900 dark:text-gray-50 truncate">
+                  {{ item.name || item.products?.name || '-' }}
+                </div>
+                <div class="text-xs text-gray-500 dark:text-gray-400 truncate">
+                  {{ item.product_categories?.name || item.category_name || 'Tanpa kategori' }}
+                </div>
+              </div>
               <Tag
-                v-if="Number(data.stock_qty ?? 0) <= 0"
+                v-if="Number(item.stock_qty ?? 0) <= 0"
                 value="Habis"
                 severity="danger"
-                class="text-xs!"
+                class="text-[11px]! shrink-0"
               />
               <Tag
-                v-else-if="Number(data.stock_qty ?? 0) <= Number(data.min_stock ?? 0)"
-                value="Stok Menipis"
+                v-else-if="Number(item.stock_qty ?? 0) <= Number(item.min_stock ?? 0)"
+                value="Menipis"
                 severity="warn"
-                class="text-xs!"
+                class="text-[11px]! shrink-0"
               />
               <Tag
                 v-else
                 value="Aman"
                 severity="success"
-                class="text-xs!"
+                class="text-[11px]! shrink-0"
               />
-            </template>
-          </Column>
-          <Column v-if="isCanAdjust" header="Aksi">
-            <template #body="{ data }">
-              <Button
-                label="Sesuaikan"
-                icon="pi pi-sliders-h"
-                severity="secondary"
-                variant="outlined"
-                size="small"
-                @click="openAdjustStockModal(data)"
-              />
-            </template>
-          </Column>
-        </DataTable>
-      </UiCard>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 rounded-xl bg-gray-50 dark:bg-dark p-3">
+              <div>
+                <div class="text-[11px] text-gray-500 dark:text-gray-400">Stok Saat Ini</div>
+                <div
+                  class="text-base font-extrabold"
+                  :class="
+                    Number(item.stock_qty ?? 0) <= 0
+                      ? 'text-red-600 dark:text-red-400'
+                      : Number(item.stock_qty ?? 0) <= Number(item.min_stock ?? 0)
+                        ? 'text-amber-600 dark:text-amber-400'
+                        : 'text-gray-900 dark:text-gray-50'
+                  "
+                >
+                  {{ item.stock_qty ?? 0 }}
+                </div>
+              </div>
+              <div>
+                <div class="text-[11px] text-gray-500 dark:text-gray-400">Batas Min.</div>
+                <div class="text-base font-bold text-gray-700 dark:text-gray-300">
+                  {{ item.min_stock ?? 0 }}
+                </div>
+              </div>
+            </div>
+
+            <Button
+              v-if="isCanAdjust"
+              label="Sesuaikan Stok"
+              icon="pi pi-sliders-h"
+              severity="secondary"
+              variant="outlined"
+              size="small"
+              fluid
+              @click="openAdjustStockModal(item)"
+            />
+          </div>
+        </UiCard>
+      </div>
 
       <UiPagination
         v-model="inventoryPagination"
@@ -135,27 +150,41 @@
       />
 
       <UiCard v-else>
-        <DataTable :value="stocks" size="small" scrollable>
-          <Column header="Produk">
-            <template #body="{ data }">{{ data.products?.name || '-' }}</template>
-          </Column>
-          <Column header="Perubahan">
-            <template #body="{ data }">
-              <span :class="data.change_qty > 0 ? 'text-green-600' : 'text-red-600'" class="font-semibold">
-                {{ data.change_qty > 0 ? `+${data.change_qty}` : (data.change_qty ?? '-') }}
-              </span>
-            </template>
-          </Column>
-          <Column header="Stok Setelahnya">
-            <template #body="{ data }">{{ data.stock_after ?? '-' }}</template>
-          </Column>
-          <Column header="Alasan">
-            <template #body="{ data }">{{ data.reason || '-' }}</template>
-          </Column>
-          <Column header="Waktu">
-            <template #body="{ data }">{{ formatDateTime(data.created_at) }}</template>
-          </Column>
-        </DataTable>
+        <div class="divide-y divide-gray-100 dark:divide-gray-800">
+          <div
+            v-for="log in stocks"
+            :key="log.id"
+            class="flex items-center justify-between gap-3 py-3 first:pt-1 last:pb-0"
+          >
+            <div class="flex items-center gap-3 min-w-0">
+              <div
+                class="w-10 h-10 shrink-0 rounded-xl flex items-center justify-center text-xs font-extrabold"
+                :class="
+                  log.change_qty > 0
+                    ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400'
+                    : 'bg-red-50 text-red-600 dark:bg-red-950/50 dark:text-red-400'
+                "
+              >
+                {{ log.change_qty > 0 ? `+${log.change_qty}` : (log.change_qty ?? '-') }}
+              </div>
+              <div class="min-w-0">
+                <div class="text-sm font-semibold text-gray-900 dark:text-gray-50 truncate">
+                  {{ log.products?.name || '-' }}
+                </div>
+                <div class="text-xs text-gray-500 dark:text-gray-400 truncate">
+                  {{ log.reason || 'Penyesuaian stok' }} · {{ formatDateTime(log.created_at) }}
+                </div>
+              </div>
+            </div>
+
+            <div class="text-right shrink-0">
+              <div class="text-[11px] text-gray-400">Stok akhir</div>
+              <div class="text-sm font-bold text-gray-900 dark:text-gray-50">
+                {{ log.stock_after ?? '-' }}
+              </div>
+            </div>
+          </div>
+        </div>
       </UiCard>
 
       <UiPagination
