@@ -10,6 +10,7 @@ export type Sale = {
   cash_received?: string | number | null;
   change_amount?: string | number | null;
   discount_amount?: string | number | null;
+  is_offline?: boolean;
   transaction_items: {
     product_name_snapshot: string;
     options_snapshot?: { name: string }[] | null;
@@ -52,6 +53,7 @@ function summary(sale: Sale): [string, string][] {
   if (sale.payment_method === 'cash') {
     rows.push(['Tunai', rupiah(sale.cash_received ?? 0)], ['Kembalian', rupiah(sale.change_amount ?? 0)]);
   }
+  if (sale.is_offline) rows.push(['Mode', 'OFFLINE']);
   return rows;
 }
 

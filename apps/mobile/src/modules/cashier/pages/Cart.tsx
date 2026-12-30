@@ -75,7 +75,8 @@ export default function Cart() {
     <>
       {header}
       <Screen
-        title={`Keranjang (${count})`}
+        title="Keranjang"
+        titleBadge={count ? `${count} item` : undefined}
         footer={
           // Nothing to total or send while empty.
           !lines.length ? undefined : (

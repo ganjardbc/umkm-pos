@@ -7,7 +7,7 @@ import { Icon } from '../../../components/Icon';
 import { QtyStepper } from '../../../components/QtyStepper';
 import { Sheet } from '../../../components/Sheet';
 import { rupiah } from '../../../helpers/format';
-import { colors, font, radius } from '../../../styles/theme';
+import { colors, font, radius, tags } from '../../../styles/theme';
 import * as cart from '../helpers/cart';
 
 export function CartLineCard(props: {
@@ -49,15 +49,18 @@ export function CartLineCard(props: {
           <View style={styles.info}>
             <View style={styles.titleRow}>
               <Text style={styles.name} numberOfLines={2}>{l.name}</Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Hapus ${l.name}`}
-                hitSlop={10}
-                onPress={() => onQty(0)}
-                style={styles.removeBtn}
-              >
-                <Icon name="times" size={13} color={colors.muted} />
-              </Pressable>
+              {/* At 1 the counter's bin already removes the line. */}
+              {l.qty > 1 && (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Hapus ${l.name}`}
+                  hitSlop={10}
+                  onPress={() => onQty(0)}
+                  style={styles.removeBtn}
+                >
+                  <Icon name="times" size={13} color={colors.muted} />
+                </Pressable>
+              )}
             </View>
             {!!l.category && <Text style={styles.category}>{l.category}</Text>}
             {!!l.options.length && (
@@ -80,6 +83,7 @@ export function CartLineCard(props: {
             {l.qty > 1 && (
               <Text style={styles.unitHint}>{rupiah(l.unitPrice)} / item</Text>
             )}
+            {full && <Text style={styles.fullHint}>Stok maksimal</Text>}
           </View>
 
           <QtyStepper
@@ -87,7 +91,8 @@ export function CartLineCard(props: {
             onDecrement={() => onQty(l.qty - 1)}
             onIncrement={() => onQty(l.qty + 1)}
             disableIncrement={full}
-            decrementLabel={`Kurangi ${l.name}`}
+            removes={l.qty === 1}
+            decrementLabel={l.qty === 1 ? `Hapus ${l.name}` : `Kurangi ${l.name}`}
             incrementLabel={`Tambah ${l.name}`}
           />
         </View>
@@ -144,7 +149,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
   image: { width: 52, height: 52, borderRadius: radius.md, backgroundColor: colors.imageBg },
   info: { flex: 1, gap: 3 },
-  titleRow: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 },
+  titleRow: { minHeight: 26, flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 },
   name: { flex: 1, fontSize: font.body, fontWeight: '700', color: colors.text, lineHeight: 20 },
   removeBtn: {
     width: 26,
@@ -164,9 +169,10 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 12,
   },
-  priceWrap: { gap: 1 },
+  priceWrap: { flex: 1, gap: 1 },
   subtotal: { fontSize: font.lead, fontWeight: '800', color: colors.primary },
   unitHint: { fontSize: font.caption, color: colors.muted },
+  fullHint: { fontSize: font.caption, fontWeight: '600', color: tags.warn.fg },
 
   noteTrigger: {
     flexDirection: 'row',

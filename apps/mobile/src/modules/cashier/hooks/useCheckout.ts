@@ -32,9 +32,10 @@ export function useCheckout() {
     else showAlert({ title: 'Pesanan tersimpan', tone: 'success' });
   };
 
-  const pay = (how: cart.PaymentMethod | 'pending', received = 0) =>
+  // Orders made at the cashier are offline unless the payment screen says otherwise, same as the web.
+  const pay = (how: cart.PaymentMethod | 'pending', received = 0, isOffline = true) =>
     run(async () => {
-      const sale = await checkout(how, received);
+      const sale = await checkout(how, received, isOffline);
       if (!sale) return;
       // A retried order comes back through here too, so look at what was recorded.
       if (sale.payment_method === 'pending') openOrder(sale.id);

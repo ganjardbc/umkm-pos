@@ -36,7 +36,7 @@ type Cart = Stored & {
   setCustomer(customer: Ref | null): void;
   setAddTo(addTo: AddTo | null): void;
   /** Resolves with the recorded transaction, or nothing if a send is already running. */
-  checkout(method: cart.PaymentMethod | 'pending', cashReceived: number): Promise<Sale | undefined>;
+  checkout(method: cart.PaymentMethod | 'pending', cashReceived: number, isOffline: boolean): Promise<Sale | undefined>;
   /** Sends the cart to the order in `addTo` and resolves with its id. */
   addToOrder(): Promise<string | undefined>;
   discardPending(): void;
@@ -89,7 +89,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     if (ready && !current.pending) save({ ...current, ...change });
   };
 
-  const checkout = async (method: cart.PaymentMethod | 'pending', cashReceived: number) => {
+  const checkout = async (method: cart.PaymentMethod | 'pending', cashReceived: number, isOffline: boolean) => {
     if (!ready || !outlet || busy.current) return;
     busy.current = true;
     try {
@@ -106,6 +106,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
           discount: outlet.permissions.includes(DISCOUNT) ? current.discount : null,
           method,
           cashReceived,
+          isOffline,
           tableId: current.table?.id,
           customerId: current.customer?.id,
         });
