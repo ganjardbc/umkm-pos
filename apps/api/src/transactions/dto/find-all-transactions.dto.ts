@@ -61,7 +61,8 @@ export class FindAllTransactionsDto extends PaginationDto {
   table_id?: string;
 
   @ApiPropertyOptional({
-    description: 'Filter by payment method (cash, qris, debit, e-wallet, pending)',
+    description:
+      'Filter by payment method (cash, qris, debit, e-wallet, pending)',
     example: 'pending',
   })
   @IsOptional()
@@ -69,7 +70,8 @@ export class FindAllTransactionsDto extends PaginationDto {
   payment_method?: string;
 
   @ApiPropertyOptional({
-    description: 'Filter transactions created on or after this date (ISO string or YYYY-MM-DD)',
+    description:
+      'Filter transactions created on or after this date (ISO string or YYYY-MM-DD)',
     example: '2026-12-29',
   })
   @IsOptional()
@@ -77,7 +79,8 @@ export class FindAllTransactionsDto extends PaginationDto {
   start_date?: string;
 
   @ApiPropertyOptional({
-    description: 'Filter transactions created on or before this date (ISO string or YYYY-MM-DD)',
+    description:
+      'Filter transactions created on or before this date (ISO string or YYYY-MM-DD)',
     example: '2026-12-29',
   })
   @IsOptional()
