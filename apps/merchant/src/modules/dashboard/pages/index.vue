@@ -1,74 +1,80 @@
 <template>
-  <div class="w-full space-y-4">
-    <!-- Page Header -->
-    <DatePicker
-      v-model="dateRange"
-      selection-mode="range"
-      :max-date="new Date()"
-      date-format="yy-mm-dd"
-      show-button-bar
-      :manual-input="false"
-      placeholder="Pilih rentang tanggal"
-      showIcon
-      class="w-full"
-    />
+  <div class="w-full space-y-6">
+    <!-- Top Overview: Greeting, Today Sales, Kas Laci, Quick Actions, Onboarding -->
+    <DashboardHomeSection />
 
-    <!-- Validation Error Message -->
-    <Message 
-      v-if="dateRangeError" 
-      severity="error" 
-      size="small"
-      variant="simple"
-    >
-      {{ dateRangeError }}
-    </Message>
+    <!-- Analytics & Reports Section -->
+    <div class="space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-base font-bold text-gray-900 dark:text-gray-50">
+            Laporan &amp; Analitik
+          </h2>
+          <p class="text-xs text-gray-500 dark:text-gray-400">
+            Ringkasan penjualan berdasarkan rentang tanggal terpilih.
+          </p>
+        </div>
 
-    <!-- Summary Stats -->
-    <SummaryStats
-      :sales-today="salesToday"
-      :transactions-today="transactionsToday"
-      :low-stock-count="lowStockCount"
-      :active-shifts-count="activeShiftsCount"
-      :show-active-shifts="shiftRequired"
-      :loading="statsLoading"
-    />
+        <DatePicker
+          v-model="dateRange"
+          selection-mode="range"
+          :max-date="new Date()"
+          date-format="yy-mm-dd"
+          show-button-bar
+          :manual-input="false"
+          placeholder="Pilih rentang tanggal"
+          showIcon
+          class="w-full sm:w-72"
+        />
+      </div>
 
-    <!-- Sales Summary Chart -->
-    <SalesSummaryChart
-      :data="salesSummaryData"
-      :loading="salesSummaryLoading"
-      :error="salesSummaryError"
-      title="Ringkasan Penjualan"
-      @retry="retrySalesSummary"
-    />
+      <!-- Validation Error Message -->
+      <Message
+        v-if="dateRangeError"
+        severity="error"
+        size="small"
+        variant="simple"
+      >
+        {{ dateRangeError }}
+      </Message>
 
-    <!-- Daily Reports Chart - Wider -->
-    <DailyReportsChart
-      :data="dailyReportsData"
-      :loading="dailyReportsLoading"
-      :error="dailyReportsError"
-      title="Tren Penjualan Harian"
-      @retry="retryDailyReports"
-    />
-
-    <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
-      <!-- Top Products Chart -->
-      <TopProductsChart
-        :data="topProductsData"
-        :loading="topProductsLoading"
-        :error="topProductsError"
-        title="Produk Terlaris"
-        @retry="retryTopProducts"
+      <!-- Sales Summary Chart -->
+      <SalesSummaryChart
+        :data="salesSummaryData"
+        :loading="salesSummaryLoading"
+        :error="salesSummaryError"
+        title="Ringkasan Penjualan"
+        @retry="retrySalesSummary"
       />
 
-      <!-- Outlet Comparison Chart -->
-      <OutletComparisonChart
-        :data="outletComparisonData"
-        :loading="outletComparisonLoading"
-        :error="outletComparisonError"
-        title="Perbandingan Outlet"
-        @retry="retryOutletComparison"
+      <!-- Daily Reports Chart - Wider -->
+      <DailyReportsChart
+        :data="dailyReportsData"
+        :loading="dailyReportsLoading"
+        :error="dailyReportsError"
+        title="Tren Penjualan Harian"
+        @retry="retryDailyReports"
       />
+
+      <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+        <!-- Top Products Chart -->
+        <TopProductsChart
+          :data="topProductsData"
+          :loading="topProductsLoading"
+          :error="topProductsError"
+          title="Produk Terlaris"
+          @retry="retryTopProducts"
+        />
+
+        <!-- Outlet Comparison Chart -->
+        <OutletComparisonChart
+          :data="outletComparisonData"
+          :loading="outletComparisonLoading"
+          :error="outletComparisonError"
+          title="Perbandingan Outlet"
+          @retry="retryOutletComparison"
+        />
+      </div>
     </div>
   </div>
 </template>
@@ -88,35 +94,21 @@ import {
   getTopProducts,
   getOutletComparison,
 } from '@/modules/dashboard/services/api.ts';
-import { getListInventory } from '@/modules/stock/services/api.ts';
-import { getListShift } from '@/modules/shift/services/api.ts';
-import { useShift } from '@/modules/shift/composables/useShift.ts';
 import SalesSummaryChart from '@/modules/dashboard/components/SalesSummaryChart.vue';
 import DailyReportsChart from '@/modules/dashboard/components/DailyReportsChart.vue';
 import TopProductsChart from '@/modules/dashboard/components/TopProductsChart.vue';
 import OutletComparisonChart from '@/modules/dashboard/components/OutletComparisonChart.vue';
-import SummaryStats from '@/modules/dashboard/components/SummaryStats.vue';
-
-// Setting is loaded by the default layout
-const { shiftRequired } = useShift();
+import DashboardHomeSection from '@/modules/dashboard/components/DashboardHomeSection.vue';
 
 // Date range state
 const dateRange = ref<Date[] | null>(null);
 const dateRangeError = ref<string | null>(null);
-
-// Summary stats states
-const salesToday = ref<number>(0);
-const transactionsToday = ref<number>(0);
-const lowStockCount = ref<number>(0);
-const activeShiftsCount = ref<number>(0);
-const statsLoading = ref<boolean>(false);
 
 // Chart data states
 const salesSummaryData = ref<SalesSummaryResponse['data'] | null>(null);
 const dailyReportsData = ref<DailyReportsResponse['data'] | null>(null);
 const topProductsData = ref<TopProductsResponse['data'] | null>(null);
 const outletComparisonData = ref<OutletComparisonResponse['data'] | null>(null);
-// const dashboardOverviewData = ref<DashboardResponse['data'] | null>(null);
 
 // Loading states
 const salesSummaryLoading = ref<boolean>(false);
@@ -132,9 +124,6 @@ const outletComparisonError = ref<string | null>(null);
 
 const outlet = getOutlet();
 
-/**
- * Format a Date object to YYYY-MM-DD format for API calls
- */
 function formatDate(date: Date): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -142,9 +131,6 @@ function formatDate(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
-/**
- * Initialize date range to last 30 days
- */
 const initializeDateRange = () => {
   const end = new Date();
   const start = new Date();
@@ -152,10 +138,6 @@ const initializeDateRange = () => {
   dateRange.value = [start, end];
 };
 
-/**
- * Validate date range
- * Returns true if valid, false otherwise and sets error message
- */
 const validateDateRange = (): boolean => {
   dateRangeError.value = null;
 
@@ -207,87 +189,16 @@ const params = computed(() => {
   };
 });
 
-/**
- * Fetch summary stats (Sales Today, Transactions Today, Low Stock Items, Active Shifts)
- */
-const fetchSummaryStats = async () => {
-  statsLoading.value = true;
-  try {
-    const todayStr = formatDate(new Date());
-    
-    // Fetch sales summary for today
-    const summaryParams = {
-      date_from: todayStr,
-      date_to: todayStr,
-      outlet_id: outlet?.id,
-    };
-
-    // Fetch low stock inventory count
-    const inventoryParams = {
-      outlet_id: outlet?.id,
-      low_stock_only: 'true',
-      limit: 1, // We only need the total count from metadata
-    };
-
-    // Fetch active shifts
-    const shiftParams = {
-      outlet_id: outlet?.id,
-      status: 'open',
-      limit: 1, // We only need the total count from metadata
-    };
-
-    const [summaryRes, inventoryRes, shiftsRes] = await Promise.allSettled([
-      getSalesSummary(summaryParams),
-      getListInventory(inventoryParams),
-      getListShift(shiftParams),
-    ]);
-
-    if (summaryRes.status === 'fulfilled') {
-      salesToday.value = summaryRes.value.total_sales;
-      transactionsToday.value = summaryRes.value.total_transactions;
-    } else {
-      console.error('Failed to fetch today\'s sales summary:', summaryRes.reason);
-      salesToday.value = 0;
-      transactionsToday.value = 0;
-    }
-
-    if (inventoryRes.status === 'fulfilled') {
-      lowStockCount.value = inventoryRes.value.data?.data?.meta?.total ?? 0;
-    } else {
-      console.error('Failed to fetch low stock count:', inventoryRes.reason);
-      lowStockCount.value = 0;
-    }
-
-    if (shiftsRes.status === 'fulfilled') {
-      activeShiftsCount.value = shiftsRes.value.data?.data?.meta?.total ?? 0;
-    } else {
-      console.error('Failed to fetch active shifts count:', shiftsRes.reason);
-      activeShiftsCount.value = 0;
-    }
-  } catch (error) {
-    console.error('Error fetching summary stats:', error);
-  } finally {
-    statsLoading.value = false;
-  }
-};
-
-/**
- * Fetch all reports data from API endpoints
- * Each endpoint is called independently with individual error handling
- * All requests are made in parallel for better performance
- */
 const fetchAllReports = async () => {
   if (!params.value) {
     return;
   }
 
-  // Set all loading states to true
   salesSummaryLoading.value = true;
   dailyReportsLoading.value = true;
   topProductsLoading.value = true;
   outletComparisonLoading.value = true;
 
-  // Clear all error states
   salesSummaryError.value = null;
   dailyReportsError.value = null;
   topProductsError.value = null;
@@ -300,7 +211,6 @@ const fetchAllReports = async () => {
     getOutletComparison(params.value),
   ]);
 
-  // Handle sales summary result
   if (results[0].status === 'fulfilled') {
     salesSummaryData.value = results[0].value;
   } else {
@@ -311,7 +221,6 @@ const fetchAllReports = async () => {
   }
   salesSummaryLoading.value = false;
 
-  // Handle daily reports result
   if (results[1].status === 'fulfilled') {
     dailyReportsData.value = results[1].value;
   } else {
@@ -322,7 +231,6 @@ const fetchAllReports = async () => {
   }
   dailyReportsLoading.value = false;
 
-  // Handle top products result
   if (results[2].status === 'fulfilled') {
     topProductsData.value = results[2].value;
   } else {
@@ -333,7 +241,6 @@ const fetchAllReports = async () => {
   }
   topProductsLoading.value = false;
 
-  // Handle outlet comparison result
   if (results[3].status === 'fulfilled') {
     outletComparisonData.value = results[3].value;
   } else {
@@ -345,9 +252,6 @@ const fetchAllReports = async () => {
   outletComparisonLoading.value = false;
 };
 
-/**
- * Retry functions for each chart
- */
 const retrySalesSummary = async () => {
   if (!params.value) return;
 
@@ -393,7 +297,7 @@ const retryTopProducts = async () => {
   try {
     topProductsData.value = await getTopProducts({
       ...params.value,
-      limit: 10
+      limit: 10,
     });
   } catch (error) {
     topProductsError.value = error instanceof Error
@@ -423,9 +327,6 @@ const retryOutletComparison = async () => {
   }
 };
 
-/**
- * Watch for date range changes and validate
- */
 watch(dateRange, () => {
   if (dateRange.value && dateRange.value.length === 2) {
     const isValid = validateDateRange();
@@ -437,7 +338,6 @@ watch(dateRange, () => {
 
 onMounted(() => {
   initializeDateRange();
-  fetchSummaryStats();
 });
 </script>
 
