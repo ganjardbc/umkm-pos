@@ -100,11 +100,120 @@
       </div>
     </div>
 
+    <div v-else-if="mode === 'open'" class="space-y-4">
+      <!-- Hero (mirrors mobile OpeningCashCard) -->
+      <div class="space-y-2.5 pt-0.5">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0 flex-1 space-y-1">
+            <h3 class="text-xl font-extrabold tracking-tight text-gray-900 dark:text-gray-50">
+              Kasir Belum Dibuka
+            </h3>
+            <p class="text-sm leading-5 text-gray-500 dark:text-gray-400">
+              Masukkan saldo kas awal di laci untuk mulai melayani transaksi.
+            </p>
+          </div>
+          <div class="w-12 h-12 shrink-0 rounded-full bg-primary-50 dark:bg-primary-900 flex items-center justify-center">
+            <i class="pi pi-wallet text-xl! text-primary dark:text-primary-200" />
+          </div>
+        </div>
+        <div
+          v-if="displayOutletName"
+          class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gray-100 dark:bg-dark border border-gray-200 dark:border-white/10 text-xs font-semibold text-gray-600 dark:text-gray-300"
+        >
+          <i class="pi pi-shop text-[11px]!" />
+          <span>{{ displayOutletName }}</span>
+        </div>
+      </div>
+
+      <!-- Opening Cash Input Card -->
+      <div class="rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-dark-secondary p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <label
+            for="open-shift-cash"
+            class="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400"
+          >
+            Kas Awal di Laci
+          </label>
+          <button
+            v-if="amount !== null"
+            type="button"
+            class="text-xs font-bold text-primary dark:text-primary-400 hover:underline cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            :disabled="submitting"
+            @click="amount = null"
+          >
+            Reset
+          </button>
+        </div>
+
+        <InputNumber
+          v-model="amount"
+          input-id="open-shift-cash"
+          mode="currency"
+          currency="IDR"
+          locale="id-ID"
+          :min="0"
+          :max-fraction-digits="0"
+          fluid
+          autofocus
+          :disabled="submitting"
+          placeholder="Rp0"
+          input-class="text-2xl! font-extrabold! py-3.5! px-3.5! rounded-xl! bg-gray-50! dark:bg-dark! border-gray-200! dark:border-white/10!"
+        />
+
+        <div class="flex flex-wrap gap-2">
+          <button
+            v-if="suggestedRounded > 0"
+            type="button"
+            :disabled="submitting"
+            class="px-3 py-1.5 rounded-full border text-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            :class="
+              amount === suggestedRounded
+                ? 'border-primary bg-primary-50 text-primary font-bold dark:bg-primary-900 dark:text-primary-200 dark:border-primary-400'
+                : 'border-gray-300 bg-gray-50 text-gray-900 font-semibold hover:bg-gray-100 dark:border-white/15 dark:bg-dark dark:text-gray-100 dark:hover:bg-white/5'
+            "
+            @click="amount = suggestedRounded"
+          >
+            Kas Akhir ({{ formatCash(suggestedRounded) }})
+          </button>
+          <button
+            v-for="preset in OPENING_PRESETS"
+            :key="preset.value"
+            type="button"
+            :disabled="submitting"
+            class="px-3 py-1.5 rounded-full border text-xs transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            :class="
+              amount === preset.value
+                ? 'border-primary bg-primary-50 text-primary font-bold dark:bg-primary-900 dark:text-primary-200 dark:border-primary-400'
+                : 'border-gray-200 bg-white text-gray-600 font-semibold hover:bg-gray-50 dark:border-white/10 dark:bg-dark-secondary dark:text-gray-300 dark:hover:bg-white/5'
+            "
+            @click="amount = preset.value"
+          >
+            {{ preset.label }}
+          </button>
+        </div>
+
+        <div
+          v-if="suggestedRounded > 0 && diffFromSuggested !== 0"
+          class="flex items-center gap-2 rounded-lg bg-amber-50 dark:bg-amber-950/40 px-2.5 py-2 text-xs font-medium text-amber-800 dark:text-amber-300"
+        >
+          <i class="pi pi-info-circle text-xs! shrink-0" />
+          <span>
+            Selisih dari kas akhir sebelumnya:
+            {{ diffFromSuggested > 0 ? `+${formatCash(diffFromSuggested)}` : `−${formatCash(Math.abs(diffFromSuggested))}` }}
+          </span>
+        </div>
+      </div>
+
+      <Message v-if="errorMessage" severity="error" size="small">
+        {{ errorMessage }}
+      </Message>
+    </div>
+
     <div v-else class="space-y-3">
-      <Message v-if="mode === 'close' && unpaidCount" severity="warn" size="small">
+      <Message v-if="unpaidCount" severity="warn" size="small">
         Ada {{ unpaidCount }} pesanan belum dibayar. Anda tetap bisa menutup kasir.
       </Message>
-      <UiFormGroup :label="mode === 'open' ? 'Kas Awal' : 'Kas Akhir'" variant="vertical">
+      <UiFormGroup label="Kas Akhir" variant="vertical">
         <InputNumber
           v-model="amount"
           mode="currency"
@@ -115,14 +224,8 @@
           :disabled="submitting"
           placeholder="Masukkan nominal (boleh 0)"
         />
-        <small v-if="mode === 'open' && suggestedOpening !== null && suggestedOpening !== undefined" class="text-gray-500 dark:text-gray-400">
-          Terisi dari kas akhir terakhir ({{ formatCash(suggestedOpening) }}).
-          <template v-if="amount !== null && amount !== suggestedOpening">
-            Selisih {{ formatCash(amount - suggestedOpening) }}.
-          </template>
-        </small>
       </UiFormGroup>
-      <div v-if="mode === 'close'" class="space-y-2">
+      <div class="space-y-2">
         <Button
           :label="showCounter ? 'Sembunyikan hitung pecahan' : 'Hitung pecahan uang'"
           icon="pi pi-calculator"
@@ -150,31 +253,51 @@
     </div>
 
     <template #footer>
-      <template v-if="summary">
+      <div v-if="summary" class="grid grid-cols-2 gap-2.5 w-full">
         <Button
           label="Bagikan"
           icon="pi pi-share-alt"
           severity="secondary"
           variant="outlined"
+          fluid
           @click="shareSummary"
         />
-        <Button label="Selesai" @click="visible = false" />
-      </template>
-      <template v-else>
+        <Button label="Selesai" fluid @click="visible = false" />
+      </div>
+      <div v-else-if="mode === 'open'" class="grid grid-cols-2 gap-2.5 w-full">
         <Button
           label="Batal"
           severity="secondary"
           variant="outlined"
+          fluid
           :disabled="submitting"
           @click="visible = false"
         />
         <Button
-          :label="mode === 'open' ? 'Buka Kasir' : 'Tutup Kasir'"
+          label="Buka Kasir"
+          fluid
           :loading="submitting"
           :disabled="submitting || amount === null"
           @click="onSubmit"
         />
-      </template>
+      </div>
+      <div v-else class="grid grid-cols-2 gap-2.5 w-full">
+        <Button
+          label="Batal"
+          severity="secondary"
+          variant="outlined"
+          fluid
+          :disabled="submitting"
+          @click="visible = false"
+        />
+        <Button
+          label="Tutup Kasir"
+          fluid
+          :loading="submitting"
+          :disabled="submitting || amount === null"
+          @click="onSubmit"
+        />
+      </div>
     </template>
   </Dialog>
 </template>
@@ -199,9 +322,18 @@ const props = defineProps<{
   submit: (amount: number) => Promise<any>;
   // Open mode: last closing cash of the outlet, prefilled into the input.
   suggestedOpening?: number | null;
+  // Open mode: optional outlet name override for the hero pill.
+  outletName?: string;
   // Close mode: unpaid orders found at the outlet; warns but never blocks.
   unpaidCount?: number | null;
 }>();
+
+const OPENING_PRESETS = [
+  { label: 'Rp0', value: 0 },
+  { label: 'Rp100rb', value: 100000 },
+  { label: 'Rp200rb', value: 200000 },
+  { label: 'Rp500rb', value: 500000 },
+];
 
 // Pecahan rupiah (kertas dan logam) for the cash counter.
 const DENOMINATIONS = [100000, 50000, 20000, 10000, 5000, 2000, 1000, 500, 200, 100];
@@ -221,13 +353,25 @@ const summary = ref<any>(null);
 
 watch(visible, (v) => {
   if (v) {
-    amount.value = props.mode === 'open' ? (props.suggestedOpening ?? null) : null;
+    amount.value = props.mode === 'open'
+      ? (props.suggestedOpening !== null && props.suggestedOpening !== undefined
+        ? Math.round(props.suggestedOpening)
+        : null)
+      : null;
     errorMessage.value = '';
     summary.value = null;
     counts.value = {};
     showCounter.value = false;
   }
 });
+
+const displayOutletName = computed(() => props.outletName || getOutlet()?.name || '');
+const suggestedRounded = computed(() =>
+  props.suggestedOpening && props.suggestedOpening > 0 ? Math.round(props.suggestedOpening) : 0,
+);
+const diffFromSuggested = computed(() =>
+  suggestedRounded.value > 0 && amount.value !== null ? amount.value - suggestedRounded.value : 0,
+);
 
 const header = computed(() => {
   if (summary.value) return 'Ringkasan Tutup Kasir';
