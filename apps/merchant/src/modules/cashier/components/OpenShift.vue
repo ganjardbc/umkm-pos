@@ -1,26 +1,28 @@
 <template>
   <div class="open-shift">
     <!-- Shift is open, held by another cashier -->
-    <div v-if="mode === 'taken'" class="open-shift__content">
-      <div class="w-full flex items-center gap-3">
-        <div class="w-12 h-12 shrink-0 rounded-full bg-primary-50 dark:bg-dark flex items-center justify-center text-primary dark:text-primary-400 font-bold text-lg">
+    <UiCard v-if="mode === 'taken'" class="w-full max-w-md p-6! sm:p-7! gap-5!">
+      <div class="flex items-center gap-3.5 w-full">
+        <div class="w-13 h-13 shrink-0 rounded-2xl bg-primary-50 dark:bg-primary-900 flex items-center justify-center text-primary dark:text-primary-200 font-extrabold text-xl">
           {{ ownerInitial }}
         </div>
-        <div class="min-w-0 flex-1">
-          <h1 class="text-base font-bold truncate">
+        <div class="min-w-0 flex-1 space-y-0.5">
+          <div class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-primary dark:text-primary-400">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+            Shift Berjalan
+          </div>
+          <h1 class="text-lg font-extrabold text-gray-900 dark:text-gray-50 truncate">
             {{ ownerName }} sedang bertugas
           </h1>
-          <p v-if="openedLabel" class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+          <p v-if="openedLabel" class="text-xs text-gray-500 dark:text-gray-400">
             Dibuka {{ openedLabel }}
           </p>
         </div>
       </div>
 
-      <Divider class="my-0!" />
-
-      <p class="w-full text-sm text-gray-600 dark:text-gray-300">
-        Minta <b>{{ ownerName }}</b> menambahkan Anda dari layar Shift.
-      </p>
+      <div class="rounded-xl bg-gray-50 dark:bg-dark border border-gray-200/80 dark:border-white/10 p-3.5 text-sm text-gray-600 dark:text-gray-300 w-full">
+        Minta <b>{{ ownerName }}</b> menambahkan Anda dari menu <b>Shift</b> agar dapat melayani transaksi.
+      </div>
 
       <Button
         label="Muat Ulang"
@@ -28,16 +30,16 @@
         fluid
         @click="emit('reload')"
       />
-    </div>
+    </UiCard>
 
     <!-- Shift is closed, user has no permission to open -->
-    <div v-else-if="!canOpenShift" class="open-shift__content">
-      <div class="open-shift__icon open-shift__icon--warn">
-        <i class="pi pi-lock text-2xl text-amber-600 dark:text-amber-400" />
+    <UiCard v-else-if="!canOpenShift" class="w-full max-w-md p-6! sm:p-7! gap-5! items-center text-center">
+      <div class="w-16 h-16 flex items-center justify-center rounded-2xl bg-amber-50 dark:bg-amber-950/40 ring-1 ring-amber-200/70 dark:ring-amber-900/50">
+        <i class="pi pi-lock text-2xl! text-amber-600 dark:text-amber-400" />
       </div>
 
-      <div class="space-y-2 text-center">
-        <h1 class="text-xl font-bold">
+      <div class="space-y-1.5">
+        <h1 class="text-xl font-extrabold text-gray-900 dark:text-gray-50">
           Kasir Belum Tersedia
         </h1>
         <p class="text-sm text-gray-500 dark:text-gray-400">
@@ -53,32 +55,38 @@
         fluid
         @click="emit('reload')"
       />
-    </div>
+    </UiCard>
 
     <!-- Shift is closed, user can open -->
-    <div v-else class="open-shift__content">
-      <div class="open-shift__icon open-shift__icon--primary">
-        <i class="pi pi-shop text-2xl text-primary dark:text-primary-400" />
-      </div>
+    <UiCard v-else class="w-full max-w-md p-6! sm:p-7! gap-5!">
+      <div class="flex items-start justify-between gap-4 w-full">
+        <div class="min-w-0 flex-1 space-y-1.5">
+          <div
+            v-if="outlet?.name"
+            class="inline-flex items-center gap-1.5 rounded-full bg-gray-100 dark:bg-dark border border-gray-200/80 dark:border-white/10 px-2.5 py-0.5 text-[11px] font-semibold text-gray-600 dark:text-gray-300"
+          >
+            <i class="pi pi-shop text-[10px]!" />
+            <span class="truncate">{{ outlet.name }}</span>
+          </div>
+          <h1 class="text-2xl font-extrabold tracking-tight text-gray-900 dark:text-gray-50">
+            Kasir Belum Dibuka
+          </h1>
+          <p class="text-sm text-gray-500 dark:text-gray-400 leading-relaxed">
+            Buka kasir dulu dan catat kas awal di laci untuk mulai menerima transaksi.
+          </p>
+        </div>
 
-      <div class="space-y-2 text-center">
-        <h1 class="text-xl font-bold">
-          Belum bisa berjualan
-        </h1>
-        <p class="text-sm text-gray-500 dark:text-gray-400">
-          Buka kasir dulu untuk menerima transaksi
-          <template v-if="outlet?.name">
-            di <b>{{ outlet.name }}</b>
-          </template>.
-        </p>
+        <div class="w-13 h-13 shrink-0 rounded-2xl bg-primary-50 dark:bg-primary-900 flex items-center justify-center">
+          <i class="pi pi-wallet text-2xl! text-primary dark:text-primary-200" />
+        </div>
       </div>
 
       <div
         v-if="suggestedOpening !== null"
-        class="w-full pt-3 border-t border-gray-200 dark:border-gray-700 flex items-center justify-between text-sm"
+        class="w-full rounded-xl bg-gray-50 dark:bg-dark border border-gray-200/80 dark:border-white/10 px-4 py-3 flex items-center justify-between gap-2"
       >
-        <span class="text-gray-500 dark:text-gray-400">Kas akhir terakhir</span>
-        <span class="font-bold text-gray-900 dark:text-gray-50">{{ getCurrency(suggestedOpening) }}</span>
+        <span class="text-xs font-medium text-gray-500 dark:text-gray-400">Kas akhir terakhir</span>
+        <span class="text-base font-extrabold text-gray-900 dark:text-gray-50">{{ getCurrency(suggestedOpening) }}</span>
       </div>
 
       <Button
@@ -88,7 +96,7 @@
         :disabled="!outlet?.id"
         @click="openDialog"
       />
-    </div>
+    </UiCard>
 
     <CashDialog
       v-model:visible="showDialog"
@@ -107,6 +115,7 @@ import { CREATE as SHIFT_CREATE } from '@/modules/shift/services/rbac.ts';
 import { showToast } from '@umkm-pos/ui/helpers/toast';
 import { getCurrency } from '@umkm-pos/ui/helpers/utils';
 import CashDialog from '@/modules/shift/components/CashDialog.vue';
+import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 
 const props = withDefaults(
   defineProps<{
@@ -185,21 +194,5 @@ onMounted(() => {
 .open-shift {
   @apply w-full flex items-center justify-center p-4;
   min-height: calc(100dvh - 104px);
-}
-
-.open-shift__content {
-  @apply w-full max-w-sm flex flex-col items-center gap-5 p-8 rounded-lg border border-gray-200 bg-white dark:border-dark-secondary dark:bg-dark-secondary;
-}
-
-.open-shift__icon {
-  @apply w-20 h-20 flex items-center justify-center rounded-full;
-}
-
-.open-shift__icon--primary {
-  @apply bg-primary-50 dark:bg-dark;
-}
-
-.open-shift__icon--warn {
-  @apply bg-amber-50 dark:bg-dark;
 }
 </style>

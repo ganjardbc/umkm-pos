@@ -1,18 +1,52 @@
 <template>
-  <div
-    class="flex items-center gap-x-4 gap-y-1 flex-wrap px-3 py-2 rounded-lg border border-green-500/40 bg-green-50 dark:bg-dark-secondary text-sm"
-  >
-    <span class="flex items-center gap-2 font-semibold">
-      <span class="w-2.5 h-2.5 rounded-full bg-green-500 shrink-0" />
-      Kasir buka, {{ currentShift.shift_owner?.name || '-' }}
-    </span>
-    <span class="text-gray-600 dark:text-gray-400">Sejak {{ formatTime(currentShift.start_time) }}</span>
-    <span class="text-gray-600 dark:text-gray-400">Kas awal {{ formatCash(currentShift.opening_cash) }}</span>
-    <span class="text-gray-600 dark:text-gray-400">{{ currentShift.total_transactions || 0 }} transaksi</span>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="flex flex-wrap items-center gap-2.5 min-w-0">
+      <h1 class="text-2xl font-extrabold tracking-tight text-gray-900 dark:text-gray-50">
+        Kasir
+      </h1>
 
-    <div v-if="canUpdate" class="ml-auto flex gap-2">
-      <Button v-if="isShiftUserCanManage" label="Catat Kas" icon="pi pi-wallet" size="small" severity="secondary" @click="showCashEntry = true" />
-      <Button v-if="canCloseShift" label="Tutup Kasir" size="small" severity="danger" @click="startClose" />
+      <div
+        v-if="showStatus"
+        class="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1 rounded-full border border-gray-200/90 bg-white px-3 py-1 text-xs shadow-2xs dark:border-white/10 dark:bg-dark-secondary"
+      >
+        <span class="inline-flex items-center gap-1.5 font-semibold text-gray-900 dark:text-gray-50">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+          <span class="truncate max-w-36">{{ currentShift.shift_owner?.name || 'Buka' }}</span>
+        </span>
+        <span class="text-gray-300 dark:text-white/15">•</span>
+        <span class="text-gray-500 dark:text-gray-400">
+          {{ formatTime(currentShift.start_time) }}
+        </span>
+        <span class="text-gray-300 dark:text-white/15">•</span>
+        <span class="text-gray-500 dark:text-gray-400">
+          {{ currentShift.total_transactions || 0 }} trx
+        </span>
+        <span class="hidden sm:inline text-gray-300 dark:text-white/15">•</span>
+        <span class="hidden sm:inline text-gray-500 dark:text-gray-400">
+          Kas {{ formatCash(currentShift.opening_cash) }}
+        </span>
+      </div>
+    </div>
+
+    <div v-if="showStatus && canUpdate" class="flex items-center gap-2 shrink-0">
+      <Button
+        v-if="isShiftUserCanManage"
+        label="Catat Kas"
+        icon="pi pi-wallet"
+        size="small"
+        severity="secondary"
+        variant="outlined"
+        @click="showCashEntry = true"
+      />
+      <Button
+        v-if="canCloseShift"
+        label="Tutup Kasir"
+        icon="pi pi-lock"
+        size="small"
+        severity="danger"
+        variant="outlined"
+        @click="startClose"
+      />
     </div>
 
     <CashEntryDialog
@@ -20,7 +54,12 @@
       :submit="(data) => addCashEntry(currentShift.id, data)"
       @saved="reload"
     />
-    <CashDialog v-model:visible="showClose" mode="close" :unpaid-count="unpaidCount" :submit="onClose" />
+    <CashDialog
+      v-model:visible="showClose"
+      mode="close"
+      :unpaid-count="unpaidCount"
+      :submit="onClose"
+    />
   </div>
 </template>
 
@@ -35,6 +74,15 @@ import CashEntryDialog from '@/modules/shift/components/CashEntryDialog.vue';
 import CashDialog from '@/modules/shift/components/CashDialog.vue';
 import { formatTime } from '@umkm-pos/ui/helpers/utils';
 import { showToast } from '@umkm-pos/ui/helpers/toast';
+
+withDefaults(
+  defineProps<{
+    showStatus?: boolean;
+  }>(),
+  {
+    showStatus: true,
+  },
+);
 
 const { currentShift, fetchShift, isShiftUserCanManage, canCloseShift } = useShift();
 

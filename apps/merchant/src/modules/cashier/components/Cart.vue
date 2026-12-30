@@ -1,8 +1,8 @@
 <template>
-  <div
-    class="pos-cart pos-cart--animation"
+  <UiCard
+    class="pos-cart pos-cart--animation p-0! gap-0!"
     :class="{
-      'pos-cart--mobile': !isWeb,
+      'pos-cart--mobile rounded-none!': !isWeb,
       'pos-cart--desktop': isWeb,
       'pos-cart--open': showCartMobile
     }"
@@ -336,12 +336,12 @@
         'post-cart__footer--mobile': isMobile,
       }"
     >
-      <div class="pos-cart__section space-y-3">
+      <div class="pos-cart__section space-y-3 bg-gray-50/60 dark:bg-dark">
         <div class="flex items-center justify-between">
-          <span class="text-sm text-gray-500 dark:text-gray-400">
+          <span class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
             Total ({{ posStore.cartItemCount }} item)
           </span>
-          <span class="text-lg font-extrabold text-primary dark:text-primary-400">
+          <span class="text-xl font-extrabold tracking-tight text-primary dark:text-primary-400">
             {{ getCurrency(posStore.cartTotal) }}
           </span>
         </div>
@@ -351,7 +351,7 @@
         >
           <Button
             label="Tambah ke Pesanan"
-            size="medium"
+            icon="pi pi-plus"
             fluid
             :disabled="posStore.cartItems.length === 0 || isAddingItems"
             @click="onAddItemsToOrder"
@@ -359,11 +359,10 @@
         </div>
         <div
           v-else
-          class="grid grid-cols-2 gap-2"
+          class="grid grid-cols-2 gap-2.5"
         >
           <Button
             label="Bayar Nanti"
-            size="medium"
             severity="secondary"
             variant="outlined"
             fluid
@@ -372,7 +371,6 @@
           />
           <Button
             label="Lanjut Bayar"
-            size="medium"
             fluid
             :disabled="isCanCheckout"
             @click="openPaymentModal"
@@ -380,7 +378,7 @@
         </div>
       </div>
     </div>
-  </div>
+  </UiCard>
 
   <!-- Mobile Cart Trigger -->
   <div
@@ -936,15 +934,15 @@ watch(() => transactionForm.value.payment_method, (method: string) => {
 @import '@umkm-pos/ui/styles/themes.css';
 
 .pos-cart {
-  @apply w-full flex flex-col justify-between bg-white dark:bg-dark-secondary;
+  @apply w-full flex flex-col justify-between;
 }
 
 .pos-cart--desktop {
-  @apply sticky top-[80px] self-start h-[calc(100dvh-104px)] border border-gray-200 dark:border-dark-secondary rounded-lg overflow-hidden;
+  @apply sticky! top-[80px]! self-start! h-[calc(100dvh-104px)]! border! border-gray-200/80! dark:border-white/10! overflow-hidden;
 }
 
 .pos-cart--mobile {
-  @apply fixed top-0 h-full -right-full xl:right-0 xl:z-0 bg-white dark:bg-dark-secondary;
+  @apply fixed! top-0! h-full! -right-full xl:right-0 xl:z-0;
   z-index: 100;
 }
 
