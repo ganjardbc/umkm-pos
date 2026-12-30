@@ -940,7 +940,7 @@ watch(() => transactionForm.value.payment_method, (method: string) => {
 }
 
 .pos-cart--desktop {
-  @apply sticky top-[72px] h-[calc(100vh-90px)] border border-gray-200 dark:border-dark-secondary rounded-lg overflow-hidden;
+  @apply sticky top-[80px] self-start h-[calc(100dvh-104px)] border border-gray-200 dark:border-dark-secondary rounded-lg overflow-hidden;
 }
 
 .pos-cart--mobile {

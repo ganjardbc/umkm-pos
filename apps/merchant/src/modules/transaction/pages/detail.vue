@@ -550,7 +550,7 @@ onMounted(() => {
 }
 
 .transaction-detail__aside {
-  @apply min-w-0 xl:sticky xl:top-[88px] xl:self-start;
+  @apply min-w-0 xl:sticky xl:top-[80px] xl:self-start;
 }
 
 .transaction-detail__empty {

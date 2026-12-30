@@ -184,7 +184,7 @@ onMounted(() => {
 
 .open-shift {
   @apply w-full flex items-center justify-center p-4;
-  min-height: calc(100vh - 90px);
+  min-height: calc(100dvh - 104px);
 }
 
 .open-shift__content {
