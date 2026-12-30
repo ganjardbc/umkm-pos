@@ -54,7 +54,10 @@
           />
         </div>
         <Divider />
-        <div class="space-y-2">
+        <div class="space-y-1">
+          <div class="px-2 pb-1 text-[11px] font-medium text-gray-500 dark:text-gray-400">
+            Akun
+          </div>
           <router-link
             v-for="link in allLinks"
             :key="link.to"

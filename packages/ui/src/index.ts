@@ -30,6 +30,7 @@ export { default as UiWrapIcon } from './components/UiWrapIcon.vue';
 
 // Composables
 export { useDarkMode } from './composables/useDarkMode';
+export type { ThemeMode } from './composables/useDarkMode';
 export { useFileUpload } from './composables/useFileUpload';
 export { useGlobalConfirm } from './composables/useGlobalConfirm';
 export { useGlobalLoading } from './composables/useGlobalLoading';
