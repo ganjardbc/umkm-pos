@@ -4,6 +4,7 @@ import { Image, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Icon } from '../components/Icon';
+import { TabIcon, type TabIconName } from '../components/TabIcon';
 import { useAuth } from '../helpers/auth';
 import { colors } from '../styles/theme';
 import { common } from '../styles/common';
@@ -13,20 +14,24 @@ import { SHIFT_READ } from '../modules/shift/services/rbac';
 import { READ } from '../modules/transaction/services/rbac';
 
 export default function TabsLayout() {
-  const { session, outlet, request } = useAuth();
+  const { session, outlet, request, refreshOutlets } = useAuth();
   const insets = useSafeAreaInsets();
   const { unread } = useNotifications();
 
   // Catches an expired or deactivated session at launch: request() signs out on 401.
   useEffect(() => {
     request('/auth/profile').catch(() => {});
+    // Offline or refused: keep what the login saved.
+    refreshOutlets().catch(() => {});
   }, []);
 
   if (!session || !outlet) return null;
   const many = session.outlets.length > 1;
 
-  const icon = (name: 'desktop' | 'list' | 'clock' | 'ellipsis') =>
-    ({ color }: { color: React.ComponentProps<typeof Icon>['color'] }) => <Icon name={name} color={color} size={18} />;
+  const tabIcon = (name: TabIconName) =>
+    ({ color, focused }: { color: React.ComponentProps<typeof Icon>['color']; focused: boolean }) => (
+      <TabIcon name={name} color={color} focused={focused} />
+    );
 
   return (
     <Tabs
@@ -38,7 +43,9 @@ export default function TabsLayout() {
         tabBarStyle: { paddingTop: 8, paddingHorizontal: 12, height: 57 + insets.bottom },
         headerTitle: '',
         headerLeft: () => (
-          <Image accessibilityLabel="insell.id" resizeMode="contain" source={require('../../assets/insell-logo.png')} style={common.headerLogo} />
+          <Pressable accessibilityRole="button" accessibilityLabel="Halaman utama insell.id" onPress={() => router.navigate('/')}>
+            <Image resizeMode="contain" source={require('../../assets/insell-logo.png')} style={common.headerLogo} />
+          </Pressable>
         ),
         headerShadowVisible: false,
         // Height includes the status bar; the extra over the default 44 is the top and bottom breathing room.
@@ -78,12 +85,13 @@ export default function TabsLayout() {
         ),
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Kasir', tabBarIcon: icon('desktop') }} />
+      <Tabs.Screen name="index" options={{ title: 'Home', tabBarIcon: tabIcon('home') }} />
+      <Tabs.Screen name="cashier" options={{ title: 'Kasir', tabBarIcon: tabIcon('cashier') }} />
       <Tabs.Screen
         name="transactions"
         options={{
           title: 'Transaksi',
-          tabBarIcon: icon('list'),
+          tabBarIcon: tabIcon('transactions'),
           href: outlet.permissions.includes(READ) ? undefined : null,
         }}
       />
@@ -91,11 +99,11 @@ export default function TabsLayout() {
         name="shift"
         options={{
           title: 'Shift',
-          tabBarIcon: icon('clock'),
+          tabBarIcon: tabIcon('shift'),
           href: outlet.permissions.includes(SHIFT_READ) ? undefined : null,
         }}
       />
-      <Tabs.Screen name="menu" options={{ title: 'Lainnya', tabBarIcon: icon('ellipsis') }} />
+      <Tabs.Screen name="menu" options={{ title: 'Akun', tabBarIcon: tabIcon('account') }} />
     </Tabs>
   );
 }

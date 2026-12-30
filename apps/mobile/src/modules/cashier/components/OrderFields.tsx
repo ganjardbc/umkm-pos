@@ -1,29 +1,74 @@
 import { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { ErrorText } from '../../../components/ErrorText';
-import { ErrorRetry } from '../../../components/ErrorRetry';
-import { LoadingOverlay } from '../../../components/LoadingOverlay';
-import { useAuth } from '../../../helpers/auth';
-import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
-import { Field } from '../../../components/Field';
-import { Icon } from '../../../components/Icon';
+import { ErrorRetry } from '../../../components/ErrorRetry';
+import { ErrorText } from '../../../components/ErrorText';
+import { Icon, type IconName } from '../../../components/Icon';
+import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { PickerModal } from '../../../components/PickerModal';
-import { common } from '../../../styles/common';
-import { colors } from '../../../styles/theme';
-import { CUSTOMER_CREATE, CUSTOMER_READ, TABLE_READ } from '../../transaction/services/rbac';
+import { SearchInput } from '../../../components/SearchInput';
+import { useAuth } from '../../../helpers/auth';
 import { lostAnswer } from '../../../services/api';
+import { colors, font, radius } from '../../../styles/theme';
+import { CUSTOMER_CREATE, CUSTOMER_READ, TABLE_READ } from '../../transaction/services/rbac';
 import { useCart } from '../stores/cart-context';
 
 type Table = { id: string; name: string; code?: string | null };
 type Customer = { id: string; name: string; phone?: string | null };
 
-/** Icon only, so the label is spoken. hitSlop keeps the 44pt touch target. */
-function AddButton({ label, onPress }: { label: string; onPress: () => void }) {
+function PickerRow({
+  icon,
+  label,
+  value,
+  placeholder,
+  onPress,
+  onClear,
+  bordered,
+}: {
+  icon: IconName;
+  label: string;
+  value?: string;
+  placeholder: string;
+  onPress: () => void;
+  onClear?: () => void;
+  bordered?: boolean;
+}) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={7} onPress={onPress} style={[common.round, { width: 30, height: 30 }]}>
-      <Icon name="plus" size={12} color={colors.primary} />
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.row,
+        bordered && styles.rowBorder,
+        pressed && styles.rowPressed,
+      ]}
+    >
+      <View style={[styles.iconBox, value && styles.iconBoxActive]}>
+        <Icon name={icon} size={15} color={value ? colors.primary : colors.muted} />
+      </View>
+      <View style={styles.rowBody}>
+        <Text style={styles.rowLabel}>{label}</Text>
+        <Text style={value ? styles.rowValue : styles.rowPlaceholder} numberOfLines={1}>
+          {value ?? placeholder}
+        </Text>
+      </View>
+      {value && onClear ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Hapus ${label}`}
+          hitSlop={10}
+          onPress={(e) => {
+            e.stopPropagation();
+            onClear();
+          }}
+          style={styles.clearBtn}
+        >
+          <Icon name="times" size={12} color={colors.muted} />
+        </Pressable>
+      ) : (
+        <Icon name="chevronRight" size={13} color={colors.faint} />
+      )}
     </Pressable>
   );
 }
@@ -87,30 +132,47 @@ export function OrderFields() {
     setCreating(false);
   };
 
-  if (!tables.length && !tablesError && !can(CUSTOMER_READ)) return null;
+  const hasTables = tables.length > 0;
+  const hasCustomer = can(CUSTOMER_READ);
+  if (!hasTables && !tablesError && !hasCustomer) return null;
 
   return (
-    <Card>
-      {!!tables.length && (
-        <View style={common.between}>
-          <Text style={[common.message, { flex: 1 }]}>Meja: {table?.name ?? '-'}</Text>
-          {table && <Button small title="Hapus" variant="text" onPress={() => setTable(null)} />}
-          <AddButton label="Pilih meja" onPress={() => setPicking('table')} />
-        </View>
-      )}
-      {can(CUSTOMER_READ) && (
-        <View style={common.between}>
-          <Text style={[common.message, { flex: 1 }]}>Pelanggan: {customer?.name ?? '-'}</Text>
-          {customer && <Button small title="Hapus" variant="text" onPress={() => setCustomer(null)} />}
-          <AddButton label="Pilih pelanggan" onPress={() => setPicking('customer')} />
-        </View>
-      )}
-      {!!tablesError && <ErrorRetry message={`Gagal memuat meja. ${tablesError}`} onRetry={loadTables} />}
+    <View style={styles.section}>
+      <Text style={styles.sectionTitle}>Detail Pesanan (Opsional)</Text>
+      <Card style={styles.card}>
+        {hasTables && (
+          <PickerRow
+            icon="shop"
+            label="Meja"
+            value={table?.name}
+            placeholder="Pilih meja"
+            onPress={() => setPicking('table')}
+            onClear={() => setTable(null)}
+          />
+        )}
+        {hasCustomer && (
+          <PickerRow
+            icon="user"
+            label="Pelanggan"
+            value={customer?.name}
+            placeholder="Pilih atau tambah pelanggan"
+            onPress={() => setPicking('customer')}
+            onClear={() => setCustomer(null)}
+            bordered={hasTables}
+          />
+        )}
+        {!!tablesError && (
+          <View style={styles.errorWrap}>
+            <ErrorRetry message={`Gagal memuat meja. ${tablesError}`} onRetry={loadTables} />
+          </View>
+        )}
+      </Card>
+
       {picking === 'table' && (
         <PickerModal
-          title="Pilih meja"
+          title="Pilih Meja"
           selected={table?.id}
-          confirmTitle="Pakai Meja Ini"
+          emptyTitle="Belum ada meja aktif"
           items={tables.map((t) => ({ id: t.id, label: t.name, hint: t.code ?? undefined }))}
           onClose={() => setPicking(null)}
           onPick={(id) => {
@@ -122,21 +184,34 @@ export function OrderFields() {
       )}
       {picking === 'customer' && (
         <PickerModal
-          title="Pilih pelanggan"
+          title="Pilih Pelanggan"
+          avatar
           selected={customer?.id}
-          confirmTitle="Pakai Pelanggan Ini"
-          items={customers?.map((c) => ({ id: c.id, label: c.name, hint: c.phone ?? undefined })) ?? null}
+          emptyTitle={search.trim() ? 'Pelanggan tidak ditemukan' : 'Belum ada pelanggan'}
+          emptyDescription={
+            search.trim() && can(CUSTOMER_CREATE)
+              ? 'Tap tombol tambah di atas untuk langsung membuat pelanggan baru.'
+              : 'Cari berdasarkan nama atau nomor telepon.'
+          }
+          items={customers?.map((c) => ({ id: c.id, label: c.name, hint: c.phone || 'Tanpa nomor HP' })) ?? null}
           error={searchError ? { message: searchError, onRetry: () => setAttempt((n) => n + 1) } : undefined}
-          onClose={() => setPicking(null)}
+          onClose={() => {
+            setPicking(null);
+            setSearch('');
+            setCreateError('');
+          }}
           onPick={(id) => {
             const found = customers?.find((c) => c.id === id);
             if (found) setCustomer({ id, name: found.name });
             setPicking(null);
+            setSearch('');
           }}
           header={
             <>
-              <Field
-                label="Cari nama atau telepon"
+              <SearchInput
+                label="Cari nama atau telepon pelanggan"
+                placeholder="Cari nama atau nomor HP..."
+                placeholderTextColor={colors.faint}
                 onChangeText={(text) => {
                   setSearch(text);
                   setCreateError('');
@@ -144,7 +219,25 @@ export function OrderFields() {
                 value={search}
               />
               {can(CUSTOMER_CREATE) && !!search.trim() && (
-                <Button title={`Tambah "${search.trim()}"`} variant="outline" disabled={creating} onPress={create} />
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={creating}
+                  onPress={create}
+                  style={({ pressed }) => [
+                    styles.quickAdd,
+                    pressed && { opacity: 0.8 },
+                    creating && { opacity: 0.5 },
+                  ]}
+                >
+                  <View style={styles.quickAddIcon}>
+                    <Icon name="plus" size={12} color={colors.white} />
+                  </View>
+                  <View style={styles.quickAddBody}>
+                    <Text style={styles.quickAddLabel}>Tambah pelanggan baru</Text>
+                    <Text style={styles.quickAddName} numberOfLines={1}>{search.trim()}</Text>
+                  </View>
+                  <Icon name="chevronRight" size={12} color={colors.primary} />
+                </Pressable>
               )}
               {!!createError && <ErrorText>{createError}</ErrorText>}
               <LoadingOverlay visible={creating} label="Menyimpan..." />
@@ -152,6 +245,73 @@ export function OrderFields() {
           }
         />
       )}
-    </Card>
+    </View>
   );
 }
+
+const styles = StyleSheet.create({
+  section: { gap: 8 },
+  sectionTitle: {
+    fontSize: font.caption,
+    fontWeight: '700',
+    color: colors.muted,
+    textTransform: 'uppercase',
+    letterSpacing: 0.6,
+    paddingHorizontal: 2,
+  },
+  card: { paddingVertical: 0, paddingHorizontal: 0, gap: 0, overflow: 'hidden' },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+  },
+  rowBorder: { borderTopWidth: 1, borderTopColor: colors.divider },
+  rowPressed: { backgroundColor: colors.imageBg },
+  iconBox: {
+    width: 34,
+    height: 34,
+    borderRadius: radius.md,
+    backgroundColor: colors.imageBg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconBoxActive: { backgroundColor: colors.primary50 },
+  rowBody: { flex: 1, gap: 1 },
+  rowLabel: { fontSize: font.caption, color: colors.muted },
+  rowValue: { fontSize: font.body, fontWeight: '600', color: colors.text },
+  rowPlaceholder: { fontSize: font.body, color: colors.faint },
+  clearBtn: {
+    width: 26,
+    height: 26,
+    borderRadius: radius.full,
+    backgroundColor: colors.imageBg,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  errorWrap: { padding: 12 },
+
+  quickAdd: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: radius.xl,
+    backgroundColor: colors.primary50,
+    borderWidth: 1,
+    borderColor: colors.primary,
+  },
+  quickAddIcon: {
+    width: 28,
+    height: 28,
+    borderRadius: radius.full,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quickAddBody: { flex: 1, gap: 1 },
+  quickAddLabel: { fontSize: font.caption, fontWeight: '600', color: colors.primary },
+  quickAddName: { fontSize: font.body, fontWeight: '700', color: colors.text },
+});

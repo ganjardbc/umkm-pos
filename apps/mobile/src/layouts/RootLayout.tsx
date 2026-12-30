@@ -6,6 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { Platform, Text, View } from 'react-native';
 
+import { DialogHost } from '../components/ConfirmDialog';
 import { Loading } from '../components/Loading';
 import { api } from '../services/api';
 import { AuthProvider, useAuth } from '../helpers/auth';
@@ -45,6 +46,7 @@ export default function RootLayout() {
           <Screens />
         </NotificationProvider>
       </CartProvider>
+      <DialogHost />
       <StatusBar style="dark" />
     </AuthProvider>
   );
@@ -85,14 +87,42 @@ function Screens() {
         <Stack.Screen name="customers/[id]" options={{ title: 'Detail' }} />
         <Stack.Screen name="products/index" options={{ title: 'Produk' }} />
         <Stack.Screen name="products/[id]" options={{ title: 'Detail' }} />
+        <Stack.Screen name="products/new" options={{ title: 'Produk' }} />
+        <Stack.Screen name="products/import" options={{ title: 'Impor' }} />
+        <Stack.Screen name="products/edit/[id]" options={{ title: 'Ubah' }} />
+        <Stack.Screen name="categories/index" options={{ title: 'Kategori' }} />
+        <Stack.Screen name="stock/index" options={{ title: 'Stok' }} />
+        <Stack.Screen name="stock/opname" options={{ title: 'Opname' }} />
+        <Stack.Screen name="dashboard" options={{ title: 'Dashboard' }} />
+        <Stack.Screen name="reports/sales" options={{ title: 'Penjualan' }} />
+        <Stack.Screen name="reports/outlets" options={{ title: 'Outlet' }} />
+        <Stack.Screen name="reports/shift-daily" options={{ title: 'Shift Harian' }} />
+        <Stack.Screen name="reports/exports" options={{ title: 'Export' }} />
+        <Stack.Screen name="shift/cash" options={{ title: 'Kas Laci' }} />
+        <Stack.Screen name="shift/history" options={{ title: 'Riwayat' }} />
         <Stack.Screen name="shift/[id]" options={{ title: 'Detail' }} />
-        <Stack.Screen name="profile/edit" options={{ title: 'Edit' }} />
+        <Stack.Screen name="profile/edit" options={{ title: 'Ubah' }} />
+        <Stack.Screen name="profile/password" options={{ title: 'Kata Sandi' }} />
+        <Stack.Screen name="profile/pin" options={{ title: 'PIN' }} />
+        <Stack.Screen name="profile/email" options={{ title: 'Email' }} />
+        <Stack.Screen name="profile/deactivate" options={{ title: 'Akun' }} />
+        <Stack.Screen name="merchant/index" options={{ title: 'Merchant' }} />
+        <Stack.Screen name="merchant/edit" options={{ title: 'Ubah' }} />
+        <Stack.Screen name="outlet/index" options={{ title: 'Outlet' }} />
+        <Stack.Screen name="outlet/new" options={{ title: 'Outlet' }} />
+        <Stack.Screen name="outlet/[id]" options={{ title: 'Detail' }} />
+        <Stack.Screen name="outlet/edit/[id]" options={{ title: 'Ubah' }} />
+        <Stack.Screen name="users/index" options={{ title: 'Pengguna' }} />
+        <Stack.Screen name="users/new" options={{ title: 'Pengguna' }} />
+        <Stack.Screen name="users/[id]" options={{ title: 'Detail' }} />
+        <Stack.Screen name="users/edit/[id]" options={{ title: 'Ubah' }} />
       </Stack.Protected>
       <Stack.Protected guard={!!session}>
         <Stack.Screen name="outlets" options={{ presentation: 'modal', headerShown: false }} />
       </Stack.Protected>
       <Stack.Protected guard={!session}>
         <Stack.Screen name="login" options={{ title: 'Masuk', headerShown: false }} />
+        <Stack.Screen name="register" options={{ title: 'Daftar', headerShown: false }} />
       </Stack.Protected>
       {/* Open without login so printing can be tested without a reachable API. */}
       <Stack.Screen name="printer" options={{ title: 'Printer' }} />

@@ -1,17 +1,29 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Button } from '../../../components/Button';
 import { Field } from '../../../components/Field';
 import { SelectField } from '../../../components/SelectField';
+import { Sheet } from '../../../components/Sheet';
 import { Tabs } from '../../../components/Tabs';
+import { rupiah } from '../../../helpers/format';
 import { toNumber } from '../../../helpers/number';
 import { cashReason, REASON_CODES } from '../helpers/summary';
 
 export type CashEntry = { type: 'in' | 'out'; amount: number; reason: string; reason_code?: string };
 
 /** `onSubmit` resolves true when recorded, which clears the form. */
-export function CashEntryForm({ busy, initialType = 'in', onSubmit }: { busy: boolean; initialType?: 'in' | 'out'; onSubmit: (entry: CashEntry) => Promise<boolean> }) {
+export function CashEntryForm({
+  busy,
+  initialType = 'in',
+  onSubmit,
+  onClose,
+}: {
+  busy: boolean;
+  initialType?: 'in' | 'out';
+  onSubmit: (entry: CashEntry) => Promise<boolean>;
+  onClose: () => void;
+}) {
   const [type, setType] = useState<'in' | 'out'>(initialType);
   const [code, setCode] = useState('');
   const [amount, setAmount] = useState('');
@@ -27,7 +39,22 @@ export function CashEntryForm({ busy, initialType = 'in', onSubmit }: { busy: bo
   };
 
   return (
-    <View style={{ gap: 12 }}>
+    <Sheet
+      title="Catat Kas"
+      busy={busy}
+      onClose={onClose}
+      footer={
+        <View style={styles.footerRow}>
+          <Button title="Batal" variant="secondary" disabled={busy} onPress={onClose} style={styles.flexBtn} />
+          <Button
+            title={busy ? 'Menyimpan...' : 'Simpan'}
+            disabled={busy || !toNumber(amount) || !reason}
+            onPress={submit}
+            style={styles.flexBtn}
+          />
+        </View>
+      }
+    >
       <Tabs
         items={[{ value: 'in', label: 'Kas Masuk' }, { value: 'out', label: 'Kas Keluar' }]}
         selected={type}
@@ -44,9 +71,19 @@ export function CashEntryForm({ busy, initialType = 'in', onSubmit }: { busy: bo
         value={code || 'none'}
         onChange={(id) => setCode(id === 'none' ? '' : id)}
       />
-      <Field label="Nominal (Rp)" keyboardType="number-pad" onChangeText={setAmount} value={amount} />
+      <Field
+        label="Nominal (Rp)"
+        keyboardType="number-pad"
+        placeholder="Rp0"
+        onChangeText={(text) => setAmount(text.replace(/\D/g, ''))}
+        value={amount ? rupiah(amount) : ''}
+      />
       <Field label="Alasan" maxLength={255} onChangeText={setTyped} value={typed} />
-      <Button title={busy ? 'Menyimpan...' : 'Catat kas'} disabled={busy || !toNumber(amount) || !reason} onPress={submit} />
-    </View>
+    </Sheet>
   );
 }
+
+const styles = StyleSheet.create({
+  footerRow: { flexDirection: 'row', gap: 10 },
+  flexBtn: { flex: 1 },
+});

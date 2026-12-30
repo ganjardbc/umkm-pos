@@ -2,8 +2,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 
-import { api, ApiError, type RequestOptions } from '../services/api';
-import { toOutlets, type Outlet, type RbacEntry } from './session';
+import { api, ApiError, downloadBinary, type RequestOptions } from '../services/api';
+import type { RegisterPayload } from '../modules/auth/helpers/register';
+import { fromUserRole, toOutlets, type Outlet, type RbacEntry, type UserRoleRow } from './session';
 
 // The tokens are secret (Keychain/Keystore). The rest is not, and can outgrow SecureStore.
 const TOKEN_KEY = 'APP_TOKEN';
@@ -26,10 +27,17 @@ type Auth = {
   outlet: Outlet | null;
   notice: string;
   signIn(email: string, password: string): Promise<void>;
+  register(payload: RegisterPayload): Promise<void>;
   signOut(): Promise<void>;
+  /** Signs out and says why on the login screen. */
+  endSession(notice: string): Promise<void>;
   selectOutlet(id: string): Promise<void>;
+  renameMerchant(merchantName: string): Promise<void>;
   renameUser(userName: string): Promise<void>;
+  /** Re-reads outlets and permissions, so role changes apply without signing in again. */
+  refreshOutlets(): Promise<void>;
   request<T>(path: string, options?: RequestOptions): Promise<T>;
+  download(path: string): Promise<ArrayBuffer>;
 };
 
 const AuthContext = createContext<Auth | null>(null);
@@ -105,8 +113,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await Promise.all([dropTokens(), AsyncStorage.removeItem(SESSION_KEY)]);
   };
 
-  const signIn = async (email: string, password: string) => {
-    const data = await api<LoginResponse>('/auth/login', { method: 'POST', body: { email, password } });
+  const endSession = async (reason: string) => {
+    setNotice(reason);
+    await signOut();
+  };
+
+  const applyLogin = async (data: LoginResponse) => {
     const outlets = toOutlets(data.rbac);
     if (!outlets.length) throw new Error('Akun ini belum punya akses ke outlet mana pun.');
     const next: Session = {
@@ -121,6 +133,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await saveProfile(next);
     setNotice('');
     setSession(next);
+  };
+
+  const signIn = async (email: string, password: string) => {
+    const data = await api<LoginResponse>('/auth/login', { method: 'POST', body: { email, password } });
+    await applyLogin(data);
+  };
+
+  const register = async (payload: RegisterPayload) => {
+    const data = await api<LoginResponse>('/auth/register', { method: 'POST', body: payload });
+    await applyLogin(data);
   };
 
   const selectOutlet = async (id: string) => {
@@ -151,6 +173,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       renewing.current = null;
     }));
 
+  const renameMerchant = async (merchantName: string) => {
+    if (!session) return;
+    const next = { ...session, merchantName };
+    await saveProfile(next);
+    setSession(next);
+  };
+
   const renameUser = async (userName: string) => {
     if (!session) return;
     const next = { ...session, userName };
@@ -173,11 +202,43 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const download = async (path: string) => {
+    const send = () =>
+      downloadBinary(path, { token: tokens.current.access, outletId: session?.outletId ?? undefined });
+    const used = tokens.current.access;
+    try {
+      return await send();
+    } catch (error) {
+      if (!session || !(error instanceof ApiError) || error.status !== 401) throw error;
+      if (tokens.current.access === used) await renew();
+      return send();
+    }
+  };
+
+  const refreshOutlets = async () => {
+    if (!session) return;
+    const { userId } = session;
+    const rows = await request<UserRoleRow[]>(`/rbac/users/${userId}/roles`);
+    const outlets = toOutlets(rows.map(fromUserRole));
+    if (!outlets.length) {
+      await endSession('Akun ini tidak lagi punya akses ke outlet mana pun.');
+      return;
+    }
+    // The session may have changed while waiting: build on the newest one.
+    setSession((current) => {
+      if (current?.userId !== userId) return current;
+      const kept = outlets.some((o) => o.id === current.outletId);
+      const next = { ...current, outlets, outletId: kept ? current.outletId : outlets[0].id };
+      saveProfile(next).catch(() => {});
+      return next;
+    });
+  };
+
   const outlet = session?.outlets.find((o) => o.id === session.outletId) ?? null;
 
   return (
     <AuthContext.Provider
-      value={{ ready, session, outlet, notice, signIn, signOut, selectOutlet, renameUser, request }}
+      value={{ ready, session, outlet, notice, signIn, register, signOut, endSession, selectOutlet, renameMerchant, renameUser, refreshOutlets, request, download }}
     >
       {children}
     </AuthContext.Provider>

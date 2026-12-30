@@ -123,7 +123,7 @@ export class CustomersService {
       data: {
         ...(dto.name !== undefined && { name: dto.name.trim() }),
         ...(phone !== undefined && { phone }),
-        ...(dto.note !== undefined && { note: dto.note.trim() || null }),
+        ...(dto.note !== undefined && { note: dto.note?.trim() || null }),
         updated_by: userId,
         updated_at: new Date(),
       },

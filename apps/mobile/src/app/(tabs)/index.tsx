@@ -1,1 +1,1 @@
-export { default } from '../../modules/cashier/pages/Cashier';
+export { default } from '../../modules/landing/pages/Landing';

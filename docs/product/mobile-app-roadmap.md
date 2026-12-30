@@ -1,35 +1,37 @@
 # Aplikasi Mobile Kasir: Fitur Lanjutan
 
-**Status:** fase 1, 3, 4, 5, dan 6 sudah ditulis, belum diuji di perangkat dengan API berjalan.
+**Status:** fase 1, 3, 4, 5, dan 6 sudah ditulis; uji perangkat belum lengkap. Fase 2 (push) dan 7 (offline) belum dikerjakan.
 
-## Status per 25 Desember 2026
+## Status per 29 Desember 2026
 
-Semua pekerjaan ada di branch `feat/mobile-kasir`, belum digabung ke `main` dan belum dirilis.
+Semua pekerjaan ada di branch `feat/mobile-merchant` (sudah memuat `feat/mobile-kasir`), belum digabung ke `main` dan belum dirilis. Aplikasi tidak lagi khusus kasir: paritas dengan web merchant dikerjakan menurut [rencana paritas](mobile-merchant-plan.md).
 
 ### Sudah dikerjakan
 
 | Area | Isi |
 |---|---|
-| Masuk | Login, pilih outlet, permission per outlet, sesi dengan refresh token, cek versi minimum |
-| Navigasi | Aplikasi langsung membuka Kasir. Tab: Kasir, Transaksi, Shift, Lainnya |
+| Masuk | Login, registrasi merchant, pilih outlet, permission per outlet, sesi dengan refresh token, cek versi minimum |
+| Navigasi | Tab: Home, Kasir, Transaksi, Shift, Akun. Home memuat ringkasan hari ini, Kas Laci, dan semua menu usaha |
 | Kasir | Buka kasir, produk (cari, kategori, opsi, batas stok), keranjang, catatan item, diskon, meja, pelanggan, bayar, bayar nanti, tambah item |
-| Struk dan printer | Cetak BLE, bagikan teks, panduan dan pemberitahuan status di halaman printer |
-| Transaksi | Daftar dengan pencarian dan filter seperti web, detail, bayar, ubah status, batal |
-| Shift | Tab seperti web dengan riwayat dan detail, catat kas, peserta, serah terima, tutup kasir dan ringkasan. Tutup kasir hanya untuk kasir yang bertugas dan owner (API, web, mobile) |
-| Di luar v1 | Ringkasan hari ini di layar Kasir (izin `dashboard.read`), daftar dan detail produk (harga, stok, opsi), sesuaikan stok dari menu Produk, pelanggan, profil (nama, foto) |
+| Struk dan printer | Cetak BLE, bagikan teks, panduan dan status printer |
+| Transaksi | Daftar dengan filter status, pembayaran, sumber, meja, dan tanggal; detail, bayar, ubah status, batal |
+| Shift | Shift berjalan, peserta, serah terima, tutup kasir; Kas Laci dan Riwayat di layar terpisah |
+| Kelola usaha | Produk (termasuk impor), kategori, stok dan opname, pelanggan, merchant, outlet, meja, QR, user dan role |
+| Laporan | Dashboard, penjualan, outlet, shift harian, export |
+| Akun | Profil, foto, kata sandi, PIN, email, nonaktifkan akun |
 | Notifikasi | Lonceng, daftar, tandai dibaca, getar saat aplikasi terbuka |
-| Kualitas UI | Indikator muat, popup saat menyimpan, coba lagi hanya untuk aksi yang aman diulang, satu gaya tampilan kosong |
+| Kualitas UI | Dialog konfirmasi sendiri, tombol utama menempel di bawah, input rupiah berpemisah, indikator muat, satu gaya tampilan kosong |
 
-Typecheck dan `pnpm check` lolos. Aplikasi mobile belum punya lint.
+`typecheck` dan `pnpm check` lolos (29 Desember). CI mobile ada di `.github/workflows/mobile.yml`. Aplikasi mobile belum punya lint.
 
 ### Belum dikerjakan
 
 | Hal | Keterangan |
 |---|---|
-| Uji di perangkat | Fitur lanjutan dan perubahan UI terbaru belum diuji (tab shift, tutup kasir, halaman printer, detail produk), terutama lapisan popup di iOS |
-| Merge dan deploy | `feat/mobile-kasir` belum digabung ke `main` |
+| Uji di perangkat | Lihat status uji di [rencana paritas](mobile-merchant-plan.md). Android, perangkat fisik, dan printer asli termasuk |
+| Celah akses RBAC | `GET /rbac/users/:userId/roles` tidak memfilter merchant; rincian di [rencana paritas](mobile-merchant-plan.md#risiko) |
+| Merge dan deploy | Belum digabung ke `main` |
 | Push notification (fase 2) | Pesanan masuk tidak berbunyi saat aplikasi tertutup |
-| Merchant, ubah dan hapus pelanggan, tambah atau ubah produk, user dan role | Tetap di web |
 | Ganti foto sendiri untuk kasir | Butuh endpoint API baru (`user.update` tidak dimiliki kasir) |
 | Lebih dari 100 user atau outlet | Daftar peserta shift hanya memuat 100 pertama |
 
@@ -42,11 +44,12 @@ Typecheck dan `pnpm check` lolos. Aplikasi mobile belum punya lint.
 
 ### Rencana berikutnya (usulan)
 
-1. **Uji di perangkat** (Android dan iPhone, API berjalan): satu hari kerja penuh, cetak struk, popup di atas sheet, ganti foto profil, pemilih outlet.
-2. **Rilis server:** gabungkan `feat/mobile-kasir` ke `main`. CI men-deploy API dan web otomatis, dan `deploy.sh` menjalankan migrasi `client_ref` dan `refresh_tokens`. Migrasi jalan setelah container API baru menyala, jadi pilih jam sepi dan cek login setelahnya.
-3. **Push notification.**
+1. **Perbaiki celah RBAC** di API.
+2. **Uji di perangkat** (Android dan iPhone, API berjalan): satu hari kerja penuh, cetak struk, popup di atas sheet, export, impor, QR.
+3. **Rilis server:** gabungkan ke `main`. CI men-deploy API dan web otomatis, dan `deploy.sh` menjalankan migrasi `client_ref`, `refresh_tokens`, dan `split_report_permissions`. Migrasi jalan setelah container API baru menyala, jadi pilih jam sepi dan cek login setelahnya. Isi variabel SMTP di server.
+4. **Push notification.**
 
-Saat rilis dilanjutkan, API dan migrasi `client_ref` harus sudah live sebelum build production dibagikan. Langkah rinci ada di [rencana v1, status tahap 5](mobile-app-plan.md#status-tahap-5).
+API dan migrasi harus sudah live sebelum build production dibagikan. Langkah rinci ada di [rencana v1, status tahap 5](mobile-app-plan.md#status-tahap-5).
 
 Lanjutan dari [rencana v1](mobile-app-plan.md). "Fase" di sini terpisah dari "tahap" di rencana v1.
 
@@ -101,8 +104,7 @@ Push notification, suara, notifikasi stok dan shift.
 
 ### Cakupan
 
-- Ganti atau hapus foto profil di Lainnya.
-- Data dan logo merchant dikelola di web.
+- Ganti atau hapus foto profil di tab Akun.
 - Dari galeri, dipotong persegi, JPG/PNG/WebP, maksimal 5 MB.
 - Butuh development build baru (`expo-image-picker`).
 
@@ -125,7 +127,7 @@ Dikerjakan sebelum fase 2 dan 3 karena tidak butuh perubahan API atau build nati
 
 ### Cakupan
 
-- Layar Produk (Lainnya): cari produk, stok outlet aktif, tanda Habis dan Stok Menipis, 20 per halaman.
+- Layar Produk (dari Home): cari produk, stok outlet aktif, tanda Habis dan Stok Menipis, 20 per halaman.
 - Tombol "Sesuaikan Stok": tambah atau kurangi stok, dengan alasan dan catatan, lalu konfirmasi.
 - Alasan dan batasnya sama dengan web. Stok tidak bisa di bawah 0.
 - `POST /stock/adjust` tidak punya idempotency. Kalau jawaban server tidak diterima, aplikasi membaca ulang stok produk dan tidak mengirim ulang sendiri.
@@ -145,13 +147,13 @@ Dikerjakan sebelum fase 2 dan 3 karena tidak butuh perubahan API atau build nati
 
 ### Tidak termasuk
 
-Filter stok menipis, riwayat pergerakan stok, stock opname.
+Filter stok menipis. Riwayat pergerakan dan stock opname kemudian masuk lewat rencana paritas.
 
 ## Fase 5: Pelanggan
 
 ### Cakupan
 
-- Layar Pelanggan (Lainnya): daftar, cari nama atau nomor, 20 per halaman.
+- Layar Pelanggan (dari Home): daftar, cari nama atau nomor, 20 per halaman.
 - Tambah pelanggan: nama, nomor, catatan. Nomor unik per merchant.
 - Detail: telepon, catatan, jumlah transaksi, dan kunjungan terakhir.
 - Kalau jawaban server tidak diterima saat menambah, aplikasi mencari nama itu dan tidak mengirim ulang sendiri.
@@ -171,7 +173,7 @@ Filter stok menipis, riwayat pergerakan stok, stock opname.
 
 ### Tidak termasuk
 
-Ubah dan hapus pelanggan (tetap di web), riwayat transaksi.
+Ubah dan hapus pelanggan kemudian masuk lewat rencana paritas.
 
 ## Fase 6: Refresh token
 
@@ -199,6 +201,7 @@ Berlaku untuk web merchant, web admin, dan mobile.
 
 ## Tetap di web
 
-Merchant, laporan lengkap (rata-rata, tren, produk terlaris, perbandingan outlet, metrik per kasir, filter riwayat shift), export, riwayat stok, modal produk, belanja dan riwayat pelanggan, kelola produk, user dan role, stock opname.
+- Katalog pelanggan (self-order lewat QR); mobile hanya menampilkan dan membagikan QR.
+- Admin platform (`apps/admin`).
 
-Modal hanya disembunyikan di tampilan mobile; API masih mengirimnya ke siapa pun dengan `product.read`.
+Keputusan cakupan lain ada di [rencana paritas](mobile-merchant-plan.md#keputusan-cakupan).

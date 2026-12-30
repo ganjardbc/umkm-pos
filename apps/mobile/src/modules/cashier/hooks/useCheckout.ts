@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert } from 'react-native';
 
+import { showAlert } from '../../../components/ConfirmDialog';
 import { useAuth } from '../../../helpers/auth';
 import { READ } from '../../transaction/services/rbac';
 import * as cart from '../helpers/cart';
@@ -27,9 +27,9 @@ export function useCheckout() {
   };
 
   const openOrder = (id: string) => {
-    router.dismissTo('/');
+    router.dismissTo('/cashier');
     if (outlet?.permissions.includes(READ)) router.push(`/transaction/${id}`);
-    else Alert.alert('Pesanan tersimpan');
+    else showAlert({ title: 'Pesanan tersimpan', tone: 'success' });
   };
 
   const pay = (how: cart.PaymentMethod | 'pending', received = 0) =>
@@ -39,7 +39,7 @@ export function useCheckout() {
       // A retried order comes back through here too, so look at what was recorded.
       if (sale.payment_method === 'pending') openOrder(sale.id);
       else {
-        router.dismissTo('/');
+        router.dismissTo('/cashier');
         router.push('/receipt');
       }
     });

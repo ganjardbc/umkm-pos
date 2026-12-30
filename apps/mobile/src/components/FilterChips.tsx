@@ -31,8 +31,16 @@ export function FilterChips<T extends string | number>(props: {
 }
 
 const styles = StyleSheet.create({
-  chip: { minHeight: 36, justifyContent: 'center', paddingHorizontal: 16, borderRadius: radius.full, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.white },
-  chipOn: { borderColor: colors.primary, backgroundColor: colors.primary },
-  label: { fontSize: font.label, fontWeight: '600', color: colors.text },
-  labelOn: { color: colors.white },
+  chip: {
+    minHeight: 36,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    borderRadius: radius.full,
+    borderWidth: 1,
+    borderColor: colors.divider,
+    backgroundColor: colors.white,
+  },
+  chipOn: { borderColor: colors.primary, backgroundColor: colors.primary50 },
+  label: { fontSize: font.label, fontWeight: '600', color: colors.muted },
+  labelOn: { color: colors.primary600 },
 });

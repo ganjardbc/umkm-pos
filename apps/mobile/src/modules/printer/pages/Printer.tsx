@@ -67,7 +67,21 @@ export default function PrinterTest() {
     });
 
   return (
-    <Screen title="Printer">
+    <Screen
+      title="Printer"
+      footer={
+        tab === 'connect' ? (
+          <View style={{ flexDirection: 'row', gap: 10 }}>
+            <View style={{ flex: 1 }}>
+              <Button title="Cetak struk uji" variant="outline" disabled={busy || !connected} onPress={testPrint} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Button title="Cari printer" disabled={busy} onPress={scan} />
+            </View>
+          </View>
+        ) : undefined
+      }
+    >
       <Tabs
         items={[{ value: 'connect', label: 'Hubungkan' }, { value: 'guide', label: 'Panduan' }]}
         selected={tab}
@@ -93,8 +107,6 @@ export default function PrinterTest() {
               </Card>
             </Pressable>
           ))}
-          <Button title="Cari printer" disabled={busy} onPress={scan} />
-          <Button title="Cetak struk uji" variant="outline" disabled={busy || !connected} onPress={testPrint} />
         </>
       )}
     </Screen>

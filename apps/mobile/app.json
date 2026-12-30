@@ -39,11 +39,12 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Insell Kasir membuka galeri untuk mengganti foto profil.",
+          "photosPermission": "Insell Kasir membuka galeri untuk mengganti foto dan logo.",
           "cameraPermission": false,
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-sharing"
     ],
     "scheme": "insellkasir",
     "extra": {

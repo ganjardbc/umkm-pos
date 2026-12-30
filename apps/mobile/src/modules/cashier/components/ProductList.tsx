@@ -12,7 +12,6 @@ import { OptionDialog } from './OptionDialog';
 import { EmptyState } from '../../../components/EmptyState';
 import { ErrorRetry } from '../../../components/ErrorRetry';
 import { PageTitle } from '../../../components/PageTitle';
-import { TodaySummary } from '../../dashboard/components/TodaySummary';
 import { CartBar } from './CartBar';
 import { ProductCard } from './ProductCard';
 import { common } from '../../../styles/common';
@@ -71,7 +70,6 @@ export function ProductList() {
         ListHeaderComponent={
           <View style={{ gap: 12 }}>
             <PageTitle title="Kasir" />
-            <TodaySummary />
             <SearchInput
               label="Cari produk"
               onChangeText={setSearch}
@@ -86,7 +84,7 @@ export function ProductList() {
           </View>
         }
         ListFooterComponent={fetching > 1 ? <Loading /> : undefined}
-        ListEmptyComponent={error ? undefined : products && !fetching ? <EmptyState icon="box" title={search || category ? 'Produk tidak ditemukan' : 'Belum ada produk'} description={search || category ? 'Coba kata kunci atau kategori lain.' : 'Tambahkan produk lewat web.'} /> : <Loading />}
+        ListEmptyComponent={error ? undefined : products && !fetching ? <EmptyState icon="box" title={search || category ? 'Produk tidak ditemukan' : 'Belum ada produk'} description={search || category ? 'Coba kata kunci atau kategori lain.' : 'Tambahkan produk dari Home, menu Produk.'} /> : <Loading />}
         onEndReached={loadMore}
         renderItem={({ item }) => (
           <ProductCard item={item} inCart={cart.qtyInCart(lines, item.id)} locked={!!pending} onPress={() => press(item)} />
