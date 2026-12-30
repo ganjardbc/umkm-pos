@@ -29,15 +29,13 @@
       <!-- Product Hero & KPI Summary -->
       <UiCard>
         <div class="flex flex-col md:flex-row gap-5">
-          <div class="w-28 h-28 md:w-36 md:h-36 shrink-0 rounded-2xl overflow-hidden border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-dark flex items-center justify-center">
-            <img
-              v-if="productDetail.thumbnail"
-              :src="productDetail.thumbnail"
-              alt="Gambar Produk"
-              class="w-full h-full object-cover"
-            >
-            <i v-else class="pi pi-image text-3xl text-gray-300 dark:text-gray-600" />
-          </div>
+          <UiLazyImage
+            :src="productDetail.thumbnail"
+            :alt="productDetail.name || 'Gambar Produk'"
+            show-error-label
+            class="w-28 h-28 md:w-36 md:h-36 shrink-0 rounded-2xl border border-gray-200 dark:border-gray-800"
+            icon-class="text-3xl text-gray-300 dark:text-gray-600"
+          />
 
           <div class="flex-1 min-w-0 space-y-4">
             <div class="space-y-1.5">
@@ -233,6 +231,7 @@ import { getDetailProduct, getProductStock, postAdjustStock } from '@/modules/pr
 import { PREFIX_ROUTE_NAME } from '@/modules/product-lists/services/constants';
 import { UPDATE, ADJUST } from '@/modules/product-lists/services/rbac';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
+import UiLazyImage from '@umkm-pos/ui/components/UiLazyImage.vue';
 import UiLoading from '@umkm-pos/ui/components/UiLoading.vue';
 import UiSearch from '@umkm-pos/ui/components/UiSearch.vue';
 import UiPagination from '@umkm-pos/ui/components/UiPagination.vue';

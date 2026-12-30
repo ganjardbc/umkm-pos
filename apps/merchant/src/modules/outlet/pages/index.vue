@@ -41,18 +41,13 @@
       >
         <div class="flex items-start justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0 flex-1">
-            <img
-              v-if="outlet.logo"
+            <UiLazyImage
               :src="outlet.logo"
-              alt=""
-              class="w-12 h-12 rounded-lg object-cover shrink-0"
+              :alt="outlet.name"
+              fallback-icon="pi pi-building"
+              class="w-12 h-12 rounded-lg shrink-0"
+              icon-class="text-lg text-gray-400"
             />
-            <div
-              v-else
-              class="w-12 h-12 rounded-lg bg-gray-100 dark:bg-gray-800 flex items-center justify-center shrink-0"
-            >
-              <i class="pi pi-building text-lg text-gray-400" />
-            </div>
             <div class="min-w-0 flex-1">
               <p class="truncate text-sm font-semibold text-slate-900 dark:text-slate-50">
                 {{ outlet.name }}
@@ -117,6 +112,7 @@ import { isHasPermission } from '@/helpers/auth.ts';
 import { PREFIX_ROUTE_NAME } from '@/modules/outlet/services/constants.ts';
 import { CREATE, UPDATE, DELETE } from '@/modules/outlet/services/rbac.ts';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
+import UiLazyImage from '@umkm-pos/ui/components/UiLazyImage.vue';
 import UiSearch from '@umkm-pos/ui/components/UiSearch.vue';
 import UiPagination from '@umkm-pos/ui/components/UiPagination.vue';
 import UiLoading from '@umkm-pos/ui/components/UiLoading.vue';

@@ -29,15 +29,13 @@
         <div class="relative flex flex-col gap-5">
           <div class="flex flex-col md:flex-row md:items-center justify-between gap-5">
             <div class="flex items-start gap-4 min-w-0 flex-1">
-              <div class="w-16 h-16 sm:w-18 sm:h-18 shrink-0 rounded-2xl overflow-hidden bg-white text-primary flex items-center justify-center text-2xl sm:text-3xl font-extrabold shadow-md ring-4 ring-white/20 dark:bg-white/10 dark:text-white dark:ring-white/10">
-                <img
-                  v-if="merchantDetail.logo"
-                  :src="merchantDetail.logo"
-                  :alt="merchantDetail.name"
-                  class="w-full h-full object-cover"
-                >
-                <span v-else>{{ merchantDetail.name?.charAt(0)?.toUpperCase() }}</span>
-              </div>
+              <UiLazyImage
+                :src="merchantDetail.logo"
+                :alt="merchantDetail.name"
+                :fallback-text="merchantDetail.name?.charAt(0)?.toUpperCase()"
+                class="w-16 h-16 sm:w-18 sm:h-18 shrink-0 rounded-2xl bg-white! text-primary shadow-md ring-4 ring-white/20 dark:bg-white/10! dark:text-white dark:ring-white/10"
+                text-class="text-2xl sm:text-3xl font-extrabold"
+              />
 
               <div class="min-w-0 flex-1 space-y-2">
                 <div class="flex flex-wrap items-center gap-2">
@@ -169,18 +167,13 @@
         >
           <div class="flex items-start justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0 flex-1">
-              <img
-                v-if="outlet.logo"
+              <UiLazyImage
                 :src="outlet.logo"
                 :alt="outlet.name"
-                class="w-12 h-12 rounded-lg object-cover shrink-0"
-              >
-              <div
-                v-else
-                class="w-12 h-12 rounded-lg bg-gray-100 dark:bg-dark flex items-center justify-center shrink-0"
-              >
-                <i class="pi pi-building text-lg text-gray-400" />
-              </div>
+                fallback-icon="pi pi-building"
+                class="w-12 h-12 rounded-lg shrink-0"
+                icon-class="text-lg text-gray-400"
+              />
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-1.5">
                   <p class="truncate text-sm font-semibold text-slate-900 dark:text-slate-50">
@@ -263,6 +256,7 @@ import {
   UPDATE as OUTLET_UPDATE,
 } from '@/modules/outlet/services/rbac.ts';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
+import UiLazyImage from '@umkm-pos/ui/components/UiLazyImage.vue';
 import UiSearch from '@umkm-pos/ui/components/UiSearch.vue';
 import UiPagination from '@umkm-pos/ui/components/UiPagination.vue';
 import UiLoading from '@umkm-pos/ui/components/UiLoading.vue';

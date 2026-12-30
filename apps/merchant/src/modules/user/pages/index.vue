@@ -37,18 +37,13 @@
         @click="onDetailUser(user)"
       >
         <div class="flex items-center gap-3">
-          <img
-            v-if="user.avatar"
+          <UiLazyImage
             :src="user.avatar"
-            alt=""
-            class="w-10 h-10 rounded-full object-cover shrink-0"
+            :alt="user.name"
+            fallback-icon="pi pi-user"
+            class="w-10 h-10 rounded-full shrink-0"
+            icon-class="text-sm text-gray-400"
           />
-          <div
-            v-else
-            class="w-10 h-10 rounded-full bg-gray-100 dark:bg-dark flex items-center justify-center shrink-0"
-          >
-            <i class="pi pi-user text-sm text-gray-400" />
-          </div>
           <div class="min-w-0 flex-1">
             <p class="truncate text-sm font-semibold text-slate-900 dark:text-slate-50">
               {{ user.name }}
@@ -110,6 +105,7 @@ import { isHasPermission } from '@/helpers/auth.ts';
 import { PREFIX_ROUTE_NAME } from '@/modules/user/services/constants.ts';
 import { CREATE, UPDATE, DELETE } from '@/modules/user/services/rbac.ts';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
+import UiLazyImage from '@umkm-pos/ui/components/UiLazyImage.vue';
 import UiLoading from '@umkm-pos/ui/components/UiLoading.vue';
 import UiSearch from '@umkm-pos/ui/components/UiSearch.vue';
 import UiPagination from '@umkm-pos/ui/components/UiPagination.vue';

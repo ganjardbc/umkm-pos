@@ -45,15 +45,12 @@
             class="rounded bg-gray-50 dark:bg-dark-secondary space-y-4"
           >
             <div class="flex gap-3">
-              <div class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded bg-white dark:bg-dark">
-                <img
-                  v-if="item.thumbnail"
-                  :src="item.thumbnail"
-                  :alt="item.name"
-                  class="h-full w-full object-cover"
-                >
-                <i v-else class="pi pi-image text-2xl text-gray-300" />
-              </div>
+              <UiLazyImage
+                :src="item.thumbnail"
+                :alt="item.name"
+                class="h-12 w-12 shrink-0 rounded"
+                icon-class="text-2xl text-gray-300 dark:text-gray-600"
+              />
 
               <div class="min-w-0 flex-1 space-y-3">
                 <div class="flex items-start justify-between gap-3">
@@ -166,6 +163,7 @@
 import { onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
+import UiLazyImage from '@umkm-pos/ui/components/UiLazyImage.vue';
 import { getCurrency, getErrorMessage } from '@umkm-pos/ui/helpers/utils';
 import { showConfirm, showToast } from '@umkm-pos/ui/helpers/toast';
 import { useCatalogStore } from '../stores/index.ts';

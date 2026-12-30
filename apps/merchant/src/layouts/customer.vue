@@ -22,18 +22,13 @@
 
           <template v-else>
             <div class="flex min-w-0 items-center gap-3">
-              <img
-                v-if="outlet?.logo"
-                :src="outlet.logo"
+              <UiLazyImage
+                :src="outlet?.logo"
                 :alt="outlet?.name"
-                class="h-10 w-10 rounded object-cover"
-              >
-              <div
-                v-else
-                class="flex h-10 w-10 items-center justify-center rounded bg-gray-100 text-sm font-semibold text-primary dark:bg-dark-secondary dark:text-primary-400"
-              >
-                {{ outletInitial }}
-              </div>
+                :fallback-text="outletInitial"
+                class="h-10 w-10 shrink-0 rounded text-primary dark:bg-dark-secondary! dark:text-primary-400"
+                text-class="text-sm font-semibold"
+              />
               <div class="min-w-0">
                 <p class="truncate text-base font-semibold">{{ outlet?.name || 'Katalog Pelanggan' }}</p>
               </div>
@@ -85,6 +80,7 @@ import { getErrorMessage } from '@umkm-pos/ui/helpers/utils';
 import { showToast } from '@umkm-pos/ui/helpers/toast';
 import { useCatalogStore } from '@/modules/customer-catalog/stores/index.ts';
 import CustomerCartFooter from '@/modules/customer-catalog/components/CustomerCartFooter.vue';
+import UiLazyImage from '@umkm-pos/ui/components/UiLazyImage.vue';
 
 const route = useRoute();
 const router = useRouter();

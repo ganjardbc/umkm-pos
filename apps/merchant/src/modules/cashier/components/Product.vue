@@ -105,16 +105,13 @@
         @keydown.space.prevent="addProductToCart(product)"
       >
         <!-- Edge-to-edge photo -->
-        <div class="relative w-full h-32 bg-gray-100 dark:bg-dark flex items-center justify-center overflow-hidden">
-          <img
-            v-if="product.thumbnail"
+        <div class="relative w-full h-32 bg-gray-100 dark:bg-dark overflow-hidden">
+          <UiLazyImage
             :src="product.thumbnail"
             :alt="product.name"
-            class="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
-          >
-          <i
-            v-else
-            class="pi pi-image text-3xl text-gray-300 dark:text-gray-600"
+            class="w-full h-full"
+            img-class="w-full h-full object-cover transition-transform duration-200 group-hover:scale-105"
+            icon-class="text-3xl text-gray-300 dark:text-gray-600"
           />
 
           <!-- Sold out overlay -->
@@ -197,16 +194,12 @@
         @keydown.space.prevent="addProductToCart(product)"
       >
         <div class="flex items-center gap-3 w-full min-w-0">
-          <div class="relative w-13 h-13 shrink-0 rounded-lg overflow-hidden bg-gray-100 dark:bg-dark flex items-center justify-center">
-            <img
-              v-if="product.thumbnail"
+          <div class="relative w-13 h-13 shrink-0 rounded-lg overflow-hidden bg-gray-100 dark:bg-dark">
+            <UiLazyImage
               :src="product.thumbnail"
               :alt="product.name"
-              class="w-full h-full object-cover"
-            >
-            <i
-              v-else
-              class="pi pi-image text-lg text-gray-300 dark:text-gray-600"
+              class="w-full h-full"
+              icon-class="text-lg text-gray-300 dark:text-gray-600"
             />
             <span
               v-if="isProductSoldOut(product)"
@@ -288,6 +281,7 @@ import ProductOptionDialog from '@/modules/cashier/components/ProductOptionDialo
 import UiSearch from '@umkm-pos/ui/components/UiSearch.vue';
 import UiPagination from '@umkm-pos/ui/components/UiPagination.vue';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
+import UiLazyImage from '@umkm-pos/ui/components/UiLazyImage.vue';
 import UiLoading from '@umkm-pos/ui/components/UiLoading.vue';
 import UiEmptyState from '@umkm-pos/ui/components/UiEmptyState.vue';
 import { getActiveCategories } from '@/modules/product-categories/services/api';

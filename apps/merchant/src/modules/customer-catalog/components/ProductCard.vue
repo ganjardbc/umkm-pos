@@ -1,16 +1,12 @@
 <template>
   <div class="overflow-hidden rounded-xl shadow-md dark:shadow-xl bg-white dark:bg-dark-secondary transition-all duration-150 hover:shadow-lg dark:hover:shadow-2xl hover:-translate-y-0.5 active:scale-[0.99]">
     <div class="relative p-3 grid grid-cols-[68px_1fr] md:grid-cols-1 gap-4">
-      <div class="relative aspect-square md:aspect-video overflow-hidden rounded-xl bg-slate-100 dark:bg-dark flex items-center justify-center">
-        <img
-          v-if="product.thumbnail"
+      <div class="relative aspect-square md:aspect-video overflow-hidden rounded-xl bg-slate-100 dark:bg-dark">
+        <UiLazyImage
           :src="product.thumbnail"
           :alt="product.name"
-          class="h-full w-full object-cover"
-        >
-        <i
-          v-else
-          class="pi pi-image text-xl! text-slate-300 dark:text-slate-600"
+          class="h-full w-full"
+          icon-class="text-xl! text-slate-300 dark:text-slate-600"
         />
       </div>
 
@@ -55,6 +51,7 @@
 
 <script setup lang="ts">
 import { getCurrency } from '@umkm-pos/ui/helpers/utils';
+import UiLazyImage from '@umkm-pos/ui/components/UiLazyImage.vue';
 
 defineProps<{
   product: any;

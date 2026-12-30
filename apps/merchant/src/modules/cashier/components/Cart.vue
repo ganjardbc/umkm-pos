@@ -114,12 +114,12 @@
         >
           <!-- Top: Thumbnail + Product Info + Remove (when qty > 1) -->
           <div class="flex items-start gap-3">
-            <img
-              v-if="item.thumbnail"
+            <UiLazyImage
               :src="item.thumbnail"
               :alt="item.name"
-              class="w-12 h-12 rounded-lg object-cover bg-gray-100 dark:bg-dark-secondary shrink-0"
-            >
+              class="w-12 h-12 rounded-lg shrink-0"
+              icon-class="text-base text-gray-300 dark:text-gray-600"
+            />
 
             <div class="flex-1 min-w-0 space-y-0.5">
               <div class="flex items-start justify-between gap-2">
@@ -465,6 +465,7 @@ import { useGlobalLoading } from '@umkm-pos/ui/composables/useGlobalLoading.ts';
 import { showConfirm, showToast } from '@umkm-pos/ui/helpers/toast';
 import { getOutletTables, postTransaction, patchTransactionItems } from '@/modules/transaction/services/api.ts';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
+import UiLazyImage from '@umkm-pos/ui/components/UiLazyImage.vue';
 import UiEmptyState from '@umkm-pos/ui/components/UiEmptyState.vue';
 import UiQtyStepper from '@umkm-pos/ui/components/UiQtyStepper.vue';
 import { useShift } from '@/modules/shift/composables/useShift.ts';

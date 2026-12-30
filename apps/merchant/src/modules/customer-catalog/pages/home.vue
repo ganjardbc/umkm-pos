@@ -2,18 +2,13 @@
   <div class="w-full space-y-4 pb-24">
     <UiCard>
       <div class="flex items-start gap-3">
-        <img
-          v-if="outlet?.logo"
-          :src="outlet.logo"
+        <UiLazyImage
+          :src="outlet?.logo"
           :alt="outlet?.name"
-          class="h-14 w-14 rounded object-cover"
-        >
-        <div
-          v-else
-          class="flex h-14 w-14 shrink-0 items-center justify-center rounded bg-gray-100 text-lg font-semibold text-primary dark:bg-dark dark:text-primary-400"
-        >
-          {{ outletInitial }}
-        </div>
+          :fallback-text="outletInitial"
+          class="h-14 w-14 shrink-0 rounded text-primary dark:text-primary-400"
+          text-class="text-lg font-semibold"
+        />
 
         <div class="min-w-0 flex-1">
           <div class="flex items-start justify-between gap-3">
@@ -89,6 +84,7 @@
 import { computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
+import UiLazyImage from '@umkm-pos/ui/components/UiLazyImage.vue';
 import { formatDateTime, getCurrency } from '@umkm-pos/ui/helpers/utils';
 import { useCatalogStore } from '../stores/index.ts';
 import { getCustomerCatalogStatusLabel } from '../services/status-labels.ts';

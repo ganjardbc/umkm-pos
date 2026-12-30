@@ -36,15 +36,13 @@
           <UiCard class="overflow-hidden">
             <div class="space-y-4">
               <div class="flex items-start gap-4">
-                <div class="outlet-logo w-16 h-16 shrink-0 rounded-2xl overflow-hidden bg-primary-50 text-primary dark:bg-primary-900 dark:text-primary-200 flex items-center justify-center text-2xl font-extrabold ring-1 ring-gray-200/80 dark:ring-white/10">
-                  <img
-                    v-if="outletDetail.logo"
-                    :src="outletDetail.logo"
-                    :alt="outletDetail.name"
-                    class="w-full h-full object-cover"
-                  >
-                  <span v-else>{{ outletDetail.name?.charAt(0)?.toUpperCase() }}</span>
-                </div>
+                <UiLazyImage
+                  :src="outletDetail.logo"
+                  :alt="outletDetail.name"
+                  :fallback-text="outletDetail.name?.charAt(0)?.toUpperCase()"
+                  class="w-16 h-16 shrink-0 rounded-2xl bg-primary-50! text-primary dark:bg-primary-900! dark:text-primary-200 ring-1 ring-gray-200/80 dark:ring-white/10"
+                  text-class="text-2xl font-extrabold"
+                />
 
                 <div class="min-w-0 flex-1 space-y-1">
                   <div class="flex flex-wrap items-center gap-2">
@@ -283,6 +281,7 @@ import CustomerQrModal from '@/modules/outlet/components/CustomerQrModal.vue';
 import OutletQrCard from '@/modules/outlet/components/OutletQrCard.vue';
 import TableFormModal from '@/modules/outlet/components/TableFormModal.vue';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
+import UiLazyImage from '@umkm-pos/ui/components/UiLazyImage.vue';
 import UiLoading from '@umkm-pos/ui/components/UiLoading.vue';
 import UiEmptyState from '@umkm-pos/ui/components/UiEmptyState.vue';
 
