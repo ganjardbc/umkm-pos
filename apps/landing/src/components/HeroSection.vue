@@ -6,7 +6,7 @@
           UMKM POS
         </h1>
 
-        <p class="text-lg md:text-xl text-primary font-medium mb-4">
+        <p class="text-lg md:text-xl text-primary dark:text-primary-400 font-medium mb-4">
           {{ t.hero.tagline }}
         </p>
 
@@ -53,7 +53,7 @@
           <p
             v-for="(segment, i) in t.hero.segments"
             :key="i"
-            class="text-center text-base md:text-lg font-semibold text-primary"
+            class="text-center text-base md:text-lg font-semibold text-primary dark:text-primary-400"
           >
             {{ segment }}
           </p>

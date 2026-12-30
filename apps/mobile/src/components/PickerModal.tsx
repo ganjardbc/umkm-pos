@@ -161,7 +161,7 @@ const styles = StyleSheet.create({
   },
   itemCardActive: {
     borderColor: colors.primary,
-    backgroundColor: '#FFFDFB',
+    backgroundColor: colors.primary25,
   },
   itemCardPressed: { backgroundColor: colors.imageBg },
   itemBody: { flex: 1, gap: 2 },

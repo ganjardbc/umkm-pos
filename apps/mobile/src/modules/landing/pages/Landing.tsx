@@ -47,7 +47,7 @@ function greeting(hour: number) {
 }
 
 const TINT = {
-  orange: { fg: colors.primary600, bg: colors.primary50 },
+  brand: { fg: colors.primary600, bg: colors.primary50 },
   blue: { fg: '#2563eb', bg: '#eff6ff' },
   green: { fg: '#16a34a', bg: '#f0fdf4' },
   purple: { fg: '#7c3aed', bg: '#f5f3ff' },
@@ -166,7 +166,7 @@ export default function Home() {
     {
       title: 'Katalog',
       items: [
-        { show: can(PRODUCT_READ), label: 'Produk', icon: 'box', tint: TINT.orange.fg, bg: TINT.orange.bg, route: '/products' },
+        { show: can(PRODUCT_READ), label: 'Produk', icon: 'box', tint: TINT.brand.fg, bg: TINT.brand.bg, route: '/products' },
         { show: can(CATEGORY_READ), label: 'Kategori', icon: 'tags', tint: TINT.purple.fg, bg: TINT.purple.bg, route: '/categories' },
         { show: can(STOCK_READ), label: 'Stok', icon: 'warehouse', tint: TINT.green.fg, bg: TINT.green.bg, route: '/stock' },
         { show: can(PRODUCT_CREATE), label: 'Impor', icon: 'fileExport', tint: TINT.blue.fg, bg: TINT.blue.bg, route: '/products/import' },
@@ -185,7 +185,7 @@ export default function Home() {
       items: [
         { show: can(CUSTOMER_READ), label: 'Pelanggan', icon: 'users', tint: TINT.blue.fg, bg: TINT.blue.bg, route: '/customers' },
         { show: true, label: 'Printer', icon: 'print', tint: TINT.slate.fg, bg: TINT.slate.bg, route: '/printer' },
-        { show: can(OUTLET_READ), label: 'QR Outlet', icon: 'qrcode', tint: TINT.orange.fg, bg: TINT.orange.bg, route: `/outlet/${outlet.id}?qr=1` },
+        { show: can(OUTLET_READ), label: 'QR Outlet', icon: 'qrcode', tint: TINT.brand.fg, bg: TINT.brand.bg, route: `/outlet/${outlet.id}?qr=1` },
       ],
     },
     {
@@ -497,13 +497,12 @@ const styles = StyleSheet.create({
   },
 
   hero: {
-    // Darker than brand orange so white text meets WCAG contrast.
-    backgroundColor: tags.warn.fg,
+    backgroundColor: colors.primary,
     borderRadius: 20,
     padding: 18,
     gap: 6,
     overflow: 'hidden',
-    shadowColor: tags.warn.fg,
+    shadowColor: colors.primary,
     shadowOpacity: 0.1,
     shadowRadius: 6,
     shadowOffset: { width: 0, height: 2 },
@@ -566,7 +565,7 @@ const styles = StyleSheet.create({
   },
   quickPrimaryCard: {
     borderColor: colors.primary50,
-    backgroundColor: '#FFF9F5',
+    backgroundColor: colors.primary25,
   },
   quickPressed: { opacity: 0.88, transform: [{ scale: 0.98 }] },
   quickIcon: {

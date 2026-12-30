@@ -167,7 +167,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 1 },
     elevation: 1,
   },
-  summaryAccent: { borderColor: colors.primary50, backgroundColor: '#FFF9F5' },
+  summaryAccent: { borderColor: colors.primary50, backgroundColor: colors.primary25 },
   miniIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   statValue: { fontSize: font.lead, fontWeight: '700', color: colors.text },
 

@@ -10,7 +10,7 @@
         >
         <div
           v-else
-          class="flex h-14 w-14 shrink-0 items-center justify-center rounded bg-gray-100 text-lg font-semibold text-primary dark:bg-dark"
+          class="flex h-14 w-14 shrink-0 items-center justify-center rounded bg-gray-100 text-lg font-semibold text-primary dark:bg-dark dark:text-primary-400"
         >
           {{ outletInitial }}
         </div>

@@ -2,20 +2,20 @@
   --p-popover-gutter: 0 !important;
 }
 
-/* WARM/EARTHY THEME */
+/* INSELL TEAL THEME (Design System V2) */
 @theme {
-  --primary-color: #FE7A36;
-  --primary-25: #FEF5F0;
-  --primary-50: #FEE9E0;
-  --primary-100: #FDD4C1;
-  --primary-200: #FCBFA2;
-  --primary-300: #FBAA83;
-  --primary-400: #FA955E;
-  --primary-500: #FE7A36;
-  --primary-600: #E66A2E;
-  --primary-700: #CC5A26;
-  --primary-800: #B24A1E;
-  --primary-900: #983A16;
+  --primary-color: #0F766E;
+  --primary-25: #F7FDFC;
+  --primary-50: #ECFDF9;
+  --primary-100: #CCFBF1;
+  --primary-200: #99F6E4;
+  --primary-300: #5EEAD4;
+  --primary-400: #14B8A6;
+  --primary-500: #0F766E;
+  --primary-600: #115E59;
+  --primary-700: #134E4A;
+  --primary-800: #0E3B38;
+  --primary-900: #0A2C2A;
 
   --secondary-color: #3652AD;
   --secondary-25: #F0F2F9;

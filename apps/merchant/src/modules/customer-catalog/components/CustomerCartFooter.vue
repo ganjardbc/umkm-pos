@@ -8,14 +8,14 @@
         <div class="flex items-center justify-between gap-3">
           <div class="flex min-w-0 items-center gap-3">
             <div class="flex h-12 w-12 items-center justify-center rounded bg-gray-100 dark:bg-dark">
-              <i class="pi pi-shopping-cart text-primary" />
+              <i class="pi pi-shopping-cart text-primary dark:text-primary-400" />
             </div>
             <div class="min-w-0">
               <div class="text-sm text-gray-500">Keranjang</div>
               <div class="flex items-center gap-2">
                 <span class="text-base font-semibold">{{ itemCount }} item</span>
                 <span class="text-gray-300">|</span>
-                <span class="text-base font-semibold text-primary">{{ getCurrency(total) }}</span>
+                <span class="text-base font-semibold text-primary dark:text-primary-400">{{ getCurrency(total) }}</span>
               </div>
             </div>
           </div>

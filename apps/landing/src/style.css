@@ -1,10 +1,11 @@
 @import "tailwindcss";
 
 @theme {
-  --color-primary: #EF6E33;
-  --color-primary-dark: #D55A1F;
-  --color-primary-darker: #B84510;
-  --color-primary-light: #FFF0E8;
+  --color-primary: #0F766E;
+  --color-primary-dark: #115E59;
+  --color-primary-darker: #134E4A;
+  --color-primary-400: #14B8A6;
+  --color-primary-light: #ECFDF9;
   --color-cream: #FDF7F2;
   --color-navy: #293342;
 }

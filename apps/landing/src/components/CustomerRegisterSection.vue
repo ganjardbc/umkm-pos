@@ -2,7 +2,7 @@
   <section id="register" class="py-20 px-4 bg-cream dark:bg-gray-900 border-t border-gray-200 dark:border-gray-800">
     <div class="max-w-3xl mx-auto">
       <div class="text-center mb-10">
-        <p class="text-primary font-semibold mb-2">{{ t.register.kicker }}</p>
+        <p class="text-primary dark:text-primary-400 font-semibold mb-2">{{ t.register.kicker }}</p>
         <h2 class="text-3xl md:text-4xl font-bold text-navy dark:text-white">{{ t.register.title }}</h2>
         <p class="mt-4 text-gray-600 dark:text-gray-300">{{ t.register.subtitle }}</p>
       </div>

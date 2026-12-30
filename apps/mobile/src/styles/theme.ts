@@ -1,9 +1,10 @@
-// Mirrors merchant web: packages/ui/src/styles/variables-orange.css + PrimeVue Aura (slate surfaces).
+// Mirrors merchant web: packages/ui/src/styles/variables-teal.css + PrimeVue Aura (slate surfaces).
 // React Native cannot read CSS variables, so change both together. No custom font: web uses the system font.
 export const colors = {
-  primary: '#FE7A36',
-  primary50: '#FEE9E0',
-  primary600: '#E66A2E',
+  primary: '#0F766E',
+  primary25: '#F7FDFC',
+  primary50: '#ECFDF9',
+  primary600: '#115E59',
   white: '#fff',
   text: '#334155',
   muted: '#64748b',
