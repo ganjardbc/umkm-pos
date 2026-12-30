@@ -63,6 +63,21 @@
       >
         <slot name="sidebar-footer" :is-collapsed="isSmallSidebar" :navigate="closeOnMobile" />
       </div>
+
+      <!-- Floating Collapse Button (Desktop / Tablet) -->
+      <button
+        v-if="!isMobile"
+        type="button"
+        class="default-layout__sidebar-collapse"
+        :aria-label="isSmallSidebar ? 'Perluas sidebar' : 'Ciutkan sidebar'"
+        :title="isSmallSidebar ? 'Perluas sidebar' : 'Ciutkan sidebar'"
+        @click="handleOpenSidebar"
+      >
+        <i
+          class="pi text-[11px]!"
+          :class="isSmallSidebar ? 'pi-chevron-right' : 'pi-chevron-left'"
+        />
+      </button>
     </div>
 
     <!-- Body -->
@@ -72,11 +87,12 @@
         <div class="default-layout__header-content">
           <div class="default-layout__header-left">
             <Button
+              v-if="isMobile"
               severity="secondary"
               variant="text"
               size="medium"
-              :icon="!isSmallSidebar ? 'pi pi-align-left' : 'pi pi-bars'"
-              aria-label="Collapse"
+              icon="pi pi-bars"
+              aria-label="Toggle Menu"
               class="default-layout__header-toggle"
               @click="handleOpenSidebar"
             />
@@ -239,7 +255,7 @@ defineExpose({ isCollapsed, isSmallSidebar, handleOpenSidebar });
 
 /* Sidebar */
 .default-layout__sidebar {
-  @apply top-0 h-dvh shrink-0 z-30 border-r border-gray-200 flex flex-col transition-all duration-100 bg-white;
+  @apply top-0 h-dvh shrink-0 z-[35] border-r border-gray-200 flex flex-col transition-all duration-100 bg-white;
 }
 
 .default-layout__sidebar--dark {
@@ -247,11 +263,15 @@ defineExpose({ isCollapsed, isSmallSidebar, handleOpenSidebar });
 }
 
 .default-layout__sidebar--small {
-  @apply w-16;
+  @apply w-16 relative;
 }
 
 .default-layout__sidebar--full {
   @apply w-70 relative;
+}
+
+.default-layout__sidebar-collapse {
+  @apply absolute -right-3 top-4 z-10 w-6 h-6 rounded-full flex items-center justify-center cursor-pointer bg-white text-gray-500 border border-gray-200 shadow-sm transition-colors hover:bg-primary hover:text-white hover:border-primary dark:bg-dark-secondary dark:text-gray-400 dark:border-gray-700 dark:hover:bg-primary dark:hover:text-white dark:hover:border-primary;
 }
 
 .default-layout__sidebar--mobile {
@@ -322,7 +342,7 @@ defineExpose({ isCollapsed, isSmallSidebar, handleOpenSidebar });
 
 /* Header */
 .default-layout__header {
-  @apply sticky top-0 z-30 w-full h-14 px-2 bg-white;
+  @apply sticky top-0 z-30 w-full h-14 px-2 md:pl-5 md:pr-4 bg-white;
 }
 
 .default-layout__header--dark {
