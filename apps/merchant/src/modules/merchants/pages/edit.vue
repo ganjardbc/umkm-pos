@@ -1,64 +1,159 @@
 <template>
-  <div class="max-w-2xl mx-auto">
+  <div class="mx-auto w-full space-y-4">
+    <div class="flex items-center gap-4">
+      <Button
+        severity="secondary"
+        icon="pi pi-arrow-left"
+        size="small"
+        aria-label="Kembali"
+        @click="onCancel"
+      />
+      <h1 class="text-lg font-semibold">
+        Ubah Merchant
+      </h1>
+    </div>
+
+    <UiLoading
+      v-if="!isLoaded"
+      message="Memuat merchant..."
+    />
+
     <Form
-      v-if="isLoaded"
+      v-else
       v-slot="$form"
       :resolver="resolver"
-      :initialValues="initialValues"
+      :initial-values="initialValues"
       class="w-full"
       @submit="onFormSubmit"
     >
-      <UiCard>
-        <template #header>
-          <h1 class="text-xl font-semibold">
-            Edit Merchant
-          </h1>
-        </template>
+      <div class="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:items-start">
+        <!-- Main column -->
+        <div class="space-y-4 lg:col-span-2">
+          <UiCard>
+            <template #header>
+              <div>
+                <h2 class="text-base font-semibold">
+                  Informasi merchant
+                </h2>
+                <p class="text-xs text-gray-400">
+                  Nama usaha yang tampil di dashboard, struk, dan halaman pelanggan.
+                </p>
+              </div>
+            </template>
 
-        <div class="w-full space-y-4">
-          <UiFormGroup
-            label="Nama"
-            variant="vertical"
-            :error="$form.name?.invalid ? $form.name.error?.message : undefined"
-          >
-            <InputText
-              name="name"
-              type="text"
-              placeholder=""
-              fluid
-            />
-          </UiFormGroup>
-          <UiFormGroup
-            label="Nomor Telepon"
-            variant="vertical"
-            :error="$form.phone?.invalid ? $form.phone.error?.message : undefined"
-          >
-            <InputText
-              name="phone"
-              type="text"
-              placeholder=""
-              fluid
-            />
-          </UiFormGroup>
-          <UiFormGroup
-            label="Alamat"
-            variant="vertical"
-            :error="$form.address?.invalid ? $form.address.error?.message : undefined"
-          >
-            <Textarea
-              name="address"
-              placeholder=""
-              fluid
-            />
-          </UiFormGroup>
-          <UiFileUpload
-            :previewUrl="imagePreview"
-            @select="onUploadImage"
-            @remove="onRemoveImage"
-          />
+            <div class="space-y-4">
+              <UiFormGroup
+                label="Nama merchant"
+                variant="vertical"
+                :error="$form.name?.invalid ? $form.name.error?.message : undefined"
+              >
+                <InputText
+                  name="name"
+                  type="text"
+                  placeholder="Contoh: Kopi Nusantara"
+                  autofocus
+                  fluid
+                />
+              </UiFormGroup>
+            </div>
+          </UiCard>
+
+          <UiCard>
+            <template #header>
+              <div>
+                <h2 class="text-base font-semibold">
+                  Kontak & lokasi
+                </h2>
+                <p class="text-xs text-gray-400">
+                  Nomor telepon dan alamat utama usaha Anda.
+                </p>
+              </div>
+            </template>
+
+            <div class="space-y-4">
+              <UiFormGroup
+                label="Nomor telepon"
+                variant="vertical"
+                :error="$form.phone?.invalid ? $form.phone.error?.message : undefined"
+              >
+                <InputText
+                  name="phone"
+                  type="tel"
+                  placeholder="Contoh: 08123456789"
+                  fluid
+                />
+              </UiFormGroup>
+
+              <UiFormGroup
+                label="Alamat"
+                variant="vertical"
+                :error="$form.address?.invalid ? $form.address.error?.message : undefined"
+              >
+                <Textarea
+                  name="address"
+                  placeholder="Masukkan alamat lengkap usaha"
+                  rows="3"
+                  fluid
+                />
+              </UiFormGroup>
+            </div>
+          </UiCard>
         </div>
-      </UiCard>
 
+        <!-- Side column -->
+        <div class="space-y-4 lg:sticky lg:top-4">
+          <UiCard>
+            <template #header>
+              <h2 class="text-base font-semibold">
+                Logo merchant
+              </h2>
+            </template>
+
+            <div class="aspect-square w-full overflow-hidden rounded-xl border border-dashed border-gray-300 dark:border-gray-700 flex items-center justify-center bg-gray-50 dark:bg-dark">
+              <img
+                v-if="imagePreview"
+                :src="imagePreview"
+                alt="Pratinjau logo merchant"
+                class="h-full w-full object-cover"
+              >
+              <div
+                v-else
+                class="flex flex-col items-center gap-2 text-gray-400"
+              >
+                <i class="pi pi-shop text-4xl" />
+                <span class="text-xs">Belum ada logo</span>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-2">
+              <FileUpload
+                mode="basic"
+                accept="image/*"
+                :choose-label="imagePreview ? 'Ganti logo' : 'Pilih logo'"
+                custom-upload
+                auto
+                class="w-full"
+                @select="onUploadImage"
+              />
+              <Button
+                v-if="imagePreview"
+                type="button"
+                severity="danger"
+                variant="text"
+                size="small"
+                label="Hapus logo"
+                icon="pi pi-trash"
+                @click="onRemoveImage"
+              />
+              <p class="text-xs text-gray-400">
+                JPG, PNG, atau WebP, maksimal 5 MB. Logo persegi paling pas untuk tampilan usaha.
+              </p>
+            </div>
+          </UiCard>
+        </div>
+      </div>
+
+      <!-- Actions stay in reach while scrolling -->
       <div class="sticky bottom-4 z-10 mt-4 flex justify-end gap-4 rounded-xl bg-white p-3 shadow-md dark:bg-dark-secondary dark:shadow-xl">
         <Button
           type="button"
@@ -66,6 +161,7 @@
           label="Batal"
           size="medium"
           class="w-full md:w-[128px]"
+          :disabled="submitting"
           @click="onCancel"
         />
         <Button
@@ -73,6 +169,7 @@
           label="Simpan"
           size="medium"
           class="w-full md:w-[128px]"
+          :loading="submitting"
         />
       </div>
     </Form>
@@ -86,13 +183,14 @@ import { z } from 'zod';
 import { zodResolver } from '@primevue/forms/resolvers/zod';
 import { getErrorMessage } from '@umkm-pos/ui/helpers/utils';
 import { showToast } from '@umkm-pos/ui/helpers/toast';
-import { showLoading, hideLoading } from '@umkm-pos/ui/helpers/loading';
 import { getMerchant } from '@/helpers/auth.ts';
 import { putMerchants, getDetailMerchants } from '@/modules/merchants/services/api.ts';
 import { setMerchantImage, removeMerchantImage } from '@/services/uploads';
 import { useFileUpload } from '@umkm-pos/ui/composables/useFileUpload';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 import UiFormGroup from '@umkm-pos/ui/components/UiFormGroup.vue';
+import UiLoading from '@umkm-pos/ui/components/UiLoading.vue';
+import FileUpload from 'primevue/fileupload';
 
 const router = useRouter();
 
@@ -100,6 +198,7 @@ const router = useRouter();
 const merchantID = computed(() => getMerchant()?.id as string);
 
 const isLoaded = ref(false);
+const submitting = ref(false);
 const hasExistingLogo = ref(false);
 
 const {
@@ -112,53 +211,52 @@ const {
 const initialValues = ref<FormEdit>({
   name: '',
   phone: '',
-  address: ''
+  address: '',
 });
 
 const resolver = ref(zodResolver(
   z.object({
-    name: z.string().min(1, { message: 'Nama wajib diisi.' }),
+    name: z.string().min(1, { message: 'Nama merchant wajib diisi.' }),
     phone: z.string().min(1, { message: 'Nomor telepon wajib diisi.' }),
-    address: z.string().min(1, { message: 'Alamat wajib diisi.' })
+    address: z.string().min(1, { message: 'Alamat wajib diisi.' }),
   })
 ));
 
 const onFormSubmit = async (event: any) => {
   const { valid, values } = event as { valid: boolean; values: any };
-  if (valid) {
-    try {
-      showLoading();
+  if (!valid || submitting.value) return;
+  try {
+    submitting.value = true;
 
-      const payload = {
-        name: values?.name,
-        phone: values?.phone,
-        address: values?.address
-      };
-      const response = await putMerchants(merchantID.value, payload);
-      const { success } = response?.data || {};
+    const payload = {
+      name: values?.name,
+      phone: values?.phone,
+      address: values?.address,
+    };
+    const response = await putMerchants(merchantID.value, payload);
+    const { success } = response?.data || {};
 
-      if (success) {
-        if (selectedUploadId.value) {
-          await setMerchantImage(merchantID.value, selectedUploadId.value);
-        } else if (hasExistingLogo.value && !imagePreview.value) {
-          await removeMerchantImage(merchantID.value);
-        }
-        showToast({
-          type: 'success',
-          title: 'Berhasil',
-          message: 'Merchant berhasil diperbarui.',
-        });
-        router.back();
+    if (success) {
+      if (selectedUploadId.value) {
+        await setMerchantImage(merchantID.value, selectedUploadId.value);
+      } else if (hasExistingLogo.value && !imagePreview.value) {
+        await removeMerchantImage(merchantID.value);
       }
-    } catch (error) {
       showToast({
-        type: 'error',
-        title: 'Gagal Memperbarui Merchant.',
-        message: getErrorMessage(error) || 'Terjadi kesalahan.',
+        type: 'success',
+        title: 'Perubahan disimpan',
+        message: 'Merchant berhasil diperbarui.',
       });
-    } finally {
-      hideLoading();
+      router.back();
     }
+  } catch (error) {
+    showToast({
+      type: 'error',
+      title: 'Gagal memperbarui merchant',
+      message: getErrorMessage(error) || 'Terjadi kesalahan.',
+    });
+  } finally {
+    submitting.value = false;
   }
 };
 
@@ -174,21 +272,21 @@ const fetchDetail = async () => {
     const { name, phone, address, logo } = data || {};
 
     initialValues.value = {
-      name,
-      phone,
-      address
+      name: name || '',
+      phone: phone || '',
+      address: address || '',
     };
 
     if (logo) {
-      hasExistingLogo.value = true
-      imagePreview.value = logo
+      hasExistingLogo.value = true;
+      imagePreview.value = logo;
     }
 
     isLoaded.value = true;
   } catch (error) {
     showToast({
       type: 'error',
-      title: 'Gagal memuat data.',
+      title: 'Gagal memuat data merchant',
       message: getErrorMessage(error) || 'Terjadi kesalahan.',
     });
   }
