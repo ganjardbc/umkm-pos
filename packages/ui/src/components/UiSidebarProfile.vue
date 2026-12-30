@@ -27,7 +27,7 @@
       append-to="self"
       class="ui-sidebar-profile__popper"
     >
-      <div class="space-y-4 w-full sm:w-60">
+      <div class="space-y-4 w-full sm:w-72">
         <div class="relative flex items-center gap-2">
           <Avatar
             :image="avatarUrl || undefined"
