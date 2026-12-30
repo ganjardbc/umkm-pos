@@ -70,6 +70,12 @@
               </UiFormGroup>
             </div>
           </UiCard>
+
+          <UiSwitchCard
+            name="is_active"
+            title="Pengguna aktif"
+            description="Pengguna nonaktif tidak bisa masuk ke aplikasi."
+          />
         </div>
 
         <!-- Side column -->
@@ -122,12 +128,6 @@
               </p>
             </div>
           </UiCard>
-
-          <UiSwitchCard
-            name="is_active"
-            title="Pengguna aktif"
-            description="Pengguna nonaktif tidak bisa masuk ke aplikasi."
-          />
         </div>
       </div>
 
