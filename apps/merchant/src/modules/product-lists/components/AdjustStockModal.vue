@@ -99,19 +99,19 @@
         />
       </UiFormGroup>
 
-      <div class="flex justify-end gap-2 pt-2">
+      <div class="grid grid-cols-2 gap-2.5 w-full pt-2">
         <Button
           type="button"
           severity="secondary"
           variant="outlined"
           label="Batal"
-          size="small"
+          fluid
           @click="onCancel"
         />
         <Button
           type="submit"
           label="Simpan"
-          size="small"
+          fluid
         />
       </div>
     </Form>

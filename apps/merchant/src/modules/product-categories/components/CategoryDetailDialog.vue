@@ -58,13 +58,16 @@
     </div>
 
     <template #footer>
-      <div class="flex justify-end gap-2">
+      <div
+        class="grid gap-2.5 w-full"
+        :class="canUpdate && category ? 'grid-cols-2' : 'grid-cols-1'"
+      >
         <Button
           type="button"
           severity="secondary"
           variant="outlined"
           label="Tutup"
-          size="small"
+          fluid
           @click="visibility = false"
         />
         <Button
@@ -72,7 +75,7 @@
           type="button"
           icon="pi pi-pencil"
           label="Ubah"
-          size="small"
+          fluid
           @click="onEdit"
         />
       </div>

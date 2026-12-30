@@ -226,20 +226,20 @@
         </Select>
       </UiFormGroup>
 
-      <div class="flex gap-2 justify-end pt-1">
+      <div class="grid grid-cols-2 gap-2.5 w-full pt-2">
         <Button
           type="button"
           label="Batal"
           severity="secondary"
           variant="outlined"
-          size="small"
+          fluid
           @click="showAddDialog = false"
         />
         <Button
           type="button"
           label="Tambah Kasir"
           icon="pi pi-user-plus"
-          size="small"
+          fluid
           :loading="loading"
           :disabled="!selectedUserId"
           @click="handleAddParticipant"
@@ -288,13 +288,13 @@
         />
       </label>
 
-      <div class="flex gap-2 justify-end pt-1">
+      <div class="grid grid-cols-2 gap-2.5 w-full pt-2">
         <Button
           type="button"
           label="Batal"
           severity="secondary"
           variant="outlined"
-          size="small"
+          fluid
           :disabled="isHandoffComplete || loading"
           @click="handleCloseHandoffDialog"
         />
@@ -302,7 +302,7 @@
           type="button"
           label="Serah Terima"
           icon="pi pi-arrow-right-arrow-left"
-          size="small"
+          fluid
           :loading="loading"
           :disabled="!selectedHandoffUserId || isHandoffComplete"
           @click="handleConfirmHandoff"

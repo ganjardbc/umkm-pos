@@ -43,20 +43,20 @@
         description="Meja nonaktif tidak tampil di kasir maupun menu QR."
       />
 
-      <div class="flex justify-end gap-2 pt-2">
+      <div class="grid grid-cols-2 gap-2.5 w-full pt-2">
         <Button
           type="button"
           severity="secondary"
           variant="outlined"
           label="Batal"
-          size="small"
+          fluid
           :disabled="saving"
           @click="visible = false"
         />
         <Button
           type="submit"
           :label="isEditing ? 'Simpan Perubahan' : 'Simpan'"
-          size="small"
+          fluid
           :loading="saving"
         />
       </div>

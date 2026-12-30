@@ -136,13 +136,15 @@
         </div>
 
         <!-- Footer -->
-        <div class="w-full grid grid-cols-2 gap-4">
+        <div
+          class="grid gap-2.5 w-full"
+          :class="isSupported ? 'grid-cols-2' : 'grid-cols-1'"
+        >
           <Button
             v-if="isSupported"
             severity="success"
             label="Cetak"
             icon="pi pi-print"
-            size="medium"
             fluid
             @click="handlePrint"
             :loading="isPrinting"
@@ -151,7 +153,7 @@
             label="Download"
             icon="pi pi-download"
             severity="secondary"
-            size="medium"
+            variant="outlined"
             fluid
             @click="downloadReceipt"
             :loading="isDownloading"

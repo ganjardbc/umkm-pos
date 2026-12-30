@@ -58,7 +58,7 @@
     </div>
 
     <template #footer>
-      <div class="flex-1 flex gap-2 pt-4">
+      <div class="grid grid-cols-2 gap-2.5 w-full">
         <Button
           icon="pi pi-download"
           label="Download"

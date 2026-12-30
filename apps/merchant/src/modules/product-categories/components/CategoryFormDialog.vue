@@ -49,20 +49,20 @@
         description="Kategori nonaktif tidak tampil saat menambah produk atau di menu QR."
       />
 
-      <div class="flex justify-end gap-2 pt-2">
+      <div class="grid grid-cols-2 gap-2.5 w-full pt-2">
         <Button
           type="button"
           severity="secondary"
           variant="outlined"
           label="Batal"
-          size="small"
+          fluid
           :disabled="submitting"
           @click="visibility = false"
         />
         <Button
           type="submit"
           :label="isEdit ? 'Simpan Perubahan' : 'Simpan'"
-          size="small"
+          fluid
           :loading="submitting"
         />
       </div>

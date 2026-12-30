@@ -38,17 +38,17 @@
     </form>
 
     <template #footer>
-      <div class="w-full flex gap-4">
+      <div class="grid grid-cols-2 gap-2.5 w-full">
         <Button
           label="Batal"
           severity="secondary"
           variant="outlined"
-          class="w-full"
+          fluid
           @click="visibility = false"
         />
         <Button
           label="Simpan"
-          class="w-full"
+          fluid
           :disabled="!form.name.trim()"
           :loading="saving"
           @click="onSave"

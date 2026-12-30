@@ -80,17 +80,17 @@
     </div>
 
     <template #footer>
-      <div class="w-full flex gap-4">
+      <div class="grid grid-cols-2 gap-2.5 w-full">
         <Button
           label="Batal"
           severity="secondary"
           variant="outlined"
-          class="w-full"
+          fluid
           @click="visibility = false"
         />
         <Button
           :label="`Impor ${rows.length || ''} Produk`"
-          class="w-full"
+          fluid
           :disabled="!canImport"
           :loading="isImporting"
           @click="onImport"

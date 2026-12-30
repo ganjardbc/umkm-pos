@@ -277,17 +277,17 @@
     <Divider class="mb-0!" />
 
     <template #footer>
-      <div class="w-full flex gap-3">
+      <div class="grid grid-cols-2 gap-2.5 w-full">
         <Button
           label="Batal"
           severity="secondary"
           variant="outlined"
-          class="w-full"
+          fluid
           @click="visibility = false"
         />
         <Button
           label="Bayar"
-          class="w-full"
+          fluid
           :disabled="isCashInsufficient"
           @click="onConfirm"
         />

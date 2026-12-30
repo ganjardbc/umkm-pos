@@ -250,17 +250,17 @@
     </div>
 
     <template #footer>
-      <div class="w-full flex gap-2">
+      <div class="grid grid-cols-2 gap-2.5 w-full">
         <Button
           label="Reset"
           severity="secondary"
           variant="outlined"
-          class="flex-1"
+          fluid
           @click="resetAdvancedFilters"
         />
         <Button
           label="Terapkan"
-          class="flex-1"
+          fluid
           @click="applyFilterDialog"
         />
       </div>
