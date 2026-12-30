@@ -1,5 +1,9 @@
 <template>
-  <div class="w-full space-y-4">
+  <div class="max-w-2xl mx-auto space-y-4">
+    <h1 class="text-2xl font-extrabold tracking-tight text-gray-900 dark:text-gray-50">
+      Notifikasi
+    </h1>
+
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
       <div class="flex items-center gap-2">
         <Button

@@ -48,35 +48,6 @@
               class="justify-start! items-center!"
               @click="() => { close(); installApp(); }"
             />
-
-            <div class="pt-1">
-              <div class="px-2 pb-1.5 text-[11px] font-medium text-gray-500 dark:text-gray-400">
-                Tampilan
-              </div>
-              <div
-                class="grid grid-cols-3 gap-1 rounded-lg bg-gray-100 dark:bg-dark p-1"
-                role="radiogroup"
-                aria-label="Tema tampilan"
-              >
-                <button
-                  v-for="option in themeOptions"
-                  :key="option.value"
-                  type="button"
-                  role="radio"
-                  :aria-checked="themeMode === option.value"
-                  class="flex items-center justify-center gap-1 rounded-md py-1.5 px-1 text-[11px] font-medium cursor-pointer transition-colors"
-                  :class="
-                    themeMode === option.value
-                      ? 'bg-white text-primary shadow-xs dark:bg-dark-secondary dark:text-primary-400'
-                      : 'text-gray-600 hover:text-gray-900 dark:text-gray-400 dark:hover:text-gray-100'
-                  "
-                  @click="setThemeMode(option.value)"
-                >
-                  <i :class="['pi', option.icon, 'text-[11px]!']" />
-                  <span>{{ option.label }}</span>
-                </button>
-              </div>
-            </div>
           </template>
         </UiSidebarProfile>
       </div>
@@ -111,7 +82,7 @@ import defaultLogo from '@/assets/insell-logo.png';
 import UiAppShell from '@umkm-pos/ui/layouts/UiAppShell.vue';
 import UiSidebarMenu from '@umkm-pos/ui/components/UiSidebarMenu.vue';
 import UiSidebarProfile from '@umkm-pos/ui/components/UiSidebarProfile.vue';
-import { useDarkMode, type ThemeMode } from '@umkm-pos/ui/composables/useDarkMode';
+import { useDarkMode } from '@umkm-pos/ui/composables/useDarkMode';
 
 import UiSidebarOutlet from '@/components/UiSidebarOutlet.vue';
 import UiSidebarNotification from '@/components/UiSidebarNotification.vue';
@@ -133,7 +104,15 @@ const title = computed(() => String(route.meta.title ?? '-'));
 const showPageTitle = computed(() => {
   const name = String(route.name ?? '');
   if (!title.value || title.value === '-') return false;
-  if (name === 'dashboard' || name === 'landing' || name === 'cashier') return false;
+  if (
+    name === 'dashboard'
+    || name === 'landing'
+    || name === 'cashier'
+    || name === 'profile'
+    || name === 'notification'
+    || name === 'shift'
+    || name === 'shift-history'
+  ) return false;
   if (/(?:-create|-edit|-detail)$/.test(name)) return false;
   if (name.startsWith('settings-')) return false;
   return true;
@@ -142,13 +121,7 @@ const breadcrumbs = computed(() => Array.isArray(route.meta.breadcrumbs) ? route
 
 const outlet = getOutlet();
 
-const { themeMode, setThemeMode, initializeTheme } = useDarkMode();
-
-const themeOptions: { value: ThemeMode; label: string; icon: string }[] = [
-  { value: 'light', label: 'Light', icon: 'pi-sun' },
-  { value: 'dark', label: 'Dark', icon: 'pi-moon' },
-  { value: 'system', label: 'System', icon: 'pi-desktop' },
-];
+const { initializeTheme } = useDarkMode();
 
 const authStore = useAuthStore();
 const { deviceType } = storeToRefs(authStore);
