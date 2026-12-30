@@ -239,7 +239,7 @@ defineExpose({ isCollapsed, isSmallSidebar, handleOpenSidebar });
 
 /* Sidebar */
 .default-layout__sidebar {
-  @apply top-0 h-dvh shrink-0 border-r border-gray-200 flex flex-col transition-all duration-100 bg-white;
+  @apply top-0 h-dvh shrink-0 z-30 border-r border-gray-200 flex flex-col transition-all duration-100 bg-white;
 }
 
 .default-layout__sidebar--dark {
@@ -255,7 +255,7 @@ defineExpose({ isCollapsed, isSmallSidebar, handleOpenSidebar });
 }
 
 .default-layout__sidebar--mobile {
-  @apply w-full fixed z-20;
+  @apply w-full fixed z-40;
 }
 
 .default-layout__sidebar--mobile-open {
@@ -322,7 +322,7 @@ defineExpose({ isCollapsed, isSmallSidebar, handleOpenSidebar });
 
 /* Header */
 .default-layout__header {
-  @apply sticky top-0 z-10 w-full h-14 px-2 bg-white;
+  @apply sticky top-0 z-30 w-full h-14 px-2 bg-white;
 }
 
 .default-layout__header--dark {
