@@ -51,6 +51,7 @@ declare module 'vue' {
     UiFileUpload: typeof import('./../../packages/ui/src/components/UiFileUpload.vue')['default']
     UiFormGroup: typeof import('./../../packages/ui/src/components/UiFormGroup.vue')['default']
     UiGlobalLoading: typeof import('./../../packages/ui/src/components/UiGlobalLoading.vue')['default']
+    UiLazyImage: typeof import('./../../packages/ui/src/components/UiLazyImage.vue')['default']
     UiLoading: typeof import('./../../packages/ui/src/components/UiLoading.vue')['default']
     UiPagination: typeof import('./../../packages/ui/src/components/UiPagination.vue')['default']
     UiPercentage: typeof import('./../../packages/ui/src/components/UiPercentage.vue')['default']
