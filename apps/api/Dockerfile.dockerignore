@@ -1,0 +1,2 @@
+# The host node_modules would overwrite the ones installed in the image.
+**/node_modules
