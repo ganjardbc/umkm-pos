@@ -52,7 +52,7 @@
         </UiSidebarProfile>
       </div>
 
-      <Divider layout="vertical" class="mx-2!" />
+      <Divider layout="vertical" class="mx-1! h-5!" />
 
       <UiSidebarOutlet
         :is-collapsed="isCollapsed"

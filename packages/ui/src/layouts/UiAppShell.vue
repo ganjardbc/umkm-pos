@@ -1,12 +1,20 @@
 <template>
   <div class="default-layout default-layout--dark">
-    <!-- Sidebar -->
+    <!-- Mobile Backdrop -->
     <div
+      v-if="isMobile && isCollapsed"
+      class="fixed inset-0 z-[38] bg-black/40 backdrop-blur-[1px] transition-opacity"
+      aria-hidden="true"
+      @click="handleOpenSidebar"
+    />
+
+    <!-- Sidebar -->
+    <aside
       class="default-layout__sidebar default-layout__sidebar--dark"
       :class="{
         'default-layout__sidebar--small': isSmallSidebar,
         'default-layout__sidebar--full': !isSmallSidebar && !isMobile,
-        'default-layout__sidebar--mobile': !isSmallSidebar && isMobile,
+        'default-layout__sidebar--mobile': isMobile,
         'default-layout__sidebar--mobile-open': isMobile && isCollapsed,
         'default-layout__sidebar--mobile-closed': isMobile && !isCollapsed,
       }"
@@ -27,10 +35,10 @@
         >
           <Image
             :src="isSmallSidebar ? icon : logo"
-            alt="Image"
+            alt="Logo"
             :class="{
               'max-w-8': isSmallSidebar,
-              'max-w-28': !isSmallSidebar,
+              'max-w-24': !isSmallSidebar,
             }"
           />
         </router-link>
@@ -39,18 +47,19 @@
           v-if="isMobile"
           severity="secondary"
           variant="text"
-          size="medium"
+          size="small"
           icon="pi pi-times"
-          aria-label="Collapse"
+          rounded
+          aria-label="Tutup menu"
           class="default-layout__sidebar-close"
           @click="handleOpenSidebar"
         />
       </div>
 
       <!-- Content -->
-      <div class="default-layout__sidebar-content">
+      <nav class="default-layout__sidebar-content" aria-label="Navigasi utama">
         <slot name="sidebar-menu" :is-collapsed="isSmallSidebar" :navigate="closeOnMobile" />
-      </div>
+      </nav>
 
       <!-- Footer -->
       <div
@@ -74,25 +83,26 @@
         @click="handleOpenSidebar"
       >
         <i
-          class="pi text-[11px]!"
+          class="pi text-[10px]!"
           :class="isSmallSidebar ? 'pi-chevron-right' : 'pi-chevron-left'"
         />
       </button>
-    </div>
+    </aside>
 
     <!-- Body -->
     <div class="default-layout__body default-layout__body--dark">
       <!-- Header -->
-      <div class="default-layout__header default-layout__header--dark">
+      <header class="default-layout__header default-layout__header--dark">
         <div class="default-layout__header-content">
           <div class="default-layout__header-left">
             <Button
               v-if="isMobile"
               severity="secondary"
               variant="text"
-              size="medium"
+              size="small"
               icon="pi pi-bars"
-              aria-label="Toggle Menu"
+              rounded
+              aria-label="Buka menu"
               class="default-layout__header-toggle"
               @click="handleOpenSidebar"
             />
@@ -100,37 +110,29 @@
             <Button
               v-if="isBack"
               severity="secondary"
-              size="medium"
+              variant="text"
+              size="small"
               icon="pi pi-arrow-left"
-              aria-label="Back"
+              rounded
+              aria-label="Kembali"
               class="default-layout__header-back"
               @click="router.back()"
-            />
-
-            <h1 class="default-layout__header-title default-layout__header-title--dark">
-              {{ title }}
-            </h1>
-
-            <Divider
-              v-if="breadcrumbs.length && isWeb"
-              layout="vertical"
             />
 
             <Breadcrumb
               v-if="breadcrumbs.length && isWeb"
               :home="home"
               :model="breadcrumbs"
-              size="small"
-              class="bg-transparent! p-0!"
+              class="bg-transparent! p-0! text-xs!"
             >
               <template #item="{ item, props: itemProps }">
                 <router-link v-if="item.route" v-slot="{ href, navigate }" :to="item.route" custom>
-                  <a :href="href" v-bind="itemProps.action" @click="navigate">
-                    <span :class="[item.icon, 'text-color']" />
+                  <a :href="href" v-bind="itemProps.action" class="inline-flex items-center gap-1.5" @click="navigate">
+                    <span v-if="item.icon" :class="[item.icon, 'text-xs! text-gray-400 dark:text-gray-500']" />
                     <span
                       class="default-layout__breadcrumb-label default-layout__breadcrumb-label--dark"
                       :class="{
-                        'text-primary-500 font-semibold': item.isActive,
+                        'text-gray-900! dark:text-gray-100! font-semibold!': item.isActive,
                       }"
                     >{{ item.label }}</span>
                   </a>
@@ -140,20 +142,27 @@
                 </a>
               </template>
             </Breadcrumb>
+
+            <span
+              v-else
+              class="default-layout__header-title default-layout__header-title--dark"
+            >
+              {{ title }}
+            </span>
           </div>
 
           <div class="default-layout__header-right">
             <slot name="header-right" :is-collapsed="isSmallSidebar" :navigate="closeOnMobile" />
           </div>
         </div>
-      </div>
+      </header>
 
       <!-- Content -->
-      <div class="default-layout__content">
+      <main class="default-layout__content">
         <div class="default-layout__content-container">
           <slot />
         </div>
-      </div>
+      </main>
 
       <!-- Footer -->
       <div
@@ -203,7 +212,7 @@ const home = computed(() => ({
 const isMobile = computed(() => props.deviceType === 'mobile');
 const isWeb = computed(() => props.deviceType === 'web');
 
-// Sidebar collapsed
+// Sidebar collapsed (on mobile, true means drawer is open)
 const isCollapsed = ref(false);
 
 const isSmallSidebar = computed(() => {
@@ -220,7 +229,7 @@ const handleOpenSidebar = () => {
 /** Slot content calls this on navigation so the mobile drawer closes itself. */
 const closeOnMobile = () => {
   if (isMobile.value) {
-    handleOpenSidebar();
+    isCollapsed.value = false;
   }
 };
 
@@ -255,27 +264,27 @@ defineExpose({ isCollapsed, isSmallSidebar, handleOpenSidebar });
 
 /* Sidebar */
 .default-layout__sidebar {
-  @apply top-0 h-dvh shrink-0 z-[35] border-r border-gray-200 flex flex-col transition-all duration-100 bg-white;
+  @apply top-0 h-dvh shrink-0 z-[35] border-r border-gray-200/80 flex flex-col transition-all duration-200 ease-out bg-white;
 }
 
 .default-layout__sidebar--dark {
-  @apply dark:bg-dark-secondary dark:border-dark;
+  @apply dark:bg-dark-secondary dark:border-white/10;
 }
 
 .default-layout__sidebar--small {
-  @apply w-16 relative;
+  @apply w-[68px] relative;
 }
 
 .default-layout__sidebar--full {
-  @apply w-70 relative;
+  @apply w-60 relative;
 }
 
 .default-layout__sidebar-collapse {
-  @apply absolute -right-3 top-4 z-10 w-6 h-6 rounded-full flex items-center justify-center cursor-pointer bg-white text-gray-500 border border-gray-200 shadow-sm transition-colors hover:bg-primary hover:text-white hover:border-primary dark:bg-dark-secondary dark:text-gray-400 dark:border-gray-700 dark:hover:bg-primary dark:hover:text-white dark:hover:border-primary;
+  @apply absolute -right-3 top-4 z-10 w-6 h-6 rounded-full flex items-center justify-center cursor-pointer bg-white text-gray-500 border border-gray-200 shadow-xs transition-colors hover:bg-primary hover:text-white hover:border-primary dark:bg-dark-secondary dark:text-gray-400 dark:border-white/15 dark:hover:bg-primary dark:hover:text-white dark:hover:border-primary;
 }
 
 .default-layout__sidebar--mobile {
-  @apply w-full fixed z-40;
+  @apply w-[280px] max-w-[85vw] fixed z-40 shadow-2xl;
 }
 
 .default-layout__sidebar--mobile-open {
@@ -283,44 +292,43 @@ defineExpose({ isCollapsed, isSmallSidebar, handleOpenSidebar });
 }
 
 .default-layout__sidebar--mobile-closed {
-  @apply -left-full;
+  @apply -left-full shadow-none;
 }
 
 .default-layout__sidebar-header {
-  @apply w-full h-14 shrink-0 flex items-center px-2;
+  @apply w-full h-14 shrink-0 flex items-center px-3;
 }
 
 .default-layout__sidebar-header--bordered {
-  @apply border-b border-gray-200 dark:border-dark;
+  @apply border-b border-gray-200/80 dark:border-white/10;
 }
 
 .default-layout__sidebar-header--mobile {
-  @apply justify-between;
+  @apply justify-between px-4;
 }
 
 .default-layout__sidebar-header--desktop {
-  /* pl-5 lines the logo up with the menu section labels */
-  @apply justify-start pl-5;
+  @apply justify-start px-4;
 }
 
 .default-layout__sidebar-header--small {
-  @apply justify-center;
+  @apply justify-center px-2;
 }
 
 .default-layout__logo {
-  @apply flex items-center;
+  @apply flex items-center transition-opacity hover:opacity-85;
 }
 
 .default-layout__sidebar-close {
-  @apply w-10.5!;
+  @apply w-8! h-8!;
 }
 
 .default-layout__sidebar-content {
-  @apply p-2 flex-1 min-h-0 flex flex-col gap-4 overflow-y-auto;
+  @apply px-2.5 py-3 flex-1 min-h-0 flex flex-col gap-4 overflow-y-auto;
 }
 
 .default-layout__sidebar-footer {
-  @apply flex justify-center gap-2 px-2 py-3;
+  @apply flex justify-center gap-2 px-3 py-3 border-t border-gray-200/80 dark:border-white/10;
 }
 
 .default-layout__sidebar-footer--small {
@@ -333,7 +341,7 @@ defineExpose({ isCollapsed, isSmallSidebar, handleOpenSidebar });
 
 /* Body */
 .default-layout__body {
-  @apply relative flex-1 w-full h-full bg-tertiary-25 overflow-y-auto;
+  @apply relative flex-1 w-full h-full bg-gray-50/70 overflow-y-auto;
 }
 
 .default-layout__body--dark {
@@ -342,65 +350,65 @@ defineExpose({ isCollapsed, isSmallSidebar, handleOpenSidebar });
 
 /* Header */
 .default-layout__header {
-  @apply sticky top-0 z-30 w-full h-14 px-2 md:pl-5 md:pr-4 bg-white;
+  @apply sticky top-0 z-30 w-full h-14 px-3 md:pl-6 md:pr-5 bg-white/85 backdrop-blur-md border-b border-gray-200/80;
 }
 
 .default-layout__header--dark {
-  @apply dark:border-dark dark:bg-dark-secondary border-b border-gray-200;
+  @apply dark:border-white/10 dark:bg-[#18181b]/85;
 }
 
 .default-layout__header-content {
-  @apply mx-auto h-full flex justify-between items-center;
+  @apply mx-auto h-full flex justify-between items-center gap-3;
 }
 
 .default-layout__header-left {
-  @apply flex items-center overflow-hidden;
+  @apply flex items-center gap-2 min-w-0 overflow-hidden;
 }
 
 .default-layout__header-right {
-  @apply flex items-center;
+  @apply flex items-center gap-1 shrink-0;
 }
 
 .default-layout__header-toggle {
-  @apply w-10.5! mr-4;
+  @apply w-9! h-9! shrink-0;
 }
 
 .default-layout__header-back {
-  @apply mr-4;
+  @apply w-8! h-8! shrink-0;
 }
 
 .default-layout__header-title {
-  @apply text-lg font-semibold truncate;
+  @apply text-sm font-semibold text-gray-900 truncate;
 }
 
-.default-layout__header-dark-toggle {
-  @apply mr-2;
+.default-layout__header-title--dark {
+  @apply dark:text-gray-100;
 }
 
 .default-layout__breadcrumb-label {
-  @apply text-sm! text-gray-500 font-normal truncate;
+  @apply text-xs! text-gray-500 font-medium truncate hover:text-gray-900 transition-colors;
 }
 
 .default-layout__breadcrumb-label--dark {
-  @apply dark:text-gray-400;
+  @apply dark:text-gray-400 dark:hover:text-gray-100;
 }
 
 /* Content */
 .default-layout__content {
-  @apply w-full p-4;
+  @apply w-full p-4 md:p-6;
 }
 
 .default-layout__content-container {
-  @apply container mx-auto min-h-[calc(100dvh-88px)];
+  @apply container mx-auto min-h-[calc(100dvh-104px)];
 }
 
 /* Footer */
 .default-layout__footer {
-  @apply sticky bottom-0 w-full h-18.5 bg-white border-t border-gray-200 py-2;
+  @apply sticky bottom-0 w-full h-18.5 bg-white border-t border-gray-200/80 py-2;
 }
 
 .default-layout__footer--dark {
-  @apply dark:bg-dark-secondary dark:border-dark;
+  @apply dark:bg-dark-secondary dark:border-white/10;
 }
 
 #layout-footer:empty {

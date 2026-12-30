@@ -24,10 +24,10 @@
     </div>
     <Popover
       ref="opProfileMenu"
-      position="right"
+      append-to="self"
       class="ui-sidebar-profile__popper"
     >
-      <div class="space-y-4 w-60">
+      <div class="space-y-4 w-full sm:w-60">
         <div class="relative flex items-center gap-2">
           <Avatar
             :image="avatarUrl || undefined"
@@ -240,7 +240,21 @@ onMounted(() => {
 }
 
 .ui-sidebar-profile__popper.p-popover {
-  margin-right: 8px;
+  position: absolute !important;
+  top: calc(100% + 4px) !important;
+  right: 0 !important;
+  left: auto !important;
+  margin: 0 !important;
+}
+
+@media (max-width: 639px) {
+  .ui-sidebar-profile__popper.p-popover {
+    position: fixed !important;
+    top: 60px !important;
+    right: 12px !important;
+    left: 12px !important;
+    width: auto !important;
+  }
 }
 
 .ui-sidebar-profile__popper.p-popover:before,
