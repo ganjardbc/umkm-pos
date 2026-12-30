@@ -13,11 +13,11 @@
     </div>
 
     <UiCard v-if="!order">
-      <div class="flex flex-col items-center justify-center py-8 text-center text-gray-500">
-        <i class="pi pi-receipt mb-3 text-3xl" />
-        <p class="mb-4 text-sm">Belum ada pesanan.</p>
-        <Button label="Buat Pesanan" icon="pi pi-plus" size="small" @click="goToBrowse" />
-      </div>
+      <UiEmptyState class="py-8!" icon="pi pi-receipt" title="Belum ada pesanan" description="">
+        <template #actions>
+          <Button class="mt-3" label="Buat Pesanan" icon="pi pi-plus" size="small" @click="goToBrowse" />
+        </template>
+      </UiEmptyState>
     </UiCard>
 
     <template v-else>

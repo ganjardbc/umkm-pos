@@ -31,14 +31,11 @@
     <UiEmptyState
       v-else
       class="py-8!"
+      icon="pi pi-lock"
+      :severity="shiftRequired ? 'warn' : 'info'"
       :title="shiftRequired ? 'Kasir belum dibuka' : 'Buka/tutup kasir tidak diwajibkan'"
       :description="emptyDescription"
     >
-      <template #icon>
-        <div class="w-20 h-20 mx-auto mb-4 flex items-center justify-center rounded-full bg-gray-100 dark:bg-dark">
-          <i class="pi pi-lock text-3xl text-gray-400" />
-        </div>
-      </template>
       <template v-if="shiftRequired && canOpen" #actions>
         <Button
           label="Buka Kasir"

@@ -24,13 +24,8 @@
       message="Memuat merchant..."
     />
 
-    <div
-      v-else-if="merchants.length === 0"
-      class="flex flex-col items-center justify-center py-16 text-gray-400"
-    >
-      <i class="pi pi-inbox mb-3 text-4xl" />
-      <p class="text-sm">Belum ada merchant.</p>
-    </div>
+    <UiEmptyState
+      v-else-if="merchants.length === 0" icon="pi pi-shop" title="Belum ada merchant" description="" />
 
     <div v-else class="space-y-4">
       <UiCard>

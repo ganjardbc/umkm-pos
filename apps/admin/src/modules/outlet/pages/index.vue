@@ -36,13 +36,8 @@
       message="Memuat outlet..."
     />
 
-    <div
-      v-else-if="outlets.length === 0"
-      class="flex flex-col items-center justify-center py-16 text-gray-400"
-    >
-      <i class="pi pi-inbox mb-3 text-4xl" />
-      <p class="text-sm">Belum ada outlet.</p>
-    </div>
+    <UiEmptyState
+      v-else-if="outlets.length === 0" icon="pi pi-building" title="Belum ada outlet" description="" />
 
     <UiCard v-else>
       <DataTable :value="outlets" dataKey="id" size="small" scrollable tableStyle="min-width: 45rem">

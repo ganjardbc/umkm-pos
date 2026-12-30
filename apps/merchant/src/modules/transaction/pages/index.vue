@@ -44,10 +44,7 @@
       message="Memuat transaksi..."
     />
 
-    <div v-else-if="transactions.length === 0" class="flex flex-col items-center justify-center py-16 text-gray-400">
-      <i class="pi pi-inbox mb-3 text-4xl" />
-      <p class="text-sm">Belum ada transaksi.</p>
-    </div>
+    <UiEmptyState v-else-if="transactions.length === 0" icon="pi pi-receipt" title="Belum ada transaksi" description="" />
 
     <div v-else class="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
       <UiCard

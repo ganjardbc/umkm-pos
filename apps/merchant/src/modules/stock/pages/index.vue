@@ -24,10 +24,7 @@
       message="Memuat riwayat stok..."
     />
 
-    <div v-else-if="stocks.length === 0" class="flex flex-col items-center justify-center py-16 text-gray-400">
-      <i class="pi pi-inbox mb-3 text-4xl" />
-      <p class="text-sm">Belum ada riwayat stok.</p>
-    </div>
+    <UiEmptyState v-else-if="stocks.length === 0" icon="pi pi-history" title="Belum ada riwayat stok" description="" />
 
     <UiCard v-else>
       <DataTable :value="stocks" size="small" scrollable>

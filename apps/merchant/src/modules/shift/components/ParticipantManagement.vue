@@ -85,9 +85,7 @@
         </div>
       </div>
     </div>
-    <div v-if="participants.length === 0" class="participant-management__empty">
-      <p>Belum ada kasir bertugas</p>
-    </div>
+    <UiEmptyState v-if="participants.length === 0" class="py-8!" icon="pi pi-users" title="Belum ada kasir bertugas" description="" />
   </UiCard>
 
   <!-- Add Participant Dialog -->
@@ -435,10 +433,6 @@ onMounted(() => {
 
 .participant-management__list {
   @apply grid lg:grid-cols-2 xl:grid-cols-3 gap-4;
-}
-
-.participant-management__empty {
-  @apply text-center py-4 text-gray-500 dark:text-gray-400;
 }
 
 .participant-item {

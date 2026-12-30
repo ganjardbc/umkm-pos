@@ -9,9 +9,7 @@
         <ProgressSpinner />
       </div>
 
-      <div v-else-if="metrics.length === 0" class="metrics-display__empty">
-        <p>Belum ada data metrik</p>
-      </div>
+      <UiEmptyState v-else-if="metrics.length === 0" class="py-8!" icon="pi pi-chart-bar" title="Belum ada data metrik" description="" />
 
       <div v-else class="space-y-8">
         <!-- Summary Chart -->
