@@ -46,61 +46,87 @@
       message="Memuat riwayat..."
     />
 
-    <div v-else-if="shifts.length === 0" class="flex flex-col items-center justify-center py-16 text-gray-400">
-      <i class="pi pi-inbox mb-3 text-4xl" />
-      <p class="text-sm">Riwayat masih kosong.</p>
-    </div>
+    <UiEmptyState
+      v-else-if="shifts.length === 0"
+      icon="pi pi-history"
+      title="Riwayat masih kosong"
+      description="Shift yang telah dibuka dan ditutup akan tercatat di sini."
+    />
 
-    <UiCard v-else>
-      <DataTable :value="shifts" size="small" scrollable>
-        <Column header="Tanggal">
-          <template #body="{ data }">
-            {{ formatDate(data.start_time) }}
-            <div class="text-xs text-slate-400">{{ formatRangeTime(data.start_time, data.end_time) }}</div>
-          </template>
-        </Column>
-        <Column header="Kasir">
-          <template #body="{ data }">{{ data.shift_owner?.name || '-' }}</template>
-        </Column>
-        <Column header="Kas Awal">
-          <template #body="{ data }">{{ formatCash(data.opening_cash) }}</template>
-        </Column>
-        <Column header="Kas Akhir">
-          <template #body="{ data }">{{ formatCash(data.closing_cash) }}</template>
-        </Column>
-        <Column header="Selisih">
-          <template #body="{ data }">
-            <Tag
-              v-if="differenceSeverity(data.cash_difference)"
-              :value="formatCash(data.cash_difference)"
-              :severity="differenceSeverity(data.cash_difference) ?? undefined"
-            />
-            <span v-else>-</span>
-            <div v-if="data.closed_by_system" class="text-xs text-slate-400">Ditutup otomatis</div>
-          </template>
-        </Column>
-        <Column header="Status">
-          <template #body="{ data }">
-            <Tag
-              :value="data.status === 'open' ? 'Buka' : 'Tutup'"
-              :severity="data.status === 'open' ? 'success' : 'secondary'"
-            />
-          </template>
-        </Column>
-        <Column header="">
-          <template #body="{ data }">
-            <Button
-              severity="secondary"
-              variant="outlined"
-              icon="pi pi-eye"
-              size="small"
-              :disabled="!isCanDetail || data.status === 'open'"
-              @click="onDetailShift(data)"
-            />
-          </template>
-        </Column>
-      </DataTable>
-    </UiCard>
+    <div v-else class="grid gap-3 md:grid-cols-2">
+      <UiCard
+        v-for="item in shifts"
+        :key="item.id"
+        class="transition-shadow"
+        :class="isCanDetail && item.status !== 'open' ? 'cursor-pointer hover:shadow-md' : ''"
+        @click="isCanDetail && item.status !== 'open' && onDetailShift(item)"
+      >
+        <div class="space-y-3">
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0 space-y-0.5">
+              <div class="text-sm font-bold text-gray-900 dark:text-gray-50 truncate">
+                {{ formatDate(item.start_time) }}
+              </div>
+              <div class="text-xs text-gray-500 dark:text-gray-400">
+                {{ formatRangeTime(item.start_time, item.end_time) }}
+              </div>
+              <div class="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400 pt-0.5">
+                <i class="pi pi-user text-[11px]!" />
+                <span class="truncate">{{ item.shift_owner?.name || '-' }}</span>
+              </div>
+            </div>
+
+            <div class="flex flex-col items-end gap-1 shrink-0">
+              <Tag
+                :value="item.status === 'open' ? 'Buka' : 'Tutup'"
+                :severity="item.status === 'open' ? 'success' : 'secondary'"
+              />
+              <span
+                v-if="item.closed_by_system"
+                class="text-[11px] text-amber-600 dark:text-amber-400 font-medium"
+              >
+                Ditutup otomatis
+              </span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 rounded-xl bg-gray-50 dark:bg-dark p-3">
+            <div class="min-w-0">
+              <div class="text-[11px] text-gray-500 dark:text-gray-400">Kas Awal</div>
+              <div class="text-xs font-bold text-gray-900 dark:text-gray-50 truncate">
+                {{ formatCash(item.opening_cash) }}
+              </div>
+            </div>
+            <div class="min-w-0">
+              <div class="text-[11px] text-gray-500 dark:text-gray-400">Kas Akhir</div>
+              <div class="text-xs font-bold text-gray-900 dark:text-gray-50 truncate">
+                {{ formatCash(item.closing_cash) }}
+              </div>
+            </div>
+            <div class="min-w-0">
+              <div class="text-[11px] text-gray-500 dark:text-gray-400">Selisih</div>
+              <div class="mt-0.5">
+                <Tag
+                  v-if="differenceSeverity(item.cash_difference)"
+                  :value="formatCash(item.cash_difference)"
+                  :severity="differenceSeverity(item.cash_difference) ?? undefined"
+                  class="text-[10px]!"
+                />
+                <span v-else class="text-xs font-semibold text-gray-500 dark:text-gray-400">-</span>
+              </div>
+            </div>
+          </div>
+
+          <div
+            v-if="isCanDetail && item.status !== 'open'"
+            class="flex items-center justify-end text-xs font-semibold text-primary dark:text-primary-400"
+          >
+            <span>Lihat Detail</span>
+            <i class="pi pi-chevron-right text-[10px]! ml-1" />
+          </div>
+        </div>
+      </UiCard>
+    </div>
 
     <UiPagination
       v-model="pagination"
@@ -124,6 +150,7 @@ import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 import UiSearch from '@umkm-pos/ui/components/UiSearch.vue';
 import UiPagination from '@umkm-pos/ui/components/UiPagination.vue';
 import UiLoading from '@umkm-pos/ui/components/UiLoading.vue';
+import UiEmptyState from '@umkm-pos/ui/components/UiEmptyState.vue';
 
 const outlet = getOutlet();
 const router = useRouter();
