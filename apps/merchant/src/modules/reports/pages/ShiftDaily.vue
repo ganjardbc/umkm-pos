@@ -1,6 +1,6 @@
 <template>
   <div class="w-full space-y-4">
-    <div class="flex flex-col md:flex-row md:items-center gap-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <DatePicker
         v-model="date"
         :max-date="new Date()"
@@ -9,13 +9,14 @@
         :manual-input="false"
         placeholder="Pilih tanggal"
         show-icon
-        class="w-full"
+        class="w-full sm:w-64"
         @update:model-value="fetchReport"
       />
       <Button
-        v-if="report"
+        v-if="report && report.shifts.length > 0"
         label="Bagikan"
         icon="pi pi-share-alt"
+        size="small"
         severity="secondary"
         variant="outlined"
         @click="shareReport"
@@ -24,10 +25,12 @@
 
     <UiLoading v-if="loading" message="Memuat laporan..." />
 
-    <div v-else-if="report && report.shifts.length === 0" class="flex flex-col items-center py-16 text-gray-400">
-      <i class="pi pi-inbox mb-3 text-4xl" />
-      <p class="text-sm">Tidak ada kasir yang dibuka pada tanggal ini.</p>
-    </div>
+    <UiEmptyState
+      v-else-if="report && report.shifts.length === 0"
+      icon="pi pi-clock"
+      title="Tidak ada shift pada tanggal ini"
+      description="Pilih tanggal lain untuk melihat ringkasan shift kasir."
+    />
 
     <template v-else-if="report">
       <Message v-if="report.open_shifts" severity="info" icon="pi pi-lock">
@@ -37,8 +40,11 @@
       <ReportTotals :items="totalCards" />
 
       <UiCard>
-        <h2 class="text-lg font-semibold">Per Kasir Dibuka</h2>
-        <DataTable :value="report.shifts" size="small" scrollable>
+        <div class="space-y-3">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+            Per Kasir Dibuka
+          </h2>
+          <DataTable :value="report.shifts" size="small" scrollable>
           <Column header="Waktu">
             <template #body="{ data }">
               {{ formatRangeTime(data.start_time, data.end_time) }}
@@ -73,6 +79,7 @@
             </template>
           </Column>
         </DataTable>
+        </div>
       </UiCard>
     </template>
   </div>
@@ -89,6 +96,7 @@ import { showToast } from '@umkm-pos/ui/helpers/toast';
 import ReportTotals from '@/modules/reports/components/ReportTotals.vue';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 import UiLoading from '@umkm-pos/ui/components/UiLoading.vue';
+import UiEmptyState from '@umkm-pos/ui/components/UiEmptyState.vue';
 
 const outlet = getOutlet();
 const date = ref<Date | null>(new Date());
