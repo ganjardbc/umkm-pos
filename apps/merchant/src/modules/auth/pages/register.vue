@@ -1,464 +1,312 @@
 <template>
-  <UiCard class="register-page">
-    <a :href="baseUrl" class="w-44">
-      <Image :src="defaultLogo" alt="Image" />
-    </a>
+  <div class="register-shell">
+    <!-- Sticky Header with progress 1/3 -->
+    <header class="shrink-0 border-b border-gray-200 dark:border-gray-700 px-6 pt-5 pb-4 space-y-3 bg-white dark:bg-dark-secondary">
+      <div class="flex items-center justify-between gap-2">
+        <Button
+          type="button"
+          icon="pi pi-chevron-left"
+          severity="secondary"
+          variant="text"
+          rounded
+          aria-label="Kembali"
+          :disabled="loading"
+          @click="goBack"
+        />
+        <a :href="baseUrl || '/'" class="w-32 flex justify-center">
+          <img :src="defaultLogo" alt="insell.id" class="h-8 object-contain" />
+        </a>
+        <span class="w-10 text-right text-sm font-semibold text-gray-500 dark:text-gray-400">
+          {{ activeStep }}/{{ STEPS.length }}
+        </span>
+      </div>
 
-    <div class="w-full pt-2">
-      <Stepper v-model:value="activeStep" :linear="true" class="w-full">
-        <StepList>
-          <Step :value="1">Informasi Pengguna</Step>
-          <Step :value="2">Informasi Merchant</Step>
-          <Step :value="3">Informasi Outlet</Step>
-        </StepList>
+      <div class="grid grid-cols-3 gap-1.5">
+        <div
+          v-for="(stepItem, idx) in STEPS"
+          :key="stepItem.title"
+          class="h-1.5 rounded-full transition-colors"
+          :class="idx < activeStep ? 'bg-primary' : 'bg-primary-100 dark:bg-gray-700'"
+        />
+      </div>
 
-        <StepPanels>
-          <!-- Step 1: User Information -->
-          <StepPanel v-slot="{ activateCallback }" :value="1">
-            <Form
-              v-slot="$form"
-              :resolver="userResolver"
-              :initialValues="userFormValues"
-              @submit="(e) => onUserFormSubmit(e, activateCallback)"
-              class="flex flex-col gap-4 w-full pt-4"
-            >
-              <UiFormGroup label="Nama Lengkap" variant="vertical">
-                <InputText
-                  name="name"
-                  type="text"
-                  placeholder="John Doe"
-                  fluid
-                  :disabled="loading"
-                />
-                <Message
-                  v-if="$form.name?.invalid"
-                  severity="error"
-                  size="small"
-                  variant="simple"
-                >
-                  {{ $form.name.error?.message }}
-                </Message>
-              </UiFormGroup>
+      <div>
+        <h1 class="text-xl font-bold text-gray-900 dark:text-gray-50">
+          {{ currentStep.title }}
+        </h1>
+        <p class="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
+          {{ currentStep.hint }}
+        </p>
+      </div>
+    </header>
 
-              <UiFormGroup label="Email" variant="vertical">
-                <InputText
-                  name="email"
-                  type="email"
-                  placeholder="john@example.com"
-                  fluid
-                  :disabled="loading"
-                />
-                <Message
-                  v-if="$form.email?.invalid"
-                  severity="error"
-                  size="small"
-                  variant="simple"
-                >
-                  {{ $form.email.error?.message }}
-                </Message>
-              </UiFormGroup>
+    <!-- Scrollable Form Body -->
+    <form
+      id="register-step-form"
+      class="flex-1 overflow-y-auto px-6 py-5 space-y-4"
+      @submit.prevent="onNext"
+    >
+      <!-- Step 1: Akun -->
+      <template v-if="activeStep === 1">
+        <UiFormGroup label="Nama Lengkap" variant="vertical" :error="errors.name">
+          <InputText
+            v-model="form.name"
+            type="text"
+            placeholder="Contoh: Budi Santoso"
+            autocomplete="name"
+            fluid
+            :disabled="loading"
+            @update:model-value="clearError('name')"
+          />
+        </UiFormGroup>
 
-              <UiFormGroup label="Kata Sandi" variant="vertical">
-                <InputGroup>
-                  <InputText
-                    name="password"
-                    :type="showPassword ? 'text' : 'password'"
-                    placeholder="Min. 6 karakter"
-                    fluid
-                    :disabled="loading"
-                  />
-                  <InputGroupAddon>
-                    <Button
-                      :icon="showPassword ? 'pi pi-eye-slash' : 'pi pi-eye'"
-                      severity="secondary"
-                      variant="text"
-                      class="w-full"
-                      @click="showPassword = !showPassword"
-                    />
-                  </InputGroupAddon>
-                </InputGroup>
-                <Message
-                  v-if="$form.password?.invalid"
-                  severity="error"
-                  size="small"
-                  variant="simple"
-                >
-                  {{ $form.password.error?.message }}
-                </Message>
-              </UiFormGroup>
+        <UiFormGroup label="Email" variant="vertical" :error="errors.email">
+          <InputText
+            v-model="form.email"
+            type="email"
+            placeholder="budi@example.com"
+            autocomplete="email"
+            fluid
+            :disabled="loading"
+            @update:model-value="clearError('email')"
+          />
+        </UiFormGroup>
 
-              <div class="w-full flex gap-2 pt-2">
-                <Button
-                  type="button"
-                  severity="secondary"
-                  label="Batal"
-                  class="w-full"
-                  :disabled="loading"
-                  @click="router.push('/')"
-                />
-                <Button
-                  type="submit"
-                  variant="primary"
-                  label="Lanjut"
-                  class="w-full"
-                  :disabled="loading"
-                />
-              </div>
-            </Form>
-          </StepPanel>
+        <UiFormGroup label="Kata Sandi" variant="vertical" :error="errors.password">
+          <InputGroup>
+            <InputText
+              v-model="form.password"
+              :type="showPassword ? 'text' : 'password'"
+              placeholder="Min. 6 karakter"
+              autocomplete="new-password"
+              fluid
+              :disabled="loading"
+              @update:model-value="clearError('password')"
+            />
+            <InputGroupAddon>
+              <Button
+                type="button"
+                :icon="showPassword ? 'pi pi-eye-slash' : 'pi pi-eye'"
+                severity="secondary"
+                variant="text"
+                aria-label="Tampilkan atau sembunyikan kata sandi"
+                @click="showPassword = !showPassword"
+              />
+            </InputGroupAddon>
+          </InputGroup>
+        </UiFormGroup>
+      </template>
 
-          <!-- Step 2: Merchant Information -->
-          <StepPanel v-slot="{ activateCallback }" :value="2">
-            <Form
-              v-slot="$form"
-              :resolver="merchantResolver"
-              :initialValues="merchantFormValues"
-              @submit="(e) => onMerchantFormSubmit(e, activateCallback)"
-              class="flex flex-col gap-4 w-full pt-4"
-            >
-              <UiFormGroup label="Nama Merchant" variant="vertical">
-                <InputText
-                  name="name"
-                  type="text"
-                  placeholder="Toko Saya"
-                  fluid
-                  :disabled="loading"
-                  @update:modelValue="(value: any) => onMerchantNameChange(value, $form)"
-                />
-                <Message
-                  v-if="$form.name?.invalid"
-                  severity="error"
-                  size="small"
-                  variant="simple"
-                >
-                  {{ $form.name.error?.message }}
-                </Message>
-              </UiFormGroup>
+      <!-- Step 2: Toko / Merchant (slug auto-generated, hidden from screen) -->
+      <template v-else-if="activeStep === 2">
+        <UiFormGroup
+          label="Nama Toko"
+          variant="vertical"
+          :error="errors.merchantName || errors.merchantSlug"
+        >
+          <InputText
+            v-model="form.merchantName"
+            type="text"
+            placeholder="Contoh: Kopi Kenangan"
+            fluid
+            :disabled="loading"
+            @update:model-value="onMerchantNameInput"
+          />
+        </UiFormGroup>
 
-              <UiFormGroup label="Slug Merchant" variant="vertical">
-                <InputText
-                  name="slug"
-                  type="text"
-                  placeholder="toko-saya"
-                  fluid
-                  readonly
-                  disabled
-                />
-                <Message
-                  v-if="$form.slug?.invalid"
-                  severity="error"
-                  size="small"
-                  variant="simple"
-                >
-                  {{ $form.slug.error?.message }}
-                </Message>
-              </UiFormGroup>
+        <UiFormGroup label="Nomor Telepon" variant="vertical" is-optional>
+          <InputText
+            v-model="form.merchantPhone"
+            type="tel"
+            placeholder="08123456789"
+            fluid
+            :disabled="loading"
+          />
+        </UiFormGroup>
 
-              <UiFormGroup label="Nomor Telepon (Opsional)" variant="vertical">
-                <InputText
-                  name="phone"
-                  type="text"
-                  placeholder="08123456789"
-                  fluid
-                  :disabled="loading"
-                />
-                <Message
-                  v-if="$form.phone?.invalid"
-                  severity="error"
-                  size="small"
-                  variant="simple"
-                >
-                  {{ $form.phone.error?.message }}
-                </Message>
-              </UiFormGroup>
+        <UiFormGroup label="Alamat" variant="vertical" is-optional>
+          <Textarea
+            v-model="form.merchantAddress"
+            placeholder="Jl. Ahmad Yani No. 123"
+            rows="3"
+            fluid
+            :disabled="loading"
+          />
+        </UiFormGroup>
+      </template>
 
-              <UiFormGroup label="Alamat (Opsional)" variant="vertical">
-                <Textarea
-                  name="address"
-                  placeholder="Jl. Ahmad Yani No. 123"
-                  rows="2"
-                  fluid
-                  :disabled="loading"
-                />
-                <Message
-                  v-if="$form.address?.invalid"
-                  severity="error"
-                  size="small"
-                  variant="simple"
-                >
-                  {{ $form.address.error?.message }}
-                </Message>
-              </UiFormGroup>
+      <!-- Step 3: Outlet Pertama (slug auto-generated, hidden from screen) -->
+      <template v-else>
+        <UiFormGroup
+          label="Nama Outlet"
+          variant="vertical"
+          :error="errors.outletName || errors.outletSlug"
+        >
+          <InputText
+            v-model="form.outletName"
+            type="text"
+            placeholder="Contoh: Cabang Utama"
+            fluid
+            :disabled="loading"
+            @update:model-value="onOutletNameInput"
+          />
+        </UiFormGroup>
 
-              <div class="w-full flex gap-2 pt-2">
-                <Button
-                  type="button"
-                  severity="secondary"
-                  label="Kembali"
-                  class="w-full"
-                  :disabled="loading"
-                  @click="activateCallback(1)"
-                />
-                <Button
-                  type="submit"
-                  variant="primary"
-                  label="Lanjut"
-                  class="w-full"
-                  :disabled="loading"
-                />
-              </div>
-            </Form>
-          </StepPanel>
+        <UiFormGroup label="Lokasi" variant="vertical" is-optional>
+          <Textarea
+            v-model="form.outletLocation"
+            placeholder="Jl. Sudirman No. 1"
+            rows="3"
+            fluid
+            :disabled="loading"
+          />
+        </UiFormGroup>
+      </template>
+    </form>
 
-          <!-- Step 3: Outlet Information -->
-          <StepPanel v-slot="{ activateCallback }" :value="3">
-            <Form
-              v-slot="$form"
-              :resolver="outletResolver"
-              :initialValues="outletFormValues"
-              @submit="onOutletFormSubmit"
-              class="flex flex-col gap-4 w-full pt-4"
-            >
-              <UiFormGroup label="Nama Outlet" variant="vertical">
-                <InputText
-                  name="name"
-                  type="text"
-                  placeholder="Cabang Utama"
-                  fluid
-                  :disabled="loading"
-                  @update:modelValue="(value: any) => onOutletNameChange(value, $form)"
-                />
-                <Message
-                  v-if="$form.name?.invalid"
-                  severity="error"
-                  size="small"
-                  variant="simple"
-                >
-                  {{ $form.name.error?.message }}
-                </Message>
-              </UiFormGroup>
+    <!-- Sticky Bottom Footer -->
+    <footer class="shrink-0 border-t border-gray-200 dark:border-gray-700 px-6 py-4 space-y-3 bg-white dark:bg-dark-secondary">
+      <div
+        v-if="submitError && activeStep === 3"
+        class="flex items-center gap-2 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600 dark:bg-red-950/40 dark:text-red-300"
+      >
+        <i class="pi pi-exclamation-circle shrink-0" />
+        <span>{{ submitError }}</span>
+      </div>
 
-              <UiFormGroup label="Slug Outlet" variant="vertical">
-                <InputText
-                  name="slug"
-                  type="text"
-                  placeholder="cabang-utama"
-                  fluid
-                  readonly
-                  disabled
-                />
-                <Message
-                  v-if="$form.slug?.invalid"
-                  severity="error"
-                  size="small"
-                  variant="simple"
-                >
-                  {{ $form.slug.error?.message }}
-                </Message>
-              </UiFormGroup>
+      <Button
+        type="submit"
+        form="register-step-form"
+        :label="activeStep < 3 ? 'Lanjut' : loading ? 'Memproses...' : 'Daftar'"
+        fluid
+        :loading="loading"
+        :disabled="loading"
+      />
 
-              <UiFormGroup label="Lokasi (Opsional)" variant="vertical">
-                <Textarea
-                  name="location"
-                  placeholder="Jl. Sudirman No. 1"
-                  rows="2"
-                  fluid
-                  :disabled="loading"
-                />
-                <Message
-                  v-if="$form.location?.invalid"
-                  severity="error"
-                  size="small"
-                  variant="simple"
-                >
-                  {{ $form.location.error?.message }}
-                </Message>
-              </UiFormGroup>
-
-              <div class="w-full flex gap-2 pt-2">
-                <Button
-                  type="button"
-                  severity="secondary"
-                  label="Kembali"
-                  class="w-full"
-                  :disabled="loading"
-                  @click="activateCallback(2)"
-                />
-                <Button
-                  type="submit"
-                  variant="primary"
-                  label="Daftar"
-                  class="w-full"
-                  :loading="loading"
-                />
-              </div>
-            </Form>
-          </StepPanel>
-        </StepPanels>
-      </Stepper>
-
-      <div class="text-base text-gray-500 dark:text-gray-400 text-center">
+      <div
+        v-if="activeStep === 1"
+        class="text-sm text-gray-500 dark:text-gray-400 text-center"
+      >
         Sudah punya akun?
-        <router-link to="/" class="text-base text-primary dark:text-primary-400 hover:underline">
+        <router-link to="/" class="font-semibold text-primary dark:text-primary-400 hover:underline">
           Masuk
         </router-link>
       </div>
-
-      <div class="text-xs text-center text-gray-400 dark:text-gray-500 pt-4">
-        Versi 1.0.0
-      </div>
-    </div>
-  </UiCard>
+    </footer>
+  </div>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
-import { zodResolver } from '@primevue/forms/resolvers/zod';
+import { computed, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
-import { z } from 'zod';
-
 import defaultLogo from '@/assets/insell-logo.png';
-
 import { setAuth } from '@/helpers/auth.ts';
 import { getErrorMessage } from '@umkm-pos/ui/helpers/utils';
 import { showToast } from '@umkm-pos/ui/helpers/toast';
 import { postRegister } from '@/modules/auth/services/api.ts';
-
 import UiFormGroup from '@umkm-pos/ui/components/UiFormGroup.vue';
-import UiCard from '@umkm-pos/ui/components/UiCard.vue';
-
 import { PREFIX_ROUTE_PATH as PRP_LANDING } from '@/modules/landing/services/constants';
+import {
+  buildRegisterPayload,
+  generateSlug,
+  mapRegisterApiError,
+  validateMerchantStep,
+  validateOutletStep,
+  validateUserStep,
+  type RegisterForm,
+} from '@/modules/auth/helpers/register.ts';
+
+const STEPS = [
+  { title: 'Buat akun Anda', hint: 'Dipakai untuk masuk ke aplikasi.' },
+  { title: 'Kenalkan toko Anda', hint: 'Nama ini tampil di struk.' },
+  { title: 'Cabang pertama', hint: 'Tempat Anda berjualan. Bisa ditambah nanti.' },
+] as const;
 
 const baseUrl = import.meta.env.VITE_WEB_BASE_URL || '';
 const router = useRouter();
 const showPassword = ref(false);
 const loading = ref(false);
-const activeStep = ref(1);
+const activeStep = ref<1 | 2 | 3>(1);
+const submitError = ref('');
 
-const slugPattern = /^[a-z0-9-]+$/;
-
-// Helper function to generate slug from name
-const generateSlug = (name: string): string => {
-  return name
-    .toLowerCase()
-    .trim()
-    .replace(/[^\w\s-]/g, '')
-    .replace(/\s+/g, '-')
-    .replace(/-+/g, '-');
-};
-
-// Step 1: User Information
-const userFormValues = ref({
+const form = reactive<RegisterForm>({
   name: '',
   email: '',
-  password: ''
+  password: '',
+  merchantName: '',
+  merchantSlug: '',
+  merchantPhone: '',
+  merchantAddress: '',
+  outletName: '',
+  outletSlug: '',
+  outletLocation: '',
 });
 
-const userResolver = ref(zodResolver(
-  z.object({
-    name: z.string().min(1, { message: 'Nama lengkap wajib diisi.' }),
-    email: z.string().email({ message: 'Masukkan alamat email yang valid.' }).min(1, { message: 'Email wajib diisi.' }),
-    password: z.string().min(6, { message: 'Kata sandi minimal 6 karakter.' })
-  })
-));
+const errors = ref<Partial<Record<keyof RegisterForm, string>>>({});
 
-const onUserFormSubmit = ({ valid, values }: { valid: boolean; values: any }, activateCallback: (step: number) => void) => {
-  if (valid) {
-    userFormValues.value = values;
-    activateCallback(2);
+const currentStep = computed(() => STEPS[activeStep.value - 1]);
+
+const clearError = (field: keyof RegisterForm) => {
+  if (errors.value[field]) {
+    errors.value = { ...errors.value, [field]: undefined };
   }
 };
 
-// Step 2: Merchant Information
-const merchantFormValues = ref({
-  name: '',
-  slug: '',
-  phone: '',
-  address: ''
-});
-
-const merchantResolver = ref(zodResolver(
-  z.object({
-    name: z.string().min(1, { message: 'Nama merchant wajib diisi.' }),
-    slug: z.string()
-      .min(1, { message: 'Slug merchant wajib diisi.' })
-      .regex(slugPattern, { message: 'Slug hanya boleh berisi huruf kecil, angka, dan tanda hubung.' }),
-    phone: z.string().optional(),
-    address: z.string().optional()
-  })
-));
-
-const onMerchantNameChange = (name: string, form: any) => {
-  const slug = generateSlug(name);
-  form.slug.value = slug;
+const onMerchantNameInput = (val?: string) => {
+  form.merchantSlug = generateSlug(val ?? '');
+  errors.value = { ...errors.value, merchantName: undefined, merchantSlug: undefined };
 };
 
-const onMerchantFormSubmit = ({ valid, values }: { valid: boolean; values: any }, activateCallback: (step: number) => void) => {
-  if (valid) {
-    merchantFormValues.value = values;
-    activateCallback(3);
+const onOutletNameInput = (val?: string) => {
+  form.outletSlug = generateSlug(val ?? '');
+  errors.value = { ...errors.value, outletName: undefined, outletSlug: undefined };
+};
+
+const goBack = () => {
+  submitError.value = '';
+  if (activeStep.value === 1) {
+    router.push('/');
+  } else {
+    activeStep.value = activeStep.value === 3 ? 2 : 1;
   }
 };
 
-// Step 3: Outlet Information
-const outletFormValues = ref({
-  name: '',
-  slug: '',
-  location: ''
-});
+const onNext = async () => {
+  if (loading.value) return;
 
-const outletResolver = ref(zodResolver(
-  z.object({
-    name: z.string().min(1, { message: 'Nama outlet wajib diisi.' }),
-    slug: z.string()
-      .min(1, { message: 'Slug outlet wajib diisi.' })
-      .regex(slugPattern, { message: 'Slug hanya boleh berisi huruf kecil, angka, dan tanda hubung.' }),
-    location: z.string().optional()
-  })
-));
-
-const onOutletNameChange = (name: string, form: any) => {
-  const slug = generateSlug(name);
-  form.slug.value = slug;
-};
-
-const onOutletFormSubmit = async ({ valid, values }: { valid: boolean; values: any }) => {
-  if (valid) {
-    outletFormValues.value = values;
-    await submitRegistration();
+  if (activeStep.value === 1) {
+    const found = validateUserStep(form);
+    errors.value = found;
+    if (!Object.keys(found).length) activeStep.value = 2;
+    return;
   }
+
+  if (activeStep.value === 2) {
+    form.merchantSlug = generateSlug(form.merchantName);
+    const found = validateMerchantStep(form);
+    errors.value = found;
+    if (!Object.keys(found).length) activeStep.value = 3;
+    return;
+  }
+
+  form.outletSlug = generateSlug(form.outletName);
+  const found = validateOutletStep(form);
+  errors.value = found;
+  if (Object.keys(found).length) return;
+
+  await submitRegistration();
 };
 
-// Final Registration
 const submitRegistration = async () => {
   loading.value = true;
+  submitError.value = '';
 
   try {
-    const payload = {
-      name: userFormValues.value.name,
-      email: userFormValues.value.email,
-      password: userFormValues.value.password,
-      merchant: {
-        slug: merchantFormValues.value.slug,
-        name: merchantFormValues.value.name,
-        phone: merchantFormValues.value.phone || undefined,
-        address: merchantFormValues.value.address || undefined
-      },
-      outlets: [
-        {
-          slug: outletFormValues.value.slug,
-          name: outletFormValues.value.name,
-          location: outletFormValues.value.location || undefined
-        }
-      ]
-    };
-
-    const response = await postRegister(payload);
-    const { success, data } = response?.data;
+    const response = await postRegister(buildRegisterPayload(form));
+    const { success, data } = response?.data || {};
 
     if (success) {
       setAuth(data);
-
       router.push(PRP_LANDING);
       showToast({
         type: 'success',
@@ -467,36 +315,24 @@ const submitRegistration = async () => {
       });
     }
   } catch (error) {
-    showToast({
-      type: 'error',
-      title: 'Pendaftaran Gagal.',
-      message: getErrorMessage(error) || 'Terjadi kesalahan.',
-    });
+    const mapped = mapRegisterApiError(getErrorMessage(error));
+    if (mapped.kind === 'merchant_name') {
+      errors.value = { merchantName: mapped.message };
+      activeStep.value = 2;
+    } else {
+      submitError.value = mapped.message;
+    }
   } finally {
     loading.value = false;
   }
 };
 </script>
-<style>
+
+<style scoped>
 @import 'tailwindcss';
 @import '@umkm-pos/ui/styles/themes.css';
 
-.register-page {
-  @apply relative w-150 flex flex-col items-center h-screen md:h-auto overflow-y-auto py-8! px-2! rounded-none! md:rounded-lg!;
-}
-
-.register-page .p-step-title {
-  @apply hidden! lg:block!;
-}
-
-/* Dark mode styling for StepPanel */
-.dark .p-steppanel {
-  background-color: var(--dark-bg);
-  color: var(--dark-text);
-}
-
-.dark .p-steppanel-content {
-  background-color: var(--dark-bg);
-  color: var(--dark-text);
+.register-shell {
+  @apply w-full h-dvh md:h-[min(680px,92dvh)] md:max-w-lg flex flex-col overflow-hidden bg-white dark:bg-dark-secondary md:rounded-2xl md:shadow-xl;
 }
 </style>
