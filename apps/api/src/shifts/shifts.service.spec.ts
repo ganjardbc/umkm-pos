@@ -793,6 +793,7 @@ describe('ShiftsService', () => {
         id: 'shift-1',
         outlet_id: 'outlet-1',
         status: 'open',
+        shift_owner_id: 'user-1',
         opening_cash: opening,
         outlets: {},
         shift_owner: {},

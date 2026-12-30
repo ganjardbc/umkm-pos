@@ -29,77 +29,57 @@
       <p class="text-sm">Belum ada role.</p>
     </div>
 
-    <div v-else class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-      <UiCard
-        v-for="(role, index) in roles"
-        :key="role.id"
-        class="relative overflow-hidden"
-      >
-        <div class="flex items-start justify-between gap-2">
-          <div class="min-w-0 flex-1">
-            <p class="truncate text-base font-semibold text-slate-900 dark:text-slate-50">
-              {{ role.name || '-' }}
-            </p>
-            <p class="mt-0.5 text-xs text-slate-400">
-              #{{ getNoTable(index, pagination.page, pagination.rows) }}
-            </p>
-          </div>
-        </div>
-
-        <Divider class="my-0!" />
-
-        <div class="space-y-2 text-xs">
-          <div>
-            <span class="text-slate-400 block mb-0.5">Deskripsi</span>
-            <p class="text-slate-700 dark:text-slate-300 line-clamp-2">
-              {{ role.description || '-' }}
-            </p>
-          </div>
-
-          <div class="flex items-center justify-between">
-            <span class="text-slate-400">Total Hak Akses</span>
-            <span class="text-right font-medium text-slate-700 dark:text-slate-300">
-              {{ role.role_permissions?.length || 0 }}
-            </span>
-          </div>
-
-          <div class="flex items-center justify-between">
-            <span class="text-slate-400">Dibuat Pada</span>
-            <span class="text-right text-slate-700 dark:text-slate-300">
-              {{ formatDateTime(role.created_at) }}
-            </span>
-          </div>
-        </div>
-
-        <Divider class="my-0!" />
-
-        <div class="flex items-center justify-end gap-2">
-          <Button
-            severity="secondary"
-            variant="outlined"
-            icon="pi pi-eye"
-            size="small"
-            @click="onDetailRole(role)"
-          />
-          <Button
-            severity="secondary"
-            variant="outlined"
-            icon="pi pi-pencil"
-            size="small"
-            :disabled="!isCanUpdate"
-            @click="onEditRole(role)"
-          />
-          <Button
-            severity="secondary"
-            variant="outlined"
-            icon="pi pi-trash"
-            size="small"
-            :disabled="!isCanDelete"
-            @click="onDeleteRole(role)"
-          />
-        </div>
-      </UiCard>
-    </div>
+    <UiCard v-else>
+      <DataTable :value="roles" dataKey="id" size="small" scrollable tableStyle="min-width: 45rem">
+        <Column header="#">
+          <template #body="{ index }">{{ getNoTable(index, pagination.page, pagination.rows) }}</template>
+        </Column>
+        <Column header="Nama" bodyClass="font-semibold">
+          <template #body="{ data }">{{ data.name || '-' }}</template>
+        </Column>
+        <Column header="Deskripsi">
+          <template #body="{ data }">{{ data.description || '-' }}</template>
+        </Column>
+        <Column header="Total Hak Akses">
+          <template #body="{ data }">{{ data.role_permissions?.length || 0 }}</template>
+        </Column>
+        <Column header="Dibuat Pada" bodyClass="whitespace-nowrap">
+          <template #body="{ data }">{{ formatDateTime(data.created_at) }}</template>
+        </Column>
+        <Column header="Aksi">
+          <template #body="{ data }">
+            <div class="flex gap-2">
+              <Button
+                severity="secondary"
+                variant="outlined"
+                icon="pi pi-eye"
+                size="small"
+                aria-label="Detail"
+                @click="onDetailRole(data)"
+              />
+              <Button
+                severity="secondary"
+                variant="outlined"
+                icon="pi pi-pencil"
+                size="small"
+                aria-label="Edit"
+                :disabled="!isCanUpdate"
+                @click="onEditRole(data)"
+              />
+              <Button
+                severity="secondary"
+                variant="outlined"
+                icon="pi pi-trash"
+                size="small"
+                aria-label="Hapus"
+                :disabled="!isCanDelete"
+                @click="onDeleteRole(data)"
+              />
+            </div>
+          </template>
+        </Column>
+      </DataTable>
+    </UiCard>
 
     <UiPagination
       v-model="pagination"

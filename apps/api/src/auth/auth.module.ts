@@ -22,7 +22,9 @@ import { UploadsModule } from '../uploads/uploads.module';
           config.get<string>('JWT_SECRET') ||
           'dev_secret_change_me_in_production_2026',
         signOptions: {
-          expiresIn: '7d', // 7 days
+          // Kept short: the refresh token carries the session.
+          expiresIn: (config.get<string>('JWT_ACCESS_EXPIRES_IN') ||
+            '15m') as `${number}m`,
         },
       }),
     }),

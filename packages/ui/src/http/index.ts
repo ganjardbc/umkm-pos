@@ -4,7 +4,7 @@ import axios, {
   type InternalAxiosRequestConfig,
 } from 'axios';
 
-import { clearSession, getToken, isLogin } from '../auth';
+import { clearSession, getRefreshToken, getToken, isLogin, setTokens } from '../auth';
 
 export interface CreateApiClientOptions {
   baseURL?: string;
@@ -17,6 +17,25 @@ export interface CreateApiClientOptions {
   loginPath: string;
   expiredMessage?: string;
 }
+
+/** A 401 from these is about what was submitted, not about the session. */
+const NO_REFRESH = /\/auth\/(login|register|refresh|logout)/;
+
+/** One refresh at a time: parallel requests that expired together share it. */
+let refreshing: Promise<void> | null = null;
+
+const refreshTokens = (baseURL: string) => {
+  refreshing ??= (async () => {
+    const refresh_token = getRefreshToken();
+    // Plain axios: no interceptors, so a refused refresh cannot recurse.
+    const { data } = await axios.post(`${baseURL}/api/v1/auth/refresh`, { refresh_token });
+    // Signed out (or in again) while waiting: leave the newer state alone.
+    if (getRefreshToken() === refresh_token) setTokens(data.data);
+  })().finally(() => {
+    refreshing = null;
+  });
+  return refreshing;
+};
 
 export const createApiClient = ({
   baseURL = '',
@@ -44,18 +63,40 @@ export const createApiClient = ({
     (error) => Promise.reject(error),
   );
 
-  // On 401 for a session we still believe is live, confirm with the user and
-  // bounce them to the login page.
+  const expire = () => {
+    if (isLogin() && window.confirm(expiredMessage)) {
+      clearSession();
+      window.location.href = loginPath;
+    }
+  };
+
+  // On 401 the access token has usually just expired: refresh and retry once.
+  // Only when the session itself is gone is the user asked to sign in again.
   api.interceptors.response.use(
     (response) => response,
-    (error) => {
-      if (error.response && error.response.status === 401 && isLogin()) {
-        if (window.confirm(expiredMessage)) {
-          clearSession();
-          window.location.href = loginPath;
+    async (error) => {
+      const config = error.config;
+      if (error.response?.status !== 401 || !isLogin() || NO_REFRESH.test(config?.url ?? '')) {
+        return Promise.reject(error);
+      }
+      // A second 401 after a refresh is the endpoint's own answer.
+      if (config._retried) return Promise.reject(error);
+      if (!getRefreshToken()) {
+        expire();
+        return Promise.reject(error);
+      }
+      // Another tab may have refreshed already; then the newer token just works.
+      if (config.headers.Authorization === `Bearer ${getToken()}`) {
+        try {
+          await refreshTokens(baseURL);
+        } catch (refreshError) {
+          // A network failure must not sign anyone out.
+          if ((refreshError as { response?: { status?: number } }).response?.status === 401) expire();
+          return Promise.reject(error);
         }
       }
-      return Promise.reject(error);
+      config._retried = true;
+      return api(config);
     },
   );
 
@@ -70,6 +111,13 @@ let apiClient: AxiosInstance | null = null;
 
 export const setApiClient = (client: AxiosInstance) => {
   apiClient = client;
+};
+
+/** Revoke the refresh token (without waiting for it) and clear the session. */
+export const logout = () => {
+  const refresh_token = getRefreshToken();
+  if (refresh_token) apiClient?.post('/api/v1/auth/logout', { refresh_token }).catch(() => {});
+  clearSession();
 };
 
 export const getApiClient = (): AxiosInstance => {

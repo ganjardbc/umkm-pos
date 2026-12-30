@@ -6,6 +6,7 @@
         <Button
           severity="secondary"
           variant="outlined"
+          v-if="canExport"
           icon="pi pi-download"
           :loading="isExporting"
           :disabled="isExporting"
@@ -31,6 +32,8 @@
 </template>
 
 <script setup lang="ts">
+import { isHasPermission } from '@/helpers/auth';
+import { EXPORT } from '@/modules/reports/services/rbac.ts';
 import { ref, watch, onMounted, onBeforeUnmount } from 'vue';
 import { Chart, registerables } from 'chart.js';
 import type { TopProductItem } from '../types/reports';
@@ -66,6 +69,8 @@ let chartInstance: Chart | null = null;
 const isExporting = ref(false);
 
 const outlet = getOutlet();
+
+const canExport = isHasPermission(EXPORT);
 
 const handleExport = async () => {
   if (!props.data || props.data.length === 0) return;

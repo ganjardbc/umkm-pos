@@ -24,7 +24,7 @@ export class ReportsController {
   ) {}
 
   @Get('summary')
-  @RequirePermission('report.read')
+  @RequirePermission('report.read', 'dashboard.read')
   @ApiOperation({
     summary:
       'Sales summary — total revenue & transactions (from daily_reports)',
@@ -39,7 +39,7 @@ export class ReportsController {
   }
 
   @Get('daily')
-  @RequirePermission('report.read')
+  @RequirePermission('report.read', 'dashboard.read')
   @ApiOperation({
     summary: 'Daily reports list — rows from daily_reports table',
   })
@@ -53,7 +53,7 @@ export class ReportsController {
   }
 
   @Get('top-products')
-  @RequirePermission('report.read')
+  @RequirePermission('report.read', 'dashboard.read')
   @ApiOperation({
     summary: 'Top products — ranked by total revenue within date range',
   })
@@ -68,7 +68,7 @@ export class ReportsController {
   }
 
   @Get('outlet-comparison')
-  @RequirePermission('report.read')
+  @RequirePermission('report.read', 'dashboard.read')
   @ApiOperation({
     summary: 'Outlet comparison — revenue & transaction count per outlet',
   })
@@ -82,7 +82,7 @@ export class ReportsController {
   }
 
   @Get('dashboard')
-  @RequirePermission('report.read')
+  @RequirePermission('dashboard.read')
   @ApiOperation({
     summary:
       'Dashboard — combined summary, top products & outlet comparison in one call',
@@ -101,7 +101,7 @@ export class ReportsController {
   // ─────────────────────────────────────────────
 
   @Get('export/summary')
-  @RequirePermission('report.read')
+  @RequirePermission('report.export')
   @ApiOperation({
     summary: 'Export sales summary as Excel file',
   })
@@ -122,7 +122,7 @@ export class ReportsController {
   }
 
   @Get('export/daily')
-  @RequirePermission('report.read')
+  @RequirePermission('report.export')
   @ApiOperation({
     summary: 'Export daily reports as Excel file',
   })
@@ -148,7 +148,7 @@ export class ReportsController {
   }
 
   @Get('export/top-products')
-  @RequirePermission('report.read')
+  @RequirePermission('report.export')
   @ApiOperation({
     summary: 'Export top products as Excel file',
   })
@@ -175,7 +175,7 @@ export class ReportsController {
   }
 
   @Get('export/outlet-comparison')
-  @RequirePermission('report.read')
+  @RequirePermission('report.export')
   @ApiOperation({
     summary: 'Export outlet comparison as Excel file',
   })
@@ -199,7 +199,7 @@ export class ReportsController {
   }
 
   @Get('export/transactions')
-  @RequirePermission('report.read')
+  @RequirePermission('report.export')
   @ApiOperation({
     summary: 'Export transactions as CSV file',
   })

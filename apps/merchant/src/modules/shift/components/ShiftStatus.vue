@@ -111,6 +111,7 @@ const {
   shiftRequired,
   isUserInShift,
   isUserRemovedFromShift,
+  canCloseShift,
   currentShift,
   loading,
   fetchShift,
@@ -119,7 +120,7 @@ const {
 
 const isOpen = computed(() => currentShift.status === 'open');
 const canOpen = computed(() => isHasPermission(CREATE));
-const canClose = computed(() => isHasPermission(UPDATE));
+const canClose = computed(() => isHasPermission(UPDATE) && canCloseShift.value);
 
 // Elapsed time, refreshed once a minute.
 const now = ref(dayjs());

@@ -42,41 +42,41 @@
           </div>
         </template>
 
-        <div
-          v-if="!stats.recent_merchants.length"
-          class="py-8 text-center text-sm text-gray-400"
+        <DataTable
+          :value="stats.recent_merchants"
+          dataKey="id"
+          size="small"
+          scrollable
+          rowHover
+          class="cursor-pointer"
+          @row-click="onDetailMerchant($event.data.id)"
         >
-          Belum ada merchant.
-        </div>
-        <div v-else class="divide-y divide-gray-100 dark:divide-gray-800">
-          <div
-            v-for="merchant in stats.recent_merchants"
-            :key="merchant.id"
-            class="flex items-center justify-between gap-3 py-3 cursor-pointer"
-            @click="onDetailMerchant(merchant.id)"
-          >
-            <div class="min-w-0">
-              <p class="truncate text-sm font-semibold text-slate-900 dark:text-slate-50">
-                {{ merchant.name }}
-              </p>
-              <p class="text-xs text-slate-400">
-                {{ formatDateTime(merchant.created_at) }}
-              </p>
-            </div>
-            <div class="flex gap-2 shrink-0">
-              <Tag
+          <template #empty>Belum ada merchant.</template>
+          <Column header="Nama" bodyClass="font-semibold">
+            <template #body="{ data }">{{ data.name }}</template>
+          </Column>
+          <Column header="Outlet">
+            <template #body="{ data }">{{ data._count.outlets }}</template>
+          </Column>
+          <Column header="Pengguna">
+            <template #body="{ data }">{{ data._count.users }}</template>
+          </Column>
+          <Column header="Dibuat Pada" bodyClass="whitespace-nowrap">
+            <template #body="{ data }">{{ formatDateTime(data.created_at) }}</template>
+          </Column>
+          <Column header="Aksi">
+            <template #body="{ data }">
+              <Button
                 severity="secondary"
-                :value="`${merchant._count.outlets} outlet`"
-                class="text-xs!"
+                variant="outlined"
+                icon="pi pi-eye"
+                size="small"
+                aria-label="Detail"
+                @click.stop="onDetailMerchant(data.id)"
               />
-              <Tag
-                severity="secondary"
-                :value="`${merchant._count.users} pengguna`"
-                class="text-xs!"
-              />
-            </div>
-          </div>
-        </div>
+            </template>
+          </Column>
+        </DataTable>
       </UiCard>
     </template>
   </div>

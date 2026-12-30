@@ -6,6 +6,7 @@
         <Button
           severity="secondary"
           variant="outlined"
+          v-if="canExport"
           icon="pi pi-download"
           :loading="isExporting"
           :disabled="isExporting"
@@ -62,6 +63,8 @@
   </UiCard>
 </template>
 <script setup lang="ts">
+import { isHasPermission } from '@/helpers/auth';
+import { EXPORT } from '@/modules/reports/services/rbac.ts';
 import type { SalesSummaryResponse } from '../types/reports';
 import { ref, watch, onMounted, onBeforeUnmount, computed } from 'vue';
 import { Chart, registerables } from 'chart.js';
@@ -107,6 +110,8 @@ const formatCurrency = (value: number): string => {
 const formatNumber = (value: number): string => {
   return new Intl.NumberFormat('id-ID').format(value);
 };
+
+const canExport = isHasPermission(EXPORT);
 
 const handleExport = async () => {
   if (!props.data) return;

@@ -104,6 +104,30 @@ describe('CustomersService', () => {
     expect(mockPrisma.customers.update).toHaveBeenCalled();
   });
 
+  it('clears the note when null is sent', async () => {
+    mockPrisma.customers.findFirst.mockResolvedValue({ id: 'c1' });
+    mockPrisma.transactions.aggregate.mockResolvedValue({
+      _count: { _all: 0 },
+      _sum: {},
+      _max: {},
+    });
+    mockPrisma.transactions.findMany.mockResolvedValue([]);
+    mockPrisma.customers.update.mockResolvedValue({});
+
+    await service.update(
+      'c1',
+      { note: null as unknown as string },
+      merchantId,
+      userId,
+    );
+
+    expect(mockPrisma.customers.update).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ note: null }),
+      }),
+    );
+  });
+
   it('returns lifetime stats and recent visits', async () => {
     mockPrisma.customers.findFirst.mockResolvedValue({
       id: 'c-1',

@@ -1,4 +1,4 @@
-export const READ = 'report.read'
+export const READ = 'dashboard.read'
 export const PERMISSIONS = [
   READ,
 ];

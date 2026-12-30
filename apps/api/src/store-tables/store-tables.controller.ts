@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { StoreTablesService } from './store-tables.service';
+import { OutletFrom } from '../common/decorators/outlet-from.decorator';
 import { PermissionGuard } from '../common/guards/permission.guard';
 import { RequirePermission } from '../common/decorators/require-permission.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
@@ -21,6 +22,7 @@ import { UpdateStoreTableDto } from './dto/update-store-table.dto';
 @ApiBearerAuth()
 @Controller('outlets/:outletId/tables')
 @UseGuards(PermissionGuard)
+@OutletFrom('store_tables')
 export class StoreTablesController {
   constructor(private readonly storeTablesService: StoreTablesService) {}
 

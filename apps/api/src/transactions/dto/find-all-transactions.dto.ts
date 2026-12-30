@@ -37,8 +37,8 @@ export class FindAllTransactionsDto extends PaginationDto {
   is_cancelled?: boolean;
 
   @ApiPropertyOptional({
-    description: 'Filter by order status',
-    example: 'menunggu_konfirmasi',
+    description: 'Filter by order status (single or comma-separated list)',
+    example: 'diterima,diproses,sampai',
   })
   @IsOptional()
   @IsString()
@@ -59,4 +59,31 @@ export class FindAllTransactionsDto extends PaginationDto {
   @IsOptional()
   @IsUUID()
   table_id?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Filter by payment method (cash, qris, debit, e-wallet, pending)',
+    example: 'pending',
+  })
+  @IsOptional()
+  @IsString()
+  payment_method?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Filter transactions created on or after this date (ISO string or YYYY-MM-DD)',
+    example: '2026-12-29',
+  })
+  @IsOptional()
+  @IsString()
+  start_date?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Filter transactions created on or before this date (ISO string or YYYY-MM-DD)',
+    example: '2026-12-29',
+  })
+  @IsOptional()
+  @IsString()
+  end_date?: string;
 }

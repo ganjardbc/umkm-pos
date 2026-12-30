@@ -53,6 +53,12 @@ export const getListOutlet = () => readJson<any>(AUTH_KEYS.listOutlet, {});
 
 export const getOutlet = () => readJson<any>(AUTH_KEYS.outlet, {});
 
+/** An owner role at any outlet covers every outlet of the merchant, as in the API. */
+export const isOutletOwner = () => {
+  const list = getListOutlet();
+  return Array.isArray(list) && list.some((entry: any) => entry.role?.name === 'owner');
+};
+
 /** Switch the active outlet context to one of the entries from getListOutlet(). */
 export const setOutlet = (outlet: any) => {
   writeJson(AUTH_KEYS.permissions, outlet?.permissions);

@@ -35,7 +35,7 @@ import { PERMISSIONS as CUSTOMER_PERMISSIONS } from '@/modules/customers/service
 
 // Reports
 import { PATH_EXPORTS as PRP_REPORT_EXPORTS, PATH_SHIFTS as PRP_REPORT_SHIFTS, PATH_SALES as PRP_REPORT_SALES, PATH_OUTLETS as PRP_REPORT_OUTLETS } from '@/modules/reports/services/constants';
-import { PERMISSIONS as REPORTS_PERMISSIONS } from '@/modules/reports/services/rbac.ts';
+import { PERMISSIONS as REPORTS_PERMISSIONS, EXPORT_PERMISSIONS as REPORTS_EXPORT_PERMISSIONS } from '@/modules/reports/services/rbac.ts';
 import { PERMISSIONS as SHIFT_PERMISSIONS } from '@/modules/shift/services/rbac.ts';
 
 export default [
@@ -139,7 +139,7 @@ export default [
     icon: 'pi pi-download',
     label: 'Ekspor Laporan',
     featureFlag: DEFAULT_FEATURE_FLAG,
-    permissions: REPORTS_PERMISSIONS,
+    permissions: REPORTS_EXPORT_PERMISSIONS,
     route: PRP_REPORT_EXPORTS,
   },
 ];

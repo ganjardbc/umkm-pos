@@ -5,6 +5,7 @@ import {
   ConflictException,
 } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
+import { revokeUserTokens } from '../../auth/refresh-tokens';
 import { PrismaService } from '../../database/prisma.service';
 import { UploadsService } from '../../uploads/uploads.service';
 import { UpdateUserDto } from '../../users/dto/update-user.dto';
@@ -186,6 +187,10 @@ export class AdminUsersService {
       data: updateData,
     });
 
+    if (dto.password !== undefined || dto.is_active === false) {
+      await revokeUserTokens(this.prisma, id);
+    }
+
     return this.sanitize(user);
   }
 
@@ -207,6 +212,8 @@ export class AdminUsersService {
         updated_at: new Date(),
       },
     });
+
+    await revokeUserTokens(this.prisma, id);
 
     return this.sanitize(user);
   }

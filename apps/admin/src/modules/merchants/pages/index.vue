@@ -33,75 +33,67 @@
     </div>
 
     <div v-else class="space-y-4">
-      <div class="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
-        <UiCard
-          v-for="(merchant, index) in merchants"
-          :key="merchant.id"
-          class="relative overflow-hidden"
-        >
-          <div class="flex items-start justify-between gap-3">
-            <div class="flex items-center gap-3 min-w-0 flex-1">
-              <img
-                v-if="merchant.logo"
-                :src="merchant.logo"
-                alt=""
-                class="w-12 h-12 rounded-lg object-cover shrink-0"
-              />
-              <div
-                v-else
-                class="w-12 h-12 rounded-lg bg-gray-100 dark:bg-gray-800 flex items-center justify-center shrink-0"
-              >
-                <i class="pi pi-image text-lg text-gray-400" />
+      <UiCard>
+        <DataTable :value="merchants" dataKey="id" size="small" scrollable tableStyle="min-width: 45rem">
+          <Column header="#">
+            <template #body="{ index }">{{ getNoTable(index, pagination.page, pagination.rows) }}</template>
+          </Column>
+          <Column header="Nama">
+            <template #body="{ data }">
+              <div class="flex items-center gap-3">
+                <img
+                  v-if="data.logo"
+                  :src="data.logo"
+                  alt=""
+                  class="w-10 h-10 rounded-lg object-cover shrink-0"
+                />
+                <div
+                  v-else
+                  class="w-10 h-10 rounded-lg bg-gray-100 dark:bg-gray-800 flex items-center justify-center shrink-0"
+                >
+                  <i class="pi pi-image text-gray-400" />
+                </div>
+                <span class="font-semibold">{{ data.name }}</span>
               </div>
-              <div class="min-w-0 flex-1">
-                <p class="truncate text-base font-semibold text-slate-900 dark:text-slate-50">
-                  {{ merchant.name }}
-                </p>
-                <p class="mt-0.5 text-xs text-slate-400">
-                  #{{ getNoTable(index, pagination.page, pagination.rows) }}
-                </p>
+            </template>
+          </Column>
+          <Column header="Dibuat Pada" bodyClass="whitespace-nowrap">
+            <template #body="{ data }">{{ formatDateTime(data.created_at) }}</template>
+          </Column>
+          <Column header="Aksi">
+            <template #body="{ data }">
+              <div class="flex gap-2">
+                <Button
+                  severity="secondary"
+                  variant="outlined"
+                  icon="pi pi-eye"
+                  size="small"
+                  aria-label="Detail"
+                  @click="onDetailMerchant(data)"
+                />
+                <Button
+                  severity="secondary"
+                  variant="outlined"
+                  icon="pi pi-pencil"
+                  size="small"
+                  aria-label="Edit"
+                  :disabled="!isCanUpdate"
+                  @click="onEditMerchant(data)"
+                />
+                <Button
+                  severity="secondary"
+                  variant="outlined"
+                  icon="pi pi-trash"
+                  size="small"
+                  aria-label="Hapus"
+                  :disabled="!isCanDelete"
+                  @click="onDeleteMerchant(data)"
+                />
               </div>
-            </div>
-          </div>
-
-          <Divider class="my-0!" />
-
-          <div class="grid grid-cols-2 gap-y-2 text-xs">
-            <span class="text-slate-400">Dibuat Pada</span>
-            <span class="text-right text-slate-700 dark:text-slate-300">
-              {{ formatDateTime(merchant.created_at) }}
-            </span>
-          </div>
-
-          <Divider class="my-0!" />
-
-          <div class="flex items-center justify-end gap-2">
-            <Button
-              severity="secondary"
-              variant="outlined"
-              icon="pi pi-eye"
-              size="small"
-              @click="onDetailMerchant(merchant)"
-            />
-            <Button
-              severity="secondary"
-              variant="outlined"
-              icon="pi pi-pencil"
-              size="small"
-              :disabled="!isCanUpdate"
-              @click="onEditMerchant(merchant)"
-            />
-            <Button
-              severity="secondary"
-              variant="outlined"
-              icon="pi pi-trash"
-              size="small"
-              :disabled="!isCanDelete"
-              @click="onDeleteMerchant(merchant)"
-            />
-          </div>
-        </UiCard>
-      </div>
+            </template>
+          </Column>
+        </DataTable>
+      </UiCard>
 
       <UiPagination
         v-model="pagination"

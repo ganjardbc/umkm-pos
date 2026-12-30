@@ -575,6 +575,7 @@ describe('ShiftsService - Property-Based Tests', () => {
               id: 'shift-1',
               outlet_id: 'o1',
               status: 'open',
+              shift_owner_id: 'u1',
               opening_cash: openingCents / 100,
             });
             mockPrisma.transactions.aggregate.mockImplementation(
@@ -642,6 +643,7 @@ describe('ShiftsService - Property-Based Tests', () => {
               id: 'shift-1',
               outlet_id: 'o1',
               status: 'open',
+              shift_owner_id: 'u1',
               opening_cash: openingCents / 100,
             });
             mockPrisma.transactions.aggregate.mockResolvedValue({

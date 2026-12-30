@@ -24,12 +24,14 @@ import { HandoffShiftDto } from './dto/handoff-shift.dto';
 import { QueryShiftsDto } from './dto/query-shifts.dto';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { RequirePermission } from '../common/decorators/require-permission.decorator';
+import { OutletFrom } from '../common/decorators/outlet-from.decorator';
 import { PermissionGuard } from '../common/guards/permission.guard';
 
 @ApiTags('Shifts')
 @ApiBearerAuth()
 @Controller('shifts')
 @UseGuards(PermissionGuard)
+@OutletFrom('shifts')
 export class ShiftsController {
   constructor(private readonly shiftsService: ShiftsService) {}
 

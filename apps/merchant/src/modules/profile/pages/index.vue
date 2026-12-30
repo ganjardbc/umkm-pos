@@ -100,7 +100,8 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
-import { removeAuth, isHasPermission } from '@/helpers/auth.ts';
+import { isHasPermission } from '@/helpers/auth.ts';
+import { logout } from '@umkm-pos/ui/http';
 import { PREFIX_ROUTE_PATH as PRP_AUTH } from '@/modules/auth/services/constants.ts';
 import { LIST_MENU } from '@/modules/settings/services/constants.ts';
 import { getDetailprofile } from '@/modules/profile/services/api.ts';
@@ -139,7 +140,7 @@ const handleLogout = () => {
     acceptLabel: 'Ya, Lanjutkan',
     type: 'warn',
     accept: () => {
-      removeAuth();
+      logout();
 
       showToast({
         type: 'success',

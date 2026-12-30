@@ -1,0 +1,35 @@
+# EAS Build uploads the repo. This file REPLACES every .gitignore, so keep their secret rules here.
+.git
+node_modules
+.pnpm-store
+.turbo
+.vercel
+.DS_Store
+
+# secrets
+.env
+.env.*
+*.jks
+*.p8
+*.p12
+*.pem
+*.key
+*.mobileprovision
+
+# local tooling (.codegraph holds a socket file that breaks the upload)
+.codegraph
+.claude
+.opencode
+.freebuff
+.caf
+
+# build output and local data
+dist
+web-build
+uploads/
+!apps/api/src/uploads/
+.expo
+/apps/mobile/ios
+/apps/mobile/android
+apps/merchant/vendor/shared-types/dist
+*.tsbuildinfo

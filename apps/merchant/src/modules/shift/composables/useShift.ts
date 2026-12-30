@@ -1,5 +1,5 @@
 import { ref, reactive, computed } from 'vue';
-import { getUser } from '@/helpers/auth.ts';
+import { getUser, isOutletOwner } from '@/helpers/auth.ts';
 import * as shiftApi from '../services/api';
 
 export interface Participant {
@@ -178,6 +178,11 @@ export const useShift = () => {
 
     return !isShiftClosed.value;
   });
+
+  // Same rule as the API's close: on duty, shift owner, or outlet owner.
+  const canCloseShift = computed(
+    () => !isShiftClosed.value && (isShiftUserCanManage.value || isUserOwner.value || isOutletOwner()),
+  );
 
   // Async actions
   // On load failure keep true: the API is the final guard (design D-6).
@@ -375,6 +380,7 @@ export const useShift = () => {
     isUserInShift,
     isUserRemovedFromShift,
     isShiftUserCanManage,
+    canCloseShift,
     // Actions
     fetchShiftSetting,
     fetchShift,

@@ -52,7 +52,9 @@ Auth: Bearer JWT
 
 ```txt
 POST   /auth/register        — Register merchant + user pertama
-POST   /auth/login           — Login, return access_token
+POST   /auth/login           — Login, return access_token + refresh_token
+POST   /auth/refresh         — { refresh_token }, return a new pair (401 if revoked/expired)
+POST   /auth/logout          — { refresh_token }, revoke it
 GET    /auth/me              — Get current user profile
 POST   /auth/logout          — Logout (clear token)
 ```

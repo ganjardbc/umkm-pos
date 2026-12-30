@@ -12,7 +12,7 @@
 
     <div v-if="canUpdate" class="ml-auto flex gap-2">
       <Button v-if="isShiftUserCanManage" label="Catat Kas" icon="pi pi-wallet" size="small" severity="secondary" @click="showCashEntry = true" />
-      <Button label="Tutup Kasir" size="small" severity="danger" @click="startClose" />
+      <Button v-if="canCloseShift" label="Tutup Kasir" size="small" severity="danger" @click="startClose" />
     </div>
 
     <CashEntryDialog
@@ -36,7 +36,7 @@ import CashDialog from '@/modules/shift/components/CashDialog.vue';
 import { formatTime } from '@umkm-pos/ui/helpers/utils';
 import { showToast } from '@umkm-pos/ui/helpers/toast';
 
-const { currentShift, fetchShift, isShiftUserCanManage } = useShift();
+const { currentShift, fetchShift, isShiftUserCanManage, canCloseShift } = useShift();
 
 const canUpdate = computed(() => isHasPermission(UPDATE));
 const showCashEntry = ref(false);

@@ -11,6 +11,11 @@ import { RegisterDto } from './dto/register.dto';
 import * as bcrypt from 'bcrypt';
 import { UploadsService } from '../uploads/uploads.service';
 import { isPlatformAdminMerchant } from '../common/constants/admin.constants';
+import {
+  hashToken,
+  newRefreshToken,
+  ROTATION_GRACE_MS,
+} from './refresh-tokens';
 
 /**
  * Auth Service
@@ -28,7 +33,7 @@ export class AuthService {
    * User login
    * Validates credentials and returns JWT token with RBAC data
    */
-  async login(dto: LoginDto) {
+  async login(dto: LoginDto, adminOnly = false) {
     // Find user by email with merchant_id (compound unique key)
     // We need to find first since email alone is not unique
     const user = await this.prisma.users.findFirst({
@@ -64,8 +69,12 @@ export class AuthService {
       throw new UnauthorizedException('Invalid email or password');
     }
 
-    // Generate JWT token
-    const token = this.generateToken(user.id, user.email);
+    // Checked before any token is issued, so a refused admin login leaves nothing behind.
+    if (adminOnly && !isPlatformAdminMerchant(user.merchants?.slug)) {
+      throw new ForbiddenException('Admin access only');
+    }
+
+    const tokens = await this.issueTokens(user.id, user.email);
 
     // Fetch user RBAC data
     const rbac = await this.getUserRbac(user.id);
@@ -79,8 +88,7 @@ export class AuthService {
     );
 
     return {
-      access_token: token,
-      token_type: 'Bearer',
+      ...tokens,
       user: {
         id: user.id,
         email: user.email,
@@ -105,13 +113,48 @@ export class AuthService {
    * admin merchant) receive a token.
    */
   async loginAdmin(dto: LoginDto) {
-    const result = await this.login(dto);
+    return this.login(dto, true);
+  }
 
-    if (!isPlatformAdminMerchant(result.user.merchant?.slug)) {
-      throw new ForbiddenException('Admin access only');
+  /**
+   * Trade a refresh token for a new pair. The old one is rotated out.
+   */
+  async refresh(refreshToken: string) {
+    const invalid = new UnauthorizedException('Session has expired');
+    const row = await this.prisma.refresh_tokens.findUnique({
+      where: { token_hash: hashToken(refreshToken) },
+      include: { users: true },
+    });
+    const now = Date.now();
+
+    // shortcut: a token reused after the grace period is only refused; revoke the
+    // whole login chain here if stolen-token detection is needed.
+    if (
+      !row ||
+      row.revoked_at ||
+      row.expires_at.getTime() <= now ||
+      (row.rotated_at && now - row.rotated_at.getTime() > ROTATION_GRACE_MS) ||
+      !row.users.is_active
+    ) {
+      throw invalid;
     }
 
-    return result;
+    if (!row.rotated_at) {
+      await this.prisma.refresh_tokens.updateMany({
+        where: { id: row.id, rotated_at: null },
+        data: { rotated_at: new Date() },
+      });
+    }
+
+    return this.issueTokens(row.user_id, row.users.email);
+  }
+
+  async logout(refreshToken: string) {
+    await this.prisma.refresh_tokens.updateMany({
+      where: { token_hash: hashToken(refreshToken), revoked_at: null },
+      data: { revoked_at: new Date() },
+    });
+    return { logged_out: true };
   }
 
   /**
@@ -220,15 +263,13 @@ export class AuthService {
       return { merchant, outlets, user };
     });
 
-    // Generate JWT token
-    const token = this.generateToken(result.user.id, result.user.email);
+    const tokens = await this.issueTokens(result.user.id, result.user.email);
 
     // Fetch user RBAC data
     const rbac = await this.getUserRbac(result.user.id);
 
     return {
-      access_token: token,
-      token_type: 'Bearer',
+      ...tokens,
       user: {
         id: result.user.id,
         email: result.user.email,
@@ -305,11 +346,28 @@ export class AuthService {
   }
 
   /**
-   * Generate JWT token
+   * Short-lived JWT plus a stored refresh token
    */
-  private generateToken(userId: string, email: string) {
-    const payload = { sub: userId, email };
-    return this.jwtService.sign(payload);
+  private async issueTokens(userId: string, email: string) {
+    const refreshToken = newRefreshToken();
+    const days = Number(process.env.JWT_REFRESH_EXPIRES_DAYS) || 30;
+
+    await this.prisma.refresh_tokens.deleteMany({
+      where: { user_id: userId, expires_at: { lt: new Date() } },
+    });
+    await this.prisma.refresh_tokens.create({
+      data: {
+        user_id: userId,
+        token_hash: hashToken(refreshToken),
+        expires_at: new Date(Date.now() + days * 24 * 60 * 60 * 1000),
+      },
+    });
+
+    return {
+      access_token: this.jwtService.sign({ sub: userId, email }),
+      token_type: 'Bearer',
+      refresh_token: refreshToken,
+    };
   }
 
   /**

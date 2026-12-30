@@ -31,51 +31,37 @@
       description="Tidak ada permission yang ditemukan."
     />
 
-    <div v-else class="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
-      <UiCard
-        v-for="(permission, index) in permissions"
-        :key="permission.id"
-        class="relative overflow-hidden"
-      >
-        <div class="flex items-start justify-between gap-2">
-          <div class="min-w-0 flex-1">
-            <p class="truncate text-sm font-semibold text-slate-900 dark:text-slate-50">
-              {{ permission.code }}
-            </p>
-            <p class="mt-0.5 text-xs text-slate-400">
-              #{{ getNoTable(index, pagination.page, pagination.rows) }}
-            </p>
-          </div>
-        </div>
-
-        <Divider class="my-0!" />
-
-        <div class="grid grid-cols-2 gap-y-2 text-xs">
-          <span class="text-slate-400">Deskripsi</span>
-          <span class="text-right text-slate-700 dark:text-slate-300">
-            {{ permission.description || '-' }}
-          </span>
-
-          <span class="text-slate-400">Dibuat Pada</span>
-          <span class="text-right text-slate-700 dark:text-slate-300">
-            {{ formatDateTime(permission.created_at) }}
-          </span>
-        </div>
-
-        <Divider class="my-0!" />
-
-        <div class="flex items-center justify-end">
-          <Button
-            severity="secondary"
-            variant="outlined"
-            icon="pi pi-trash"
-            size="small"
-            :disabled="!isCanDelete"
-            @click="onDeletePermission(permission)"
-          />
-        </div>
-      </UiCard>
-    </div>
+    <UiCard v-else>
+      <DataTable :value="permissions" dataKey="id" size="small" scrollable tableStyle="min-width: 45rem">
+        <Column header="#">
+          <template #body="{ index }">{{ getNoTable(index, pagination.page, pagination.rows) }}</template>
+        </Column>
+        <Column header="Kode" bodyClass="font-semibold">
+          <template #body="{ data }">{{ data.code }}</template>
+        </Column>
+        <Column header="Deskripsi">
+          <template #body="{ data }">{{ data.description || '-' }}</template>
+        </Column>
+        <Column header="Dibuat Pada" bodyClass="whitespace-nowrap">
+          <template #body="{ data }">{{ formatDateTime(data.created_at) }}</template>
+        </Column>
+        <Column header="Aksi">
+          <template #body="{ data }">
+            <div class="flex gap-2">
+              <Button
+                severity="secondary"
+                variant="outlined"
+                icon="pi pi-trash"
+                size="small"
+                aria-label="Hapus"
+                :disabled="!isCanDelete"
+                @click="onDeletePermission(data)"
+              />
+            </div>
+          </template>
+        </Column>
+      </DataTable>
+    </UiCard>
 
     <UiPagination
       v-model="pagination"
@@ -88,7 +74,7 @@
 <script setup lang="ts">
 import { onMounted, ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
-import { getNoTable, getErrorMessage, formatDateTime } from '@umkm-pos/ui/helpers/utils';
+import { getNoTable, getErrorMessage, formatDateTime, useDebounce } from '@umkm-pos/ui/helpers/utils';
 import { getListPermission, deletePermission } from '@/modules/permission/services/api.ts';
 import { showToast, showConfirm } from '@umkm-pos/ui/helpers/toast';
 import { showLoading, hideLoading } from '@umkm-pos/ui/helpers/loading';
@@ -133,6 +119,7 @@ const fetchPermission = async () => {
     const payload = {
       page: pagination.value.page,
       limit: pagination.value.rows,
+      search: form.value.search.trim() || undefined,
     };
     const response = await getListPermission(payload);
     const { data, meta } = response?.data?.data || {};
@@ -208,9 +195,10 @@ const form = ref({
   search: '',
 });
 
-const search = () => {
-  console.log(form.value);
-};
+const search = useDebounce(() => {
+  pagination.value.page = 1;
+  fetchPermission();
+}, 400);
 
 onMounted(() => {
   fetchPermission();
