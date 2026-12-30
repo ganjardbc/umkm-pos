@@ -7,12 +7,18 @@
     :is-back="isBack"
     :breadcrumbs="breadcrumbs"
     :device-type="deviceType"
-    :sidebar-header-border="false"
   >
     <template #sidebar-menu="{ isCollapsed, navigate }">
       <UiSidebarMenu
         :menus="menus"
         :has-permission="isHasPermission"
+        :is-collapsed="isCollapsed"
+        @navigate="navigate"
+      />
+    </template>
+
+    <template v-if="showShiftFooter" #sidebar-footer="{ isCollapsed, navigate }">
+      <UiSidebarShiftStatus
         :is-collapsed="isCollapsed"
         @navigate="navigate"
       />
@@ -86,6 +92,7 @@ import { useDarkMode } from '@umkm-pos/ui/composables/useDarkMode';
 
 import UiSidebarOutlet from '@/components/UiSidebarOutlet.vue';
 import UiSidebarNotification from '@/components/UiSidebarNotification.vue';
+import UiSidebarShiftStatus from '@/components/UiSidebarShiftStatus.vue';
 
 import { canInstall, installApp } from '@/helpers/pwa.ts';
 import menus from '@/services/menus.ts';
@@ -97,6 +104,7 @@ import { PREFIX_ROUTE_PATH as PRP_AUTH } from '@/modules/auth/services/constants
 import { PREFIX_ROUTE_PATH as PRP_PROFILE } from '@/modules/profile/services/constants.ts';
 import { PREFIX_ROUTE_PATH as PRP_MERCHANT } from '@/modules/merchants/services/constants.ts';
 import { READ as MERCHANT_READ } from '@/modules/merchants/services/rbac.ts';
+import { READ as SHIFT_READ } from '@/modules/shift/services/rbac.ts';
 
 const route = useRoute();
 const isBack = computed(() => Boolean(route.meta.isBack));
@@ -142,6 +150,8 @@ const {
   fetchShift,
   fetchShiftParticipants,
 } = useShift();
+
+const showShiftFooter = computed(() => shiftRequired.value && isHasPermission(SHIFT_READ));
 
 const fetchOutletShift = async () => {
   fetchShiftSetting(outlet.id);
