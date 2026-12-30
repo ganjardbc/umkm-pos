@@ -32,21 +32,21 @@
     >
       <!-- Hero Summary Card: Today's Sales -->
       <div
-        class="relative overflow-hidden rounded-2xl bg-primary p-6 text-white shadow-sm flex flex-col justify-between min-h-[168px]"
+        class="relative overflow-hidden rounded-2xl bg-primary dark:bg-primary-900 border border-transparent dark:border-primary-800 p-6 text-white shadow-sm flex flex-col justify-between min-h-[168px]"
         :class="hasRightColumn ? 'lg:col-span-7' : ''"
       >
-        <div class="pointer-events-none absolute -top-14 -right-8 w-44 h-44 rounded-full bg-white/15" />
-        <div class="pointer-events-none absolute -bottom-12 right-20 w-28 h-28 rounded-full bg-white/15" />
+        <div class="pointer-events-none absolute -top-14 -right-8 w-44 h-44 rounded-full bg-white/15 dark:bg-white/5" />
+        <div class="pointer-events-none absolute -bottom-12 right-20 w-28 h-28 rounded-full bg-white/15 dark:bg-white/5" />
 
         <div class="relative space-y-1.5">
-          <span class="text-sm font-semibold text-white/90">Penjualan hari ini</span>
-          <div class="text-3xl sm:text-4xl font-extrabold tracking-tight">
+          <span class="text-sm font-semibold text-white/90 dark:text-primary-200">Penjualan hari ini</span>
+          <div class="text-3xl sm:text-4xl font-extrabold tracking-tight text-white dark:text-gray-50">
             {{ today ? getCurrency(today.sales) : 'Rp—' }}
           </div>
         </div>
 
         <div class="relative flex flex-wrap items-center gap-2 pt-4">
-          <span class="inline-flex items-center gap-1.5 rounded-full bg-white/20 px-3 py-1 text-xs font-semibold">
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-white/20 dark:bg-white/10 px-3 py-1 text-xs font-semibold text-white dark:text-gray-100">
             <i class="pi pi-shopping-cart text-xs!" />
             {{ today ? today.transactions : '—' }} transaksi
           </span>
@@ -54,7 +54,7 @@
           <button
             v-if="lowStockCount > 0"
             type="button"
-            class="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-red-600 cursor-pointer hover:bg-red-50"
+            class="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-semibold text-red-600 cursor-pointer hover:bg-red-50 dark:bg-red-950/70 dark:text-red-300 dark:border dark:border-red-800 dark:hover:bg-red-950"
             @click="router.push({ path: PRP_STOCK, query: { low: '1' } })"
           >
             <i class="pi pi-exclamation-triangle text-xs!" />
