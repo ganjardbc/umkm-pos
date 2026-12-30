@@ -4,6 +4,13 @@ import {
 } from '@/modules/outlet/services/constants.ts';
 
 import {
+  PREFIX_ROUTE_PATH as MERCHANT_ROUTE_PATH,
+} from '@/modules/merchants/services/constants.ts';
+import {
+  PERMISSIONS as MERCHANT_PERMISSIONS,
+} from '@/modules/merchants/services/rbac.ts';
+
+import {
   PERMISSIONS,
 } from '@/modules/outlet/services/rbac.ts';
 
@@ -11,24 +18,12 @@ export default [
   {
     path: PREFIX_ROUTE_PATH,
     name: PREFIX_ROUTE_NAME,
-    component: () => import('@/modules/outlet/pages/index.vue'),
+    redirect: MERCHANT_ROUTE_PATH,
     meta: {
-      title: 'Outlet',
+      title: 'Merchant & Outlet',
       layout: 'default',
-      permission: PERMISSIONS,
-      breadcrumbs: [
-        {
-          label: 'Beranda',
-          route: '/landing',
-          isActive: false,
-        },
-        {
-          label: 'Outlet',
-          route: PREFIX_ROUTE_PATH,
-          isActive: true,
-        },
-      ]
-    }
+      permission: [...MERCHANT_PERMISSIONS, ...PERMISSIONS],
+    },
   },
   {
     path: `${PREFIX_ROUTE_PATH}/detail/:id`,
@@ -45,8 +40,8 @@ export default [
           isActive: false,
         },
         {
-          label: 'Outlet',
-          route: PREFIX_ROUTE_PATH,
+          label: 'Merchant & Outlet',
+          route: MERCHANT_ROUTE_PATH,
           isActive: false,
         },
         {
@@ -73,8 +68,8 @@ export default [
           isActive: false,
         },
         {
-          label: 'Outlet',
-          route: PREFIX_ROUTE_PATH,
+          label: 'Merchant & Outlet',
+          route: MERCHANT_ROUTE_PATH,
           isActive: false,
         },
         {
@@ -101,8 +96,8 @@ export default [
           isActive: false,
         },
         {
-          label: 'Outlet',
-          route: PREFIX_ROUTE_PATH,
+          label: 'Merchant & Outlet',
+          route: MERCHANT_ROUTE_PATH,
           isActive: false,
         },
         {

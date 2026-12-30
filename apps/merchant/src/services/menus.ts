@@ -4,8 +4,9 @@ const DEFAULT_FEATURE_FLAG = true;
 import { PREFIX_ROUTE_PATH as PRP_DASHBOARD } from '@/modules/dashboard/services/constants';
 import { PERMISSIONS as DASHBOARD_PERMISSIONS } from '@/modules/dashboard/services/rbac.ts';
 
-// Outlet
-import { PREFIX_ROUTE_PATH as PRP_OUTLET } from '@/modules/outlet/services/constants';
+// Merchant & Outlet
+import { PREFIX_ROUTE_PATH as PRP_MERCHANTS } from '@/modules/merchants/services/constants';
+import { PERMISSIONS as MERCHANT_PERMISSIONS } from '@/modules/merchants/services/rbac.ts';
 import { PERMISSIONS as OUTLET_PERMISSIONS } from '@/modules/outlet/services/rbac.ts';
 
 // Product
@@ -103,11 +104,11 @@ export default [
   // Manajemen
   {
     group: 'Manajemen',
-    icon: 'pi pi-sitemap',
-    label: 'Outlet',
+    icon: 'pi pi-shop',
+    label: 'Merchant & Outlet',
     featureFlag: DEFAULT_FEATURE_FLAG,
-    permissions: OUTLET_PERMISSIONS,
-    route: PRP_OUTLET,
+    permissions: [...MERCHANT_PERMISSIONS, ...OUTLET_PERMISSIONS],
+    route: PRP_MERCHANTS,
   },
   {
     group: 'Manajemen',

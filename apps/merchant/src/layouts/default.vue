@@ -39,7 +39,6 @@
             severity: isUserInShift ? 'success' : 'secondary',
             value: isUserInShift ? 'Bertugas' : 'Tidak Bertugas',
           } : null"
-          :links="profileLinks"
           @navigate="navigate"
         >
           <template #actions="{ close }">
@@ -102,8 +101,6 @@ import { useShift } from '@/modules/shift/composables/useShift.ts';
 import { getOutletShift } from '@/modules/shift/services/api.ts';
 import { PREFIX_ROUTE_PATH as PRP_AUTH } from '@/modules/auth/services/constants.ts';
 import { PREFIX_ROUTE_PATH as PRP_PROFILE } from '@/modules/profile/services/constants.ts';
-import { PREFIX_ROUTE_PATH as PRP_MERCHANT } from '@/modules/merchants/services/constants.ts';
-import { READ as MERCHANT_READ } from '@/modules/merchants/services/rbac.ts';
 import { READ as SHIFT_READ } from '@/modules/shift/services/rbac.ts';
 
 const route = useRoute();
@@ -134,13 +131,6 @@ const { initializeTheme } = useDarkMode();
 
 const authStore = useAuthStore();
 const { deviceType } = storeToRefs(authStore);
-
-// Profile popover links beyond "Profil"; Merchant is permission-gated.
-const profileLinks = computed(() => [
-  ...(isHasPermission(MERCHANT_READ)
-    ? [{ label: 'Merchant', icon: 'pi pi-shop', to: PRP_MERCHANT }]
-    : []),
-]);
 
 // Computed for Shift
 const {

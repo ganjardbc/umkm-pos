@@ -3,21 +3,25 @@ import {
   PREFIX_ROUTE_NAME
 } from '@/modules/merchants/services/constants.ts';
 import {
-  READ,
+  PERMISSIONS as MERCHANT_PERMISSIONS,
   UPDATE,
 } from '@/modules/merchants/services/rbac.ts';
+import {
+  PERMISSIONS as OUTLET_PERMISSIONS,
+} from '@/modules/outlet/services/rbac.ts';
 
 // Tenants only view and edit their own merchant (taken from the logged-in
 // session), so routes carry no :id. Listing/creating merchants is apps/admin.
+// Combined with outlet management so /merchants is the single management page.
 export default [
   {
     path: PREFIX_ROUTE_PATH,
     name: `${PREFIX_ROUTE_NAME}-detail`,
     component: () => import('@/modules/merchants/pages/detail.vue'),
     meta: {
-      title: 'Merchant',
+      title: 'Merchant & Outlet',
       layout: 'default',
-      permission: [READ],
+      permission: [...MERCHANT_PERMISSIONS, ...OUTLET_PERMISSIONS],
       breadcrumbs: [
         {
           label: 'Beranda',
@@ -25,7 +29,7 @@ export default [
           isActive: false,
         },
         {
-          label: 'Merchant',
+          label: 'Merchant & Outlet',
           route: PREFIX_ROUTE_PATH,
           isActive: true,
         },
@@ -47,7 +51,7 @@ export default [
           isActive: false,
         },
         {
-          label: 'Merchant',
+          label: 'Merchant & Outlet',
           route: PREFIX_ROUTE_PATH,
           isActive: false,
         },
