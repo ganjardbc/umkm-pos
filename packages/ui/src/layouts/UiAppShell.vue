@@ -15,7 +15,8 @@
         class="default-layout__sidebar-header"
         :class="{
           'default-layout__sidebar-header--mobile': isMobile,
-          'default-layout__sidebar-header--desktop': !isMobile,
+          'default-layout__sidebar-header--desktop': !isMobile && !isSmallSidebar,
+          'default-layout__sidebar-header--small': isSmallSidebar,
           'default-layout__sidebar-header--bordered': sidebarHeaderBorder,
         }"
       >
@@ -278,6 +279,11 @@ defineExpose({ isCollapsed, isSmallSidebar, handleOpenSidebar });
 }
 
 .default-layout__sidebar-header--desktop {
+  /* pl-5 lines the logo up with the menu section labels */
+  @apply justify-start pl-5;
+}
+
+.default-layout__sidebar-header--small {
   @apply justify-center;
 }
 
