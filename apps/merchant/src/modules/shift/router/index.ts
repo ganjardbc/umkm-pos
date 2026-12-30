@@ -37,7 +37,6 @@ export default [
     meta: {
       title: 'Kas Laci',
       layout: 'default',
-      isBack: true,
       permission: PERMISSIONS,
       breadcrumbs: [
         {
