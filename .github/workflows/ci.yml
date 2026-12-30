@@ -270,6 +270,7 @@ jobs:
           key: ${{ secrets.DEPLOY_SSH_KEY }}
           port: ${{ secrets.DEPLOY_PORT || 22 }}
           script: |
+            set -e
             echo "=== SSH Session Started ==="
             cd ${{ secrets.DEPLOY_PATH || '$HOME/devbox/workspace/umkm-pos' }}
 
@@ -302,6 +303,7 @@ jobs:
           key: ${{ secrets.DEPLOY_SSH_KEY }}
           port: ${{ secrets.DEPLOY_PORT || 22 }}
           script: |
+            set -e
             echo "=== SSH Session Started ==="
             cd ${{ secrets.DEPLOY_PATH || '$HOME/devbox/workspace/umkm-pos' }}
 
@@ -338,6 +340,7 @@ jobs:
           key: ${{ secrets.DEPLOY_SSH_KEY }}
           port: ${{ secrets.DEPLOY_PORT || 22 }}
           script: |
+            set -e
             echo "=== SSH Session Started ==="
             cd ${{ secrets.DEPLOY_PATH || '$HOME/devbox/workspace/umkm-pos' }}
 
@@ -371,6 +374,7 @@ jobs:
           key: ${{ secrets.DEPLOY_SSH_KEY }}
           port: ${{ secrets.DEPLOY_PORT || 22 }}
           script: |
+            set -e
             echo "=== SSH Session Started ==="
             cd ${{ secrets.DEPLOY_PATH || '$HOME/devbox/workspace/umkm-pos' }}
 
