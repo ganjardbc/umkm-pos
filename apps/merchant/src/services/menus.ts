@@ -33,9 +33,10 @@ import { PERMISSIONS as USER_PERMISSIONS } from '@/modules/user/services/rbac.ts
 import { PREFIX_ROUTE_PATH as PRP_CUSTOMERS } from '@/modules/customers/services/constants';
 import { PERMISSIONS as CUSTOMER_PERMISSIONS } from '@/modules/customers/services/rbac.ts';
 
-// Reports
+// Reports & Shift
 import { PATH_EXPORTS as PRP_REPORT_EXPORTS, PATH_SHIFTS as PRP_REPORT_SHIFTS, PATH_SALES as PRP_REPORT_SALES, PATH_OUTLETS as PRP_REPORT_OUTLETS } from '@/modules/reports/services/constants';
 import { PERMISSIONS as REPORTS_PERMISSIONS, EXPORT_PERMISSIONS as REPORTS_EXPORT_PERMISSIONS } from '@/modules/reports/services/rbac.ts';
+import { PREFIX_ROUTE_PATH as PRP_SHIFT } from '@/modules/shift/services/constants';
 import { PERMISSIONS as SHIFT_PERMISSIONS } from '@/modules/shift/services/rbac.ts';
 
 export default [
@@ -55,6 +56,14 @@ export default [
     featureFlag: DEFAULT_FEATURE_FLAG,
     permissions: CASHIER_PERMISSIONS,
     route: PRP_CASHIER,
+  },
+  {
+    group: 'Penjualan',
+    icon: 'pi pi-clock',
+    label: 'Shift',
+    featureFlag: DEFAULT_FEATURE_FLAG,
+    permissions: SHIFT_PERMISSIONS,
+    route: PRP_SHIFT,
   },
   {
     group: 'Penjualan',
