@@ -1,79 +1,86 @@
 <template>
   <UiCard class="login-page">
-    <a :href="baseUrl" class="w-44">
-      <Image :src="defaultLogo" alt="Image" />
-    </a>
+    <div class="w-full flex flex-col items-center text-center space-y-2 pb-2">
+      <a :href="baseUrl" class="w-36">
+        <Image :src="defaultLogo" alt="Logo" />
+      </a>
+      <div class="space-y-1 pt-2">
+        <h1 class="text-xl font-extrabold tracking-tight text-gray-900 dark:text-gray-50">
+          Masuk ke Akun
+        </h1>
+        <p class="text-xs text-gray-500 dark:text-gray-400">
+          Kelola kasir, stok, dan laporan outlet Anda.
+        </p>
+      </div>
+    </div>
 
     <Form
       v-slot="$form"
       :resolver="resolver"
-      :initialValues="initialValues"
-      @submit="onFormSubmit"
+      :initial-values="initialValues"
       class="flex flex-col gap-4 w-full pt-2"
+      @submit="onFormSubmit"
     >
-      <UiFormGroup label="Email" variant="vertical">
+      <UiFormGroup
+        label="Email"
+        variant="vertical"
+        :error="$form.email?.invalid ? $form.email.error?.message : undefined"
+      >
         <InputText
           name="email"
           type="email"
-          placeholder=""
+          placeholder="nama@domain.com"
+          autocomplete="email"
+          autofocus
           fluid
           :disabled="loading"
         />
-        <Message
-          v-if="$form.email?.invalid"
-          severity="error"
-          size="small"
-          variant="simple"
-        >
-          {{ $form.email.error?.message }}
-        </Message>
       </UiFormGroup>
-      <UiFormGroup label="Kata Sandi" variant="vertical">
+
+      <UiFormGroup
+        label="Kata Sandi"
+        variant="vertical"
+        :error="$form.password?.invalid ? $form.password.error?.message : undefined"
+      >
         <InputGroup>
           <InputText
             name="password"
             :type="showPassword ? 'text' : 'password'"
-            placeholder=""
+            placeholder="Masukkan kata sandi"
+            autocomplete="current-password"
             fluid
             :disabled="loading"
           />
           <InputGroupAddon>
             <Button
+              type="button"
               :icon="showPassword ? 'pi pi-eye-slash' : 'pi pi-eye'"
               severity="secondary"
               variant="text"
+              aria-label="Tampilkan kata sandi"
               class="w-full"
               @click="showPassword = !showPassword"
             />
           </InputGroupAddon>
         </InputGroup>
-        <Message
-          v-if="$form.password?.invalid"
-          severity="error"
-          size="small"
-          variant="simple"
-        >
-          {{ $form.password.error?.message }}
-        </Message>
       </UiFormGroup>
-      <div class="w-full flex">
-        <Button
-          type="submit"
-          severity="primary"
-          label="Masuk"
-          class="w-full"
-          :loading="loading"
-        />
-      </div>
 
-      <div class="text-base text-gray-500 dark:text-gray-400 text-center">
+      <Button
+        type="submit"
+        severity="primary"
+        label="Masuk"
+        class="w-full mt-1"
+        :loading="loading"
+      />
+
+      <div class="text-sm text-gray-500 dark:text-gray-400 text-center pt-1">
         Belum punya akun?
-        <router-link to="/register" class="text-base text-primary dark:text-primary-400 hover:underline">
-          Daftar
+        <router-link to="/register" class="font-semibold text-primary dark:text-primary-400 hover:underline">
+          Daftar gratis
         </router-link>
       </div>
 
-      <div class="text-xs text-center text-gray-400 dark:text-gray-500">
+      <div class="text-[11px] text-center text-gray-400 dark:text-gray-500">
         Versi 1.0.0
       </div>
     </Form>
