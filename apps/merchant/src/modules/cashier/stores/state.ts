@@ -1,29 +1,32 @@
-export interface CartOption {
-	option_id: string;
-	group_name: string;
-	name: string;
-	price_delta: number;
-}
+import { getOutlet, getUser } from '@/helpers/auth.ts';
+import {
+  cartStorageKey,
+  parseStoredCart,
+  type CartItem,
+  type CartOption,
+  type PendingCheckoutPayload,
+} from '../helpers/cart';
 
-export interface CartItem {
-	// Cart line identity: product id + chosen options. The same product with
-	// different options is a separate line.
-	key: string;
-	// Product id (what the API calls product_id).
-	id: string;
-	name: string;
-	// Unit price including option deltas.
-	price: string;
-	quantity: number;
-	stock_qty: number;
-	thumbnail: string | null;
-	category: string;
-	options: CartOption[];
-	customer_note?: string;
-}
+export type { CartItem, CartOption, PendingCheckoutPayload };
+
+const readInitialCart = () => {
+  const key = cartStorageKey(getUser()?.id, getOutlet()?.id);
+  if (!key) {
+    return { storageKey: null, items: [] as CartItem[], pendingCheckout: null as PendingCheckoutPayload | null };
+  }
+  try {
+    const stored = parseStoredCart(localStorage.getItem(key));
+    return { storageKey: key, items: stored.items, pendingCheckout: stored.pendingCheckout };
+  } catch {
+    return { storageKey: key, items: [] as CartItem[], pendingCheckout: null as PendingCheckoutPayload | null };
+  }
+};
 
 export function state() {
-	return {
-		cartItems: [] as CartItem[],
-	};
+  const initial = readInitialCart();
+  return {
+    storageKey: initial.storageKey as string | null,
+    cartItems: initial.items as CartItem[],
+    pendingCheckout: initial.pendingCheckout as PendingCheckoutPayload | null,
+  };
 }

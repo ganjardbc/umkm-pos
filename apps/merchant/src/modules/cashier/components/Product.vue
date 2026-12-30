@@ -64,12 +64,17 @@
       <UiCard
         v-for="product in products"
         :key="product.id"
-        class="overflow-hidden hover:shadow-lg! cursor-pointer"
+        class="overflow-hidden transition-opacity"
+        :class="
+          isProductSoldOut(product) || posStore.hasPendingCheckout
+            ? 'opacity-50 cursor-not-allowed'
+            : 'hover:shadow-lg! cursor-pointer'
+        "
         @click="addProductToCart(product)"
       >
-        <div class="relative space-y-4">
+        <div class="relative space-y-2.5">
           <div
-            class="relative w-full aspect-video bg-gray-50 dark:bg-dark! rounded-xl flex items-center justify-center overflow-hidden"
+            class="relative w-full h-28 bg-gray-50 dark:bg-dark! rounded-xl flex items-center justify-center overflow-hidden"
           >
             <img
               v-if="product.thumbnail"
@@ -79,7 +84,7 @@
             >
             <i
               v-else
-              class="pi pi-image text-6xl text-gray-400"
+              class="pi pi-image text-4xl text-gray-400"
             />
 
             <!-- Bottom-left of the photo: never competes with the stock tag (top-right) or the price row -->
@@ -94,7 +99,7 @@
           </div>
 
           <Tag
-            v-if="product.stock_qty <= 0"
+            v-if="isProductSoldOut(product)"
             severity="danger"
             value="Habis"
             class="absolute top-0 right-0 text-xs!"
@@ -107,21 +112,29 @@
           />
 
           <div class="space-y-1">
-            <div class="text-base font-semibold truncate">
+            <div class="text-sm font-semibold truncate">
               {{ product.name }}
             </div>
-            <div class="flex justify-between items-center gap-4">
-              <div class="text-sm text-gray-400 truncate">
+            <div class="flex justify-between items-center gap-2">
+              <div class="text-xs text-gray-400 truncate">
                 {{ product.product_categories?.name || '-' }}
               </div>
-              <div class="text-sm text-gray-400">
+              <div class="text-xs text-gray-400 shrink-0">
                 Stok: {{ product.stock_qty }}
               </div>
             </div>
           </div>
 
-          <div class="text-lg font-bold text-primary dark:text-primary-400">
-            {{ getCurrency(product.price) }}
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-base font-bold text-primary dark:text-primary-400">
+              {{ getCurrency(product.price) }}
+            </div>
+            <Tag
+              v-if="posStore.productQtyInCart(product.id) > 0"
+              severity="success"
+              :value="`${posStore.productQtyInCart(product.id)}×`"
+              class="text-xs!"
+            />
           </div>
         </div>
       </UiCard>
@@ -271,29 +284,38 @@ const onOptionsConfirmed = (options: CartOption[]) => {
 };
 
 // Cart
+const isProductSoldOut = (product: any) =>
+  product.stock_qty - posStore.productQtyInCart(product.id) <= 0;
+
 const addProductToCart = (product: any) => {
+  if (posStore.hasPendingCheckout) return;
+
   if (!props.isUserInShift) {
     showToast({
       type: 'warn',
-      title: 'Kasir Belum Dibuka',
-      message: 'Silakan buka kasir terlebih dahulu untuk menambahkan produk ke keranjang.',
+      title: 'Tidak Dapat Menambah',
+      message: 'Anda bukan kasir yang bertugas pada shift saat ini.',
     });
     return;
   }
 
-  if (product.stock_qty > 0) {
-    if (product.product_option_groups?.length) {
-      optionProduct.value = product;
-      showOptionDialog.value = true;
-    } else {
-      posStore.addToCart(product);
-    }
-  } else {
+  if (isProductSoldOut(product)) {
     showToast({
       type: 'warn',
-      title: 'Stok Habis',
-      message: `Stok ${product.name} habis`,
+      title: product.stock_qty <= 0 ? 'Stok Habis' : 'Stok Maksimal',
+      message:
+        product.stock_qty <= 0
+          ? `Stok ${product.name} habis`
+          : `Semua stok ${product.name} sudah ada di keranjang`,
     });
+    return;
+  }
+
+  if (product.product_option_groups?.length) {
+    optionProduct.value = product;
+    showOptionDialog.value = true;
+  } else {
+    posStore.addToCart(product);
   }
 };
 

@@ -23,7 +23,7 @@
           icon="pi pi-trash"
           label="Kosongkan"
           size="small"
-          :disabled="posStore.cartItems.length === 0"
+          :disabled="posStore.cartItems.length === 0 || posStore.hasPendingCheckout"
           @click="onClearCart"
         />
         <Button
@@ -41,12 +41,57 @@
 
     <div class="pos-cart__section pos-cart__section-item">
       <div
-        v-if="posStore.cartItems.length === 0"
-        class="h-full flex flex-col items-center justify-center"
+        v-if="targetTransactionId"
+        class="mb-3 rounded-lg border border-sky-200 bg-sky-50 p-3 text-xs text-sky-900 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-200 flex items-center justify-between gap-2"
       >
-        <i class="pi pi-shopping-cart mb-4" style="font-size: 24px;" />
-        <p class="text-sm text-gray-500">Keranjang masih kosong</p>
+        <div class="flex items-center gap-2 min-w-0">
+          <i class="pi pi-info-circle shrink-0" />
+          <span class="font-medium truncate">
+            Menambah item ke pesanan <b>{{ targetOrderLabel || targetTransactionId }}</b>
+          </span>
+        </div>
+        <Button
+          label="Batalkan"
+          size="small"
+          severity="secondary"
+          variant="text"
+          class="shrink-0 px-2! py-1! text-xs!"
+          @click="emit('cancel-add-items')"
+        />
       </div>
+
+      <div
+        v-if="posStore.hasPendingCheckout"
+        class="mb-3 rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-900 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200 space-y-2"
+      >
+        <p class="font-semibold">Transaksi belum terkonfirmasi</p>
+        <p>Koneksi sempat terputus. Kirim ulang agar transaksi tidak tercatat dua kali.</p>
+        <div class="flex gap-2">
+          <Button
+            label="Kirim Ulang"
+            size="small"
+            severity="warn"
+            :loading="isCheckingOut || isCreatingOrder"
+            @click="retryPendingCheckout"
+          />
+          <Button
+            label="Ubah Keranjang"
+            size="small"
+            severity="secondary"
+            variant="outlined"
+            :disabled="isCheckingOut || isCreatingOrder"
+            @click="posStore.clearPendingCheckout()"
+          />
+        </div>
+      </div>
+
+      <UiEmptyState
+        v-if="posStore.cartItems.length === 0"
+        icon="pi pi-shopping-cart"
+        title="Keranjang masih kosong"
+        description="Pilih produk untuk mulai transaksi."
+        class="py-10!"
+      />
       
       <div
         v-else
@@ -105,6 +150,7 @@
                   text
                   rounded
                   size="small"
+                  :disabled="posStore.hasPendingCheckout"
                   @click="removeItem(item.key)"
                 />
                 
@@ -114,6 +160,7 @@
                     size="small"
                     rounded
                     outlined
+                    :disabled="posStore.hasPendingCheckout"
                     @click="decrementQuantity(item.key)"
                   />
                   <span class="w-8 text-center font-semibold">
@@ -124,7 +171,7 @@
                     size="small"
                     rounded
                     outlined
-                    :disabled="posStore.productQtyInCart(item.id) >= item.stock_qty"
+                    :disabled="posStore.hasPendingCheckout || posStore.productQtyInCart(item.id) >= item.stock_qty"
                     @click="incrementQuantity(item.key)"
                   />
                 </div>
@@ -140,12 +187,42 @@
               </span>
             </div>
 
-            <Textarea
-              v-model="item.customer_note"
-              class="w-full"
-              rows="2"
-              placeholder="Catatan untuk item ini..."
-            />
+            <div v-if="openNoteKeys[item.key]" class="space-y-2">
+              <Textarea
+                v-model="item.customer_note"
+                class="w-full"
+                rows="2"
+                placeholder="Catatan untuk item ini..."
+                :disabled="posStore.hasPendingCheckout"
+                @update:model-value="posStore.persistCart()"
+              />
+              <div class="flex justify-end">
+                <Button
+                  label="Selesai"
+                  size="small"
+                  severity="secondary"
+                  variant="text"
+                  class="py-1! text-xs!"
+                  @click="toggleNote(item.key)"
+                />
+              </div>
+            </div>
+            <button
+              v-else
+              type="button"
+              class="w-full flex items-center justify-between gap-2 text-left text-xs text-gray-500 hover:text-primary dark:text-gray-400 dark:hover:text-primary-400 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              :disabled="posStore.hasPendingCheckout"
+              @click="toggleNote(item.key)"
+            >
+              <span v-if="item.customer_note?.trim()" class="truncate italic text-gray-700 dark:text-gray-300">
+                Catatan: {{ item.customer_note }}
+              </span>
+              <span v-else class="flex items-center gap-1.5">
+                <i class="pi pi-plus text-[10px]!" />
+                Tambah catatan
+              </span>
+              <i class="pi pi-pencil text-[10px]! shrink-0" />
+            </button>
           </div>
         </UiCard>
 
@@ -214,21 +291,21 @@
         </div>
         <div
           v-else
-          class="flex flex-col gap-2"
+          class="flex gap-2"
         >
           <Button
-            label="Buat Pesanan"
+            label="Bayar Nanti"
             size="medium"
             severity="secondary"
             variant="outlined"
-            fluid
+            class="flex-1"
             :disabled="isCanCheckout || isCreatingOrder"
             @click="onCreateOrder"
           />
           <Button
-            label="Lanjut ke Pembayaran"
+            label="Lanjut Bayar"
             size="medium"
-            fluid
+            class="flex-[1.35]"
             :disabled="isCanCheckout"
             @click="openPaymentModal"
           />
@@ -316,6 +393,7 @@ import { useGlobalLoading } from '@umkm-pos/ui/composables/useGlobalLoading.ts';
 import { showConfirm, showToast } from '@umkm-pos/ui/helpers/toast';
 import { getOutletTables, postTransaction, patchTransactionItems } from '@/modules/transaction/services/api.ts';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
+import UiEmptyState from '@umkm-pos/ui/components/UiEmptyState.vue';
 import { useShift } from '@/modules/shift/composables/useShift.ts';
 import PaymentModal from '@/modules/transaction/components/PaymentModal.vue';
 import ReceiptModal from '@/modules/transaction/components/ReceiptModal.vue';
@@ -324,6 +402,25 @@ import { PRINT, DISCOUNT } from '@/modules/transaction/services/rbac.ts';
 import { READ as CUSTOMER_READ, CREATE as CUSTOMER_CREATE } from '@/modules/customers/services/rbac.ts';
 import { calcDiscountAmount, type DiscountType } from '@/modules/transaction/utils/discount.ts';
 import { getPersonalInformation, isHasPermission } from '@/helpers/auth.ts';
+import {
+  buildCheckoutPayload,
+  isCheckoutRejected,
+  resolveCheckoutPayload,
+  uuid,
+} from '@/modules/cashier/helpers/cart';
+
+const getDeviceId = (): string => {
+  try {
+    let id = localStorage.getItem('APP_DEVICE_ID');
+    if (!id) {
+      id = uuid();
+      localStorage.setItem('APP_DEVICE_ID', id);
+    }
+    return id;
+  } catch {
+    return uuid();
+  }
+};
 
 const { shiftRequired } = useShift();
 
@@ -353,9 +450,18 @@ const props = defineProps({
     type: String,
     default: ''
   },
+  targetOrderLabel: {
+    type: String,
+    default: ''
+  },
 });
 
-const emit = defineEmits(['checkout-success', 'add-items-success']);
+const emit = defineEmits(['checkout-success', 'add-items-success', 'cancel-add-items']);
+
+const openNoteKeys = ref<Record<string, boolean>>({});
+const toggleNote = (key: string) => {
+  openNoteKeys.value[key] = !openNoteKeys.value[key];
+};
 
 const { show, hide } = useGlobalLoading();
 const posStore = useCashierStore();
@@ -369,7 +475,7 @@ const transactionForm = ref({
   table_id: '',
   payment_method: 'cash',
   is_offline: true,
-  device_id: `device-${Date.now()}`,
+  device_id: getDeviceId(),
 });
 
 const tableOptions = ref<any[]>([]);
@@ -468,69 +574,69 @@ const openPaymentModal = () => {
 const onCheckout = async () => {
   if (isCheckingOut.value) return;
 
-  // Validate form
-  if (!transactionForm.value.outlet_id) {
-    showToast({
-      type: 'error',
-      title: 'Validasi Gagal',
-      message: 'Silakan pilih outlet terlebih dahulu',
-    });
-    return;
-  }
+  // Validate form when building a fresh checkout; a pending retry resends the stored payload.
+  if (!posStore.pendingCheckout) {
+    if (!transactionForm.value.outlet_id) {
+      showToast({
+        type: 'error',
+        title: 'Validasi Gagal',
+        message: 'Silakan pilih outlet terlebih dahulu',
+      });
+      return;
+    }
 
-  if (shiftRequired.value && !transactionForm.value.shift_id) {
-    showToast({
-      type: 'error',
-      title: 'Validasi Gagal',
-      message: 'Silakan buka kasir terlebih dahulu',
-    });
-    return;
-  }
+    if (shiftRequired.value && !transactionForm.value.shift_id) {
+      showToast({
+        type: 'error',
+        title: 'Validasi Gagal',
+        message: 'Silakan buka kasir terlebih dahulu',
+      });
+      return;
+    }
 
-  if (!transactionForm.value.payment_method) {
-    showToast({
-      type: 'error',
-      title: 'Validasi Gagal',
-      message: 'Silakan pilih metode pembayaran',
-    });
-    return;
-  }
+    if (!transactionForm.value.payment_method) {
+      showToast({
+        type: 'error',
+        title: 'Validasi Gagal',
+        message: 'Silakan pilih metode pembayaran',
+      });
+      return;
+    }
 
-  if (hasInsufficientCash.value) {
-    showToast({
-      type: 'error',
-      title: 'Validasi Gagal',
-      message: 'Jumlah uang tunai yang diterima kurang dari total pembayaran',
-    });
-    return;
+    if (hasInsufficientCash.value) {
+      showToast({
+        type: 'error',
+        title: 'Validasi Gagal',
+        message: 'Jumlah uang tunai yang diterima kurang dari total pembayaran',
+      });
+      return;
+    }
   }
 
   try {
     isCheckingOut.value = true;
     show();
 
-    // Prepare transaction payload
-    const payload: any = {
-      outlet_id: transactionForm.value.outlet_id,
-      shift_id: transactionForm.value.shift_id || undefined,
-      payment_method: transactionForm.value.payment_method,
-      is_offline: transactionForm.value.is_offline,
-      device_id: transactionForm.value.device_id,
-      table_id: transactionForm.value.table_id || undefined,
-      cash_received: isCashPayment.value ? cashPaidAmount.value : undefined,
-      change_amount: isCashPayment.value ? cashChangeAmount.value : undefined,
-      customer_id: customer.value?.id,
-      ...(discountAmount.value > 0 && {
-        discount_type: discountType.value,
-        discount_value: discountValue.value,
+    const payload = resolveCheckoutPayload(posStore.pendingCheckout, () =>
+      buildCheckoutPayload({
+        outletId: transactionForm.value.outlet_id,
+        shiftId: transactionForm.value.shift_id || undefined,
+        paymentMethod: transactionForm.value.payment_method,
+        isOffline: transactionForm.value.is_offline,
+        deviceId: transactionForm.value.device_id,
+        clientRef: uuid(),
+        tableId: transactionForm.value.table_id || undefined,
+        customerId: customer.value?.id,
+        cashReceived: isCashPayment.value ? cashPaidAmount.value : undefined,
+        changeAmount: isCashPayment.value ? cashChangeAmount.value : undefined,
+        discountType: discountType.value || undefined,
+        discountValue: discountValue.value,
+        discountAmount: discountAmount.value,
+        items: posStore.cartItems,
       }),
-      items: posStore.cartItems.map(item => ({
-        product_id: item.id,
-        qty: item.quantity,
-        customer_note: item.customer_note || undefined,
-        option_ids: item.options?.length ? item.options.map(o => o.option_id) : undefined,
-      }))
-    };
+    );
+
+    posStore.setPendingCheckout(payload);
 
     const response = await postTransaction(payload);
 
@@ -552,7 +658,7 @@ const onCheckout = async () => {
         showReceiptModal.value = true;
       }
 
-      posStore.clearCart();
+      posStore.completeCheckout();
       openCloseCart();
       showPaymentModal.value = false;
 
@@ -565,10 +671,16 @@ const onCheckout = async () => {
     }
   } catch (error: any) {
     console.error('Checkout error:', error);
+    const rejected = isCheckoutRejected(error?.response?.status);
+    if (rejected) {
+      posStore.clearPendingCheckout();
+    }
     showToast({
       type: 'error',
       title: 'Transaksi Gagal',
-      message: error.response?.data?.message || 'Gagal memproses transaksi',
+      message: rejected
+        ? error.response?.data?.message || 'Gagal memproses transaksi'
+        : 'Koneksi terputus atau server bermasalah. Tekan bayar lagi untuk mengirim ulang tanpa dobel transaksi.',
     });
   } finally {
     isCheckingOut.value = false;
@@ -580,10 +692,10 @@ const onCreateOrder = () => {
   if (isCanCheckout.value || isCreatingOrder.value) return;
 
   showConfirm({
-    header: 'Buat Pesanan',
-    message: 'Apakah Anda yakin ingin membuat pesanan ini? Pesanan akan dibuat tanpa pembayaran dan bisa dibayar nanti.',
+    header: 'Bayar Nanti',
+    message: 'Pesanan akan dibuat tanpa pembayaran dan bisa dibayar nanti.',
     rejectLabel: 'Batal',
-    acceptLabel: 'Ya, Buat Pesanan',
+    acceptLabel: 'Ya, Bayar Nanti',
     type: 'info',
     accept: () => {
       submitCreateOrder();
@@ -596,21 +708,21 @@ const submitCreateOrder = async () => {
     isCreatingOrder.value = true;
     show();
 
-    const payload: any = {
-      outlet_id: transactionForm.value.outlet_id,
-      shift_id: transactionForm.value.shift_id || undefined,
-      payment_method: 'pending',
-      pay_now: false,
-      is_offline: transactionForm.value.is_offline,
-      device_id: transactionForm.value.device_id,
-      table_id: transactionForm.value.table_id || undefined,
-      items: posStore.cartItems.map(item => ({
-        product_id: item.id,
-        qty: item.quantity,
-        customer_note: item.customer_note || undefined,
-        option_ids: item.options?.length ? item.options.map(o => o.option_id) : undefined,
-      }))
-    };
+    const payload = resolveCheckoutPayload(posStore.pendingCheckout, () =>
+      buildCheckoutPayload({
+        outletId: transactionForm.value.outlet_id,
+        shiftId: transactionForm.value.shift_id || undefined,
+        paymentMethod: 'pending',
+        isOffline: transactionForm.value.is_offline,
+        deviceId: transactionForm.value.device_id,
+        clientRef: uuid(),
+        tableId: transactionForm.value.table_id || undefined,
+        customerId: customer.value?.id,
+        items: posStore.cartItems,
+      }),
+    );
+
+    posStore.setPendingCheckout(payload);
 
     const response = await postTransaction(payload);
 
@@ -621,21 +733,36 @@ const submitCreateOrder = async () => {
         message: 'Pesanan berhasil dibuat, menunggu pembayaran',
       });
 
-      posStore.clearCart();
+      posStore.completeCheckout();
       openCloseCart();
 
       emit('checkout-success');
     }
   } catch (error: any) {
     console.error('Create order error:', error);
+    const rejected = isCheckoutRejected(error?.response?.status);
+    if (rejected) {
+      posStore.clearPendingCheckout();
+    }
     showToast({
       type: 'error',
       title: 'Gagal Membuat Pesanan',
-      message: error.response?.data?.message || 'Gagal membuat pesanan',
+      message: rejected
+        ? error.response?.data?.message || 'Gagal membuat pesanan'
+        : 'Koneksi terputus atau server bermasalah. Kirim ulang agar pesanan tidak tercatat dua kali.',
     });
   } finally {
     isCreatingOrder.value = false;
     hide();
+  }
+};
+
+const retryPendingCheckout = () => {
+  if (!posStore.pendingCheckout) return;
+  if (posStore.pendingCheckout.pay_now === false) {
+    submitCreateOrder();
+  } else {
+    onCheckout();
   }
 };
 

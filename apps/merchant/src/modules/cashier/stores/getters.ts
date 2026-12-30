@@ -18,4 +18,5 @@ export const getters = {
 			.filter((item: any) => item.id === productId)
 			.reduce((count: number, item: any) => count + item.quantity, 0);
 	},
+	hasPendingCheckout: (state: any) => Boolean(state.pendingCheckout),
 };

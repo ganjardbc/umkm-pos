@@ -223,7 +223,7 @@
               size="small"
               fluid
               :disabled="!isCanPay || transactionDetail.is_cancelled"
-              @click="showPaymentModal = true"
+              @click="openPaymentModal"
             />
             <Button
               v-else
@@ -448,12 +448,22 @@ const paymentForm = ref({
   cash_amount: 0,
 });
 
+const openPaymentModal = () => {
+  paymentForm.value = {
+    payment_method: 'cash',
+    is_offline: Boolean(transactionDetail.value?.is_offline),
+    cash_amount: 0,
+  };
+  showPaymentModal.value = true;
+};
+
 const onPayTransaction = async () => {
   try {
     showLoading();
 
     const payload: any = {
       payment_method: paymentForm.value.payment_method,
+      is_offline: paymentForm.value.is_offline,
       cash_received: paymentForm.value.payment_method === 'cash' ? paymentForm.value.cash_amount : undefined,
       change_amount: paymentForm.value.payment_method === 'cash'
         ? Math.max(0, paymentForm.value.cash_amount - Number(transactionDetail.value?.total_amount || 0))
@@ -485,7 +495,15 @@ const onPayTransaction = async () => {
 
 // Add items to held order
 const onGoToAddItems = () => {
-  router.push({ path: '/cashier', query: { add_to: transactionID.value } });
+  router.push({
+    path: '/cashier',
+    query: {
+      add_to: transactionID.value,
+      ...(transactionDetail.value?.transaction_code && {
+        order_code: transactionDetail.value.transaction_code,
+      }),
+    },
+  });
 };
 
 // Helpers

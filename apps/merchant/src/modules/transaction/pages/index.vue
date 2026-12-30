@@ -342,9 +342,10 @@ const paymentPayload = ref({
 const openPaymentModal = (transaction: any) => {
   paymentTarget.value = transaction;
   paymentPayload.value = {
-    ...paymentPayload.value,
     total_amount: Number(transaction.total_amount),
     payment_method: 'cash',
+    cash_received: 0,
+    is_offline: Boolean(transaction.is_offline),
   };
   showPaymentModal.value = true;
 };
