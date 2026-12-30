@@ -1,6 +1,10 @@
 <template>
   <div class="w-full space-y-4">
-    <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <h1 class="text-2xl font-extrabold tracking-tight text-gray-900 dark:text-gray-50">
+        Laporan Penjualan
+      </h1>
+
       <DatePicker
         v-model="dateRange"
         selection-mode="range"
@@ -10,12 +14,13 @@
         :manual-input="false"
         placeholder="Pilih rentang tanggal"
         show-icon
-        class="w-full sm:w-72"
+        class="w-full sm:w-72 shrink-0"
       />
-      <Message v-if="dateRangeError" severity="error" size="small" variant="simple">
-        {{ dateRangeError }}
-      </Message>
     </div>
+
+    <Message v-if="dateRangeError" severity="error" size="small" variant="simple">
+      {{ dateRangeError }}
+    </Message>
 
     <UiLoading v-if="loading" message="Memuat laporan..." />
 

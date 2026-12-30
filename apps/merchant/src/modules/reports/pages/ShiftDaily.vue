@@ -1,6 +1,10 @@
 <template>
   <div class="w-full space-y-4">
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <h1 class="text-2xl font-extrabold tracking-tight text-gray-900 dark:text-gray-50">
+        Laporan Harian Kasir
+      </h1>
+
       <DatePicker
         v-model="date"
         :max-date="new Date()"
@@ -9,17 +13,8 @@
         :manual-input="false"
         placeholder="Pilih tanggal"
         show-icon
-        class="w-full sm:w-64"
+        class="w-full sm:w-56 shrink-0"
         @update:model-value="fetchReport"
-      />
-      <Button
-        v-if="report && report.shifts.length > 0"
-        label="Bagikan"
-        icon="pi pi-share-alt"
-        size="small"
-        severity="secondary"
-        variant="outlined"
-        @click="shareReport"
       />
     </div>
 
@@ -165,22 +160,6 @@ const fetchReport = async () => {
     });
   } finally {
     loading.value = false;
-  }
-};
-
-const shareReport = async () => {
-  const text = [
-    `Laporan Harian Kasir - ${outlet?.name || ''} - ${report.value.date}`,
-    ...totalCards.value.map((c) => `${c.label}: ${c.value}`),
-  ].join('\n');
-  try {
-    if (navigator.share) await navigator.share({ title: 'Laporan Harian Kasir', text });
-    else {
-      await navigator.clipboard.writeText(text);
-      showToast({ type: 'success', title: 'Sukses', message: 'Laporan disalin' });
-    }
-  } catch {
-    // user cancelled the share sheet
   }
 };
 

@@ -112,9 +112,10 @@ const showPageTitle = computed(() => {
     || name === 'notification'
     || name === 'shift'
     || name === 'shift-history'
+    || name === 'shift-cash'
   ) return false;
   if (/(?:-create|-edit|-detail)$/.test(name)) return false;
-  if (name.startsWith('settings-')) return false;
+  if (name.startsWith('settings-') || name.startsWith('reports-')) return false;
   return true;
 });
 const breadcrumbs = computed(() => Array.isArray(route.meta.breadcrumbs) ? route.meta.breadcrumbs : []);

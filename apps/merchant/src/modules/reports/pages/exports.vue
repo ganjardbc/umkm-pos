@@ -1,6 +1,15 @@
 <template>
   <div class="w-full space-y-4">
-    <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <h1 class="text-2xl font-extrabold tracking-tight text-gray-900 dark:text-gray-50">
+          Ekspor Laporan
+        </h1>
+        <p class="text-xs text-gray-500 dark:text-gray-400">
+          Pilih rentang tanggal untuk mengunduh laporan dalam format file.
+        </p>
+      </div>
+
       <DatePicker
         v-model="dateRange"
         selection-mode="range"
@@ -10,20 +19,18 @@
         :manual-input="false"
         placeholder="Pilih rentang tanggal"
         show-icon
-        class="w-full sm:w-72"
+        class="w-full sm:w-72 shrink-0"
       />
-      <p v-if="!dateRangeError" class="text-xs text-gray-500 dark:text-gray-400">
-        Pilih rentang tanggal untuk mengunduh laporan dalam format file.
-      </p>
-      <Message
-        v-else
-        severity="error"
-        size="small"
-        variant="simple"
-      >
-        {{ dateRangeError }}
-      </Message>
     </div>
+
+    <Message
+      v-if="dateRangeError"
+      severity="error"
+      size="small"
+      variant="simple"
+    >
+      {{ dateRangeError }}
+    </Message>
 
     <!-- Report Cards Grid -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
