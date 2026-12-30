@@ -13,25 +13,35 @@
         'pos-cart__header--mobile': !isWeb,
       }"
     >
-      <h1 class="text-lg font-semibold">
-        Keranjang ({{ posStore.cartItemCount }})
-      </h1>
-      <div class="flex gap-4">
+      <div class="flex items-center gap-2 min-w-0">
+        <h1 class="text-base font-bold text-gray-900 dark:text-gray-50 truncate">
+          Keranjang
+        </h1>
+        <Tag
+          v-if="posStore.cartItemCount > 0"
+          :value="`${posStore.cartItemCount} item`"
+          severity="secondary"
+          class="text-xs! shrink-0"
+        />
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
         <Button
+          v-if="posStore.cartItems.length > 0"
           severity="danger"
-          variant="outlined"
+          variant="text"
           icon="pi pi-trash"
           label="Kosongkan"
           size="small"
-          :disabled="posStore.cartItems.length === 0 || posStore.hasPendingCheckout"
+          :disabled="posStore.hasPendingCheckout"
           @click="onClearCart"
         />
         <Button
           v-if="!isWeb"
           severity="secondary"
           variant="outlined"
-          size="medium"
+          size="small"
           icon="pi pi-times"
+          aria-label="Tutup keranjang"
           @click="openCloseCart"
         />
       </div>
@@ -97,100 +107,91 @@
         v-else
         class="space-y-3"
       >
-        <UiCard
+        <div
           v-for="item in posStore.cartItems"
           :key="item.key"
-          class="dark:bg-dark!"
+          class="rounded-xl border border-gray-200 bg-white p-3.5 space-y-3 dark:border-gray-700 dark:bg-dark"
         >
-          <div class="space-y-4">
-            <div class="flex gap-3">
-              <div
-                v-if="item.thumbnail"
-                class="w-16 h-16 bg-dark rounded-lg flex items-center justify-center shrink-0"
-              >
-                <img
-                  v-if="item.thumbnail"
-                  :src="item.thumbnail"
-                  :alt="item.name"
-                  class="w-full h-full object-cover rounded-lg"
-                >
-                <i
-                  v-else
-                  class="pi pi-image text-2xl text-gray-400"
-                />
-              </div>
-              
-              <div class="flex-1 min-w-0">
-                <div class="font-semibold truncate">
+          <!-- Top: Thumbnail + Product Info + Remove (when qty > 1) -->
+          <div class="flex items-start gap-3">
+            <img
+              v-if="item.thumbnail"
+              :src="item.thumbnail"
+              :alt="item.name"
+              class="w-12 h-12 rounded-lg object-cover bg-gray-100 dark:bg-dark-secondary shrink-0"
+            >
+
+            <div class="flex-1 min-w-0 space-y-0.5">
+              <div class="flex items-start justify-between gap-2">
+                <div class="text-sm font-bold text-gray-900 dark:text-gray-50 leading-snug line-clamp-2">
                   {{ item.name }}
                 </div>
-                <div class="text-sm text-gray-400">
-                  {{ item.category }}
-                </div>
-                <ul
-                  v-if="item.options?.length"
-                  class="text-xs text-gray-500 mt-1"
-                >
-                  <li
-                    v-for="option in item.options"
-                    :key="option.option_id"
-                  >
-                    {{ option.group_name }}: {{ option.name }}<template v-if="option.price_delta > 0"> (+{{ getCurrency(option.price_delta) }})</template>
-                  </li>
-                </ul>
-                <div class="text-sm font-semibold text-primary dark:text-primary-400 mt-1">
-                  {{ getCurrency(item.price) }}
-                </div>
-              </div>
-              
-              <div class="flex flex-col items-end justify-between">
-                <Button
-                  icon="pi pi-trash"
-                  severity="danger"
-                  text
-                  rounded
-                  size="small"
+                <button
+                  v-if="item.quantity > 1"
+                  type="button"
+                  aria-label="Hapus item"
                   :disabled="posStore.hasPendingCheckout"
+                  class="w-6 h-6 shrink-0 rounded-full bg-gray-100 hover:bg-red-50 hover:text-red-600 dark:bg-gray-800 dark:text-gray-400 flex items-center justify-center cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                   @click="removeItem(item.key)"
-                />
-                
-                <div class="flex items-center gap-2">
-                  <Button
-                    icon="pi pi-minus"
-                    size="small"
-                    rounded
-                    outlined
-                    :disabled="posStore.hasPendingCheckout"
-                    @click="decrementQuantity(item.key)"
-                  />
-                  <span class="w-8 text-center font-semibold">
-                    {{ item.quantity }}
-                  </span>
-                  <Button
-                    icon="pi pi-plus"
-                    size="small"
-                    rounded
-                    outlined
-                    :disabled="posStore.hasPendingCheckout || posStore.productQtyInCart(item.id) >= item.stock_qty"
-                    @click="incrementQuantity(item.key)"
-                  />
-                </div>
+                >
+                  <i class="pi pi-times text-[10px]!" />
+                </button>
               </div>
+
+              <div v-if="item.category" class="text-xs text-gray-400 truncate">
+                {{ item.category }}
+              </div>
+
+              <ul
+                v-if="item.options?.length"
+                class="text-xs text-gray-500 dark:text-gray-400 space-y-0.5 pt-0.5"
+              >
+                <li
+                  v-for="option in item.options"
+                  :key="option.option_id"
+                  class="truncate"
+                >
+                  {{ option.group_name }}: {{ option.name }}<template v-if="option.price_delta > 0"> (+{{ getCurrency(option.price_delta) }})</template>
+                </li>
+              </ul>
             </div>
-            
-            <Divider />
-            
-            <div class="flex items-center justify-between text-sm">
-              <span class="text-gray-800 dark:text-gray-400">Subtotal</span>
-              <span class="font-semibold">
+          </div>
+
+          <!-- Middle: Line Subtotal + Compact Pill Stepper -->
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-sm font-extrabold text-primary dark:text-primary-400">
                 {{ getCurrency(Number(item.price) * item.quantity) }}
-              </span>
+              </div>
+              <div v-if="item.quantity > 1" class="text-[11px] text-gray-400">
+                {{ getCurrency(item.price) }} / item
+              </div>
+              <div
+                v-if="posStore.productQtyInCart(item.id) >= item.stock_qty"
+                class="text-[11px] font-semibold text-amber-600 dark:text-amber-400"
+              >
+                Stok maksimal
+              </div>
             </div>
 
+            <UiQtyStepper
+              :value="item.quantity"
+              :disabled="posStore.hasPendingCheckout"
+              :disable-increment="posStore.productQtyInCart(item.id) >= item.stock_qty"
+              :removes="item.quantity === 1"
+              :decrement-label="item.quantity === 1 ? `Hapus ${item.name}` : `Kurangi ${item.name}`"
+              :increment-label="`Tambah ${item.name}`"
+              @decrement="decrementQuantity(item.key)"
+              @increment="incrementQuantity(item.key)"
+            />
+          </div>
+
+          <!-- Bottom: Collapsible Item Note -->
+          <div class="pt-2.5 border-t border-gray-100 dark:border-gray-800">
             <div v-if="openNoteKeys[item.key]" class="space-y-2">
               <Textarea
                 v-model="item.customer_note"
-                class="w-full"
+                class="w-full text-xs!"
                 rows="2"
                 placeholder="Catatan untuk item ini..."
                 :disabled="posStore.hasPendingCheckout"
@@ -210,7 +211,7 @@
             <button
               v-else
               type="button"
-              class="w-full flex items-center justify-between gap-2 text-left text-xs text-gray-500 hover:text-primary dark:text-gray-400 dark:hover:text-primary-400 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              class="w-full flex items-center justify-between gap-2 text-left text-xs text-gray-400 hover:text-primary dark:hover:text-primary-400 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               :disabled="posStore.hasPendingCheckout"
               @click="toggleNote(item.key)"
             >
@@ -224,38 +225,105 @@
               <i class="pi pi-pencil text-[10px]! shrink-0" />
             </button>
           </div>
-        </UiCard>
+        </div>
 
-        <Divider />
-
-        <!-- Retail outlets without tables never see this field. -->
-        <UiFormGroup
-          v-if="isLoadingTables || tableOptions.length > 0"
-          label="Meja"
-          variant="vertical"
+        <!-- Order Context: Customer & Table (not shown when adding items to existing order) -->
+        <div
+          v-if="!targetTransactionId && (isCanReadCustomer || isLoadingTables || tableOptions.length > 0)"
+          class="pt-3 border-t border-gray-200 dark:border-gray-700 space-y-3"
         >
-          <div class="flex gap-2">
-            <Dropdown
-              v-model="transactionForm.table_id"
-              :options="tableOptions"
-              option-label="label"
-              option-value="id"
-              placeholder="Pilih meja"
-              class="w-full"
-              :loading="isLoadingTables"
-              :disabled="!transactionForm.outlet_id"
-              show-clear
-            />
-            <Button
-              v-if="transactionForm.table_id"
-              severity="secondary"
-              variant="outlined"
-              icon="pi pi-times"
-              aria-label="Hapus meja"
-              @click="transactionForm.table_id = ''"
-            />
-          </div>
-        </UiFormGroup>
+          <!-- Customer Selection -->
+          <UiFormGroup
+            v-if="isCanReadCustomer"
+            label="Pelanggan"
+            is-optional
+            variant="vertical"
+          >
+            <div
+              v-if="customer"
+              class="flex items-center justify-between gap-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-dark px-3 py-2"
+            >
+              <div class="min-w-0">
+                <div class="truncate text-sm font-semibold text-gray-900 dark:text-gray-50">
+                  {{ customer.name }}
+                </div>
+                <div class="text-xs text-gray-400">
+                  {{ customer.phone || 'Tanpa nomor' }}
+                </div>
+              </div>
+              <Button
+                icon="pi pi-times"
+                severity="secondary"
+                text
+                rounded
+                size="small"
+                aria-label="Lepas pelanggan"
+                :disabled="posStore.hasPendingCheckout"
+                @click="customer = null"
+              />
+            </div>
+            <div v-else class="flex gap-2">
+              <AutoComplete
+                v-model="customerQuery"
+                :suggestions="customerSuggestions"
+                option-label="name"
+                placeholder="Cari nama atau nomor"
+                class="flex-1 min-w-0"
+                fluid
+                :disabled="posStore.hasPendingCheckout"
+                @complete="searchCustomers"
+                @option-select="onPickCustomer"
+              >
+                <template #option="{ option }">
+                  <div class="flex flex-col">
+                    <span class="text-sm">{{ option.name }}</span>
+                    <span class="text-xs text-gray-400">{{ option.phone || 'Tanpa nomor' }}</span>
+                  </div>
+                </template>
+              </AutoComplete>
+              <Button
+                v-if="isCanCreateCustomer"
+                icon="pi pi-user-plus"
+                severity="secondary"
+                variant="outlined"
+                aria-label="Pelanggan baru"
+                :disabled="posStore.hasPendingCheckout"
+                @click="showNewCustomer = true"
+              />
+            </div>
+          </UiFormGroup>
+
+          <!-- Retail outlets without tables never see this field. -->
+          <UiFormGroup
+            v-if="isLoadingTables || tableOptions.length > 0"
+            label="Meja"
+            is-optional
+            variant="vertical"
+          >
+            <div class="flex gap-2">
+              <Dropdown
+                v-model="transactionForm.table_id"
+                :options="tableOptions"
+                option-label="label"
+                option-value="id"
+                placeholder="Pilih meja"
+                class="w-full"
+                :loading="isLoadingTables"
+                :disabled="!transactionForm.outlet_id || posStore.hasPendingCheckout"
+                show-clear
+              />
+              <Button
+                v-if="transactionForm.table_id"
+                severity="secondary"
+                variant="outlined"
+                icon="pi pi-times"
+                aria-label="Hapus meja"
+                :disabled="posStore.hasPendingCheckout"
+                @click="transactionForm.table_id = ''"
+              />
+            </div>
+          </UiFormGroup>
+        </div>
       </div>
     </div>
 
@@ -268,12 +336,12 @@
         'post-cart__footer--mobile': isMobile,
       }"
     >
-      <div class="pos-cart__section space-y-2">
+      <div class="pos-cart__section space-y-3">
         <div class="flex items-center justify-between">
-          <span class="text-sm">
-            Total ({{ posStore.cartItemCount }})
+          <span class="text-sm text-gray-500 dark:text-gray-400">
+            Total ({{ posStore.cartItemCount }} item)
           </span>
-          <span class="text-sm text-primary dark:text-primary-400 font-semibold">
+          <span class="text-lg font-extrabold text-primary dark:text-primary-400">
             {{ getCurrency(posStore.cartTotal) }}
           </span>
         </div>
@@ -381,6 +449,12 @@
     v-model:visibility="showReceiptModal"
     :selected="receiptData"
   />
+
+  <CustomerFormDialog
+    v-if="isCanCreateCustomer"
+    v-model:visibility="showNewCustomer"
+    @saved="(created) => (customer = created)"
+  />
 </template>
 
 <script setup lang="ts">
@@ -394,9 +468,12 @@ import { showConfirm, showToast } from '@umkm-pos/ui/helpers/toast';
 import { getOutletTables, postTransaction, patchTransactionItems } from '@/modules/transaction/services/api.ts';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 import UiEmptyState from '@umkm-pos/ui/components/UiEmptyState.vue';
+import UiQtyStepper from '@umkm-pos/ui/components/UiQtyStepper.vue';
 import { useShift } from '@/modules/shift/composables/useShift.ts';
 import PaymentModal from '@/modules/transaction/components/PaymentModal.vue';
 import ReceiptModal from '@/modules/transaction/components/ReceiptModal.vue';
+import CustomerFormDialog from '@/modules/customers/components/CustomerFormDialog.vue';
+import { getListCustomers } from '@/modules/customers/services/api.ts';
 import type { ReceiptData } from '@/modules/transaction/utils/receiptGenerator.ts';
 import { PRINT, DISCOUNT } from '@/modules/transaction/services/rbac.ts';
 import { READ as CUSTOMER_READ, CREATE as CUSTOMER_CREATE } from '@/modules/customers/services/rbac.ts';
@@ -430,6 +507,24 @@ const isCanDiscount = computed(() => isHasPermission(DISCOUNT));
 const isCanReadCustomer = computed(() => isHasPermission(CUSTOMER_READ));
 const isCanCreateCustomer = computed(() => isHasPermission(CUSTOMER_CREATE));
 const customer = ref<any | null>(null);
+const customerQuery = ref<any>('');
+const customerSuggestions = ref<any[]>([]);
+const showNewCustomer = ref(false);
+
+const searchCustomers = async (event: { query: string }) => {
+  try {
+    const response = await getListCustomers({ search: event.query, limit: 8 });
+    customerSuggestions.value = response?.data?.data?.data || [];
+  } catch {
+    customerSuggestions.value = [];
+  }
+};
+
+const onPickCustomer = (event: { value: any }) => {
+  customer.value = event.value;
+  customerQuery.value = '';
+};
+
 const showReceiptModal = ref(false);
 const receiptData = ref({} as ReceiptData);
 
