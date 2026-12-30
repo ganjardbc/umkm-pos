@@ -134,7 +134,7 @@ export default function Outlets() {
 
 const styles = StyleSheet.create({
   card: { paddingVertical: 14, paddingHorizontal: 14, borderWidth: 1, borderColor: 'transparent' },
-  currentCard: { borderColor: colors.primary50, backgroundColor: '#FFFDFB' },
+  currentCard: { borderColor: colors.primary50, backgroundColor: colors.primary25 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   statusDot: { width: 7, height: 7, borderRadius: radius.full },

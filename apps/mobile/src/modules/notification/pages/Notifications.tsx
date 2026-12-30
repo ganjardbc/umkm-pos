@@ -170,7 +170,7 @@ export default function Notifications() {
 
 const styles = StyleSheet.create({
   card: { paddingVertical: 13, paddingHorizontal: 14, borderWidth: 1, borderColor: 'transparent' },
-  unreadCard: { borderColor: colors.primary50, backgroundColor: '#FFFDFB' },
+  unreadCard: { borderColor: colors.primary50, backgroundColor: colors.primary25 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   iconBox: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   iconUnread: { backgroundColor: colors.primary50 },

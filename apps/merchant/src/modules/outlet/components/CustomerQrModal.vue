@@ -15,10 +15,10 @@
 
       <div
         ref="qrCardRef"
-        class="mx-auto max-w-md rounded-md bg-linear-to-b from-amber-50 via-white to-stone-50 p-6 shadow-sm ring-1 ring-amber-100"
+        class="mx-auto max-w-md rounded-md bg-linear-to-b from-primary-50 via-white to-stone-50 p-6 shadow-sm ring-1 ring-primary-100"
       >
         <div class="text-center space-y-2">
-          <p class="text-xs font-semibold uppercase tracking-[0.32em] text-amber-700">
+          <p class="text-xs font-semibold uppercase tracking-[0.32em] text-primary-700">
             Scan Untuk Pesan
           </p>
           <h2 class="text-2xl font-bold text-slate-900">

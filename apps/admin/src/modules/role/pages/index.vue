@@ -24,10 +24,7 @@
       message="Memuat role..."
     />
 
-    <div v-else-if="roles.length === 0" class="flex flex-col items-center justify-center py-16 text-gray-400">
-      <i class="pi pi-inbox mb-3 text-4xl" />
-      <p class="text-sm">Belum ada role.</p>
-    </div>
+    <UiEmptyState v-else-if="roles.length === 0" icon="pi pi-shield" title="Belum ada role" description="" />
 
     <UiCard v-else>
       <DataTable :value="roles" dataKey="id" size="small" scrollable tableStyle="min-width: 45rem">

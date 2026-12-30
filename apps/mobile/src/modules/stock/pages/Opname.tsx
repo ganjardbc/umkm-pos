@@ -274,7 +274,7 @@ const styles = StyleSheet.create({
   noticeText: { fontSize: font.label, fontWeight: '600', color: tags.success.fg },
 
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 13, paddingHorizontal: 14, borderWidth: 1, borderColor: 'transparent' },
-  rowFilled: { borderColor: colors.primary50, backgroundColor: '#FFFDFB' },
+  rowFilled: { borderColor: colors.primary50, backgroundColor: colors.primary25 },
   subRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 8 },
   diffBadge: { paddingVertical: 2, paddingHorizontal: 8, borderRadius: radius.full },
   diffBadgeText: { fontSize: 11, fontWeight: '700' },

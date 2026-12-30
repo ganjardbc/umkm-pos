@@ -49,6 +49,7 @@
     <UiEmptyState
       v-else-if="!notifications.length"
       icon="pi pi-bell-slash"
+      :severity="filter === 'unread' ? 'success' : 'primary'"
       :title="filter === 'unread' ? 'Semua sudah dibaca' : 'Tidak ada notifikasi'"
       :description="filter === 'unread'
         ? 'Tidak ada notifikasi yang belum dibaca di outlet ini.'

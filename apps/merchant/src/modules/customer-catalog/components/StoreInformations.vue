@@ -7,7 +7,7 @@
             <img :src="outlet?.logo" :alt="outlet?.name" class="h-12 w-12 rounded-full object-cover" />
           </template>
           <template v-else>
-            <div class="flex h-12 w-12 items-center justify-center rounded-full bg-amber-100 text-sm font-bold text-amber-700 dark:bg-amber-900 dark:text-amber-300">
+            <div class="flex h-12 w-12 items-center justify-center rounded-full bg-primary-100 text-sm font-bold text-primary-700 dark:bg-primary-900 dark:text-primary-300">
               {{ outlet?.name?.charAt(0) || 'S' }}
             </div>
           </template>

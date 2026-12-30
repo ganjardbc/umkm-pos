@@ -1,10 +1,5 @@
 <template>
-  <div class="flex items-center justify-center py-4">
-    <div class="flex flex-col items-center gap-3 text-gray-500">
-      <i :class="`pi ${icon} text-4xl!`"></i>
-      <p>{{ message }}</p>
-    </div>
-  </div>
+  <UiEmptyState :icon="`pi ${icon}`" :title="message" description="" />
 </template>
 
 <script setup lang="ts">

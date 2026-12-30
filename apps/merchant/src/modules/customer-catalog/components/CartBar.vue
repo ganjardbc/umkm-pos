@@ -6,15 +6,15 @@
       <div class="rounded-2xl bg-white p-4 shadow-xl backdrop-blur dark:bg-dark">
         <div class="flex items-center justify-between gap-3">
           <div class="flex items-center gap-3">
-            <div class="flex h-12 w-12 items-center justify-center rounded-full bg-amber-50 dark:bg-amber-900/40">
-              <i class="pi pi-shopping-cart text-amber-600 dark:text-amber-400" />
+            <div class="flex h-12 w-12 items-center justify-center rounded-full bg-primary-50 dark:bg-primary-900/40">
+              <i class="pi pi-shopping-cart text-primary-600 dark:text-primary-400" />
             </div>
             <div class="space-y-0.5">
               <div class="text-sm text-slate-500 dark:text-slate-400">Keranjang</div>
               <div class="flex items-center gap-2">
                 <span class="text-base font-bold text-slate-900 dark:text-slate-50">{{ items.length }} item</span>
                 <span class="text-slate-300 dark:text-slate-600">|</span>
-                <span class="text-base font-bold text-amber-700 dark:text-amber-400">{{ getCurrency(total) }}</span>
+                <span class="text-base font-bold text-primary-700 dark:text-primary-400">{{ getCurrency(total) }}</span>
               </div>
             </div>
           </div>

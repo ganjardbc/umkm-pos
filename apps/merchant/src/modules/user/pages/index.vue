@@ -23,13 +23,8 @@
     <UiLoading v-if="loading" message="Memuat pengguna..." />
 
     <!-- Empty state -->
-    <div
-      v-else-if="users.length === 0"
-      class="flex flex-col items-center justify-center py-16 text-gray-400"
-    >
-      <i class="pi pi-users mb-3 text-4xl" />
-      <p class="text-sm">Belum ada pengguna.</p>
-    </div>
+    <UiEmptyState
+      v-else-if="users.length === 0" icon="pi pi-users" title="Belum ada pengguna" description="" />
 
     <!-- Card grid -->
     <div v-else class="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">

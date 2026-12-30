@@ -46,8 +46,13 @@ function greeting(hour: number) {
   return 'Selamat malam';
 }
 
+const DRAWER = {
+  open: { bg: colors.white, border: colors.divider, iconBg: colors.primary50, fg: colors.primary },
+  closed: { bg: '#fffbeb', border: '#fde68a', iconBg: '#fef3c7', fg: '#b45309' },
+};
+
 const TINT = {
-  orange: { fg: colors.primary600, bg: colors.primary50 },
+  brand: { fg: colors.primary600, bg: colors.primary50 },
   blue: { fg: '#2563eb', bg: '#eff6ff' },
   green: { fg: '#16a34a', bg: '#f0fdf4' },
   purple: { fg: '#7c3aed', bg: '#f5f3ff' },
@@ -166,7 +171,7 @@ export default function Home() {
     {
       title: 'Katalog',
       items: [
-        { show: can(PRODUCT_READ), label: 'Produk', icon: 'box', tint: TINT.orange.fg, bg: TINT.orange.bg, route: '/products' },
+        { show: can(PRODUCT_READ), label: 'Produk', icon: 'box', tint: TINT.brand.fg, bg: TINT.brand.bg, route: '/products' },
         { show: can(CATEGORY_READ), label: 'Kategori', icon: 'tags', tint: TINT.purple.fg, bg: TINT.purple.bg, route: '/categories' },
         { show: can(STOCK_READ), label: 'Stok', icon: 'warehouse', tint: TINT.green.fg, bg: TINT.green.bg, route: '/stock' },
         { show: can(PRODUCT_CREATE), label: 'Impor', icon: 'fileExport', tint: TINT.blue.fg, bg: TINT.blue.bg, route: '/products/import' },
@@ -185,7 +190,7 @@ export default function Home() {
       items: [
         { show: can(CUSTOMER_READ), label: 'Pelanggan', icon: 'users', tint: TINT.blue.fg, bg: TINT.blue.bg, route: '/customers' },
         { show: true, label: 'Printer', icon: 'print', tint: TINT.slate.fg, bg: TINT.slate.bg, route: '/printer' },
-        { show: can(OUTLET_READ), label: 'QR Outlet', icon: 'qrcode', tint: TINT.orange.fg, bg: TINT.orange.bg, route: `/outlet/${outlet.id}?qr=1` },
+        { show: can(OUTLET_READ), label: 'QR Outlet', icon: 'qrcode', tint: TINT.brand.fg, bg: TINT.brand.bg, route: `/outlet/${outlet.id}?qr=1` },
       ],
     },
     {
@@ -338,7 +343,10 @@ export default function Home() {
         </Card>
       )}
       {/* Compact Kas Laci Banner */}
-      {canShift && !shiftOff && (
+      {canShift && !shiftOff && (() => {
+        // Amber while the cashier is closed (it needs action), calm otherwise.
+        const tone = drawer?.open === false ? DRAWER.closed : DRAWER.open;
+        return (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Buka Kas Laci"
@@ -350,15 +358,14 @@ export default function Home() {
               router.push('/shift/cash');
             }
           }}
-          style={({ pressed }) => [styles.drawerBanner, pressed && { opacity: 0.92 }]}
+          style={({ pressed }) => [styles.drawerBanner, { backgroundColor: tone.bg, borderColor: tone.border }, pressed && { opacity: 0.85 }]}
         >
-          <View style={[styles.ring, { width: 110, height: 110, top: -45, right: -25 }]} />
-          <View style={styles.drawerIcon}>
-            <Icon name="wallet" size={18} color={colors.white} />
+          <View style={[styles.drawerIcon, { backgroundColor: tone.iconBg }]}>
+            <Icon name="wallet" size={18} color={tone.fg} />
           </View>
           <View style={styles.drawerBody}>
             <Text style={styles.drawerLabel}>Kas Laci</Text>
-            <Text adjustsFontSizeToFit numberOfLines={1} style={styles.drawerValue}>
+            <Text adjustsFontSizeToFit numberOfLines={1} style={[styles.drawerValue, drawer?.open === false && { color: tone.fg }]}>
               {!drawer
                 ? 'Rp—'
                 : !drawer.open
@@ -373,12 +380,13 @@ export default function Home() {
               </Text>
             )}
           </View>
-          <View style={[styles.pill, styles.glass]}>
+          <View style={[styles.pill, { backgroundColor: tone.fg }]}>
             <Text style={styles.pillText}>{drawer?.open === false ? 'Buka' : 'Kelola'}</Text>
             <Icon name="chevronRight" size={10} color={colors.white} />
           </View>
         </Pressable>
-      )}
+        );
+      })()}
 
       {/* Quick Actions */}
       {(() => {
@@ -497,13 +505,12 @@ const styles = StyleSheet.create({
   },
 
   hero: {
-    // Darker than brand orange so white text meets WCAG contrast.
-    backgroundColor: tags.warn.fg,
+    backgroundColor: colors.primary,
     borderRadius: 20,
     padding: 18,
     gap: 6,
     overflow: 'hidden',
-    shadowColor: tags.warn.fg,
+    shadowColor: colors.primary,
     shadowOpacity: 0.1,
     shadowRadius: 6,
     shadowOffset: { width: 0, height: 2 },
@@ -513,29 +520,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    backgroundColor: colors.success,
+    borderWidth: 1,
     borderRadius: 16,
     paddingVertical: 13,
     paddingHorizontal: 14,
-    overflow: 'hidden',
-    shadowColor: colors.success,
-    shadowOpacity: 0.1,
-    shadowRadius: 5,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 2,
   },
   drawerIcon: {
     width: 40,
     height: 40,
     borderRadius: 12,
-    backgroundColor: 'rgba(255,255,255,0.2)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   drawerBody: { flex: 1, gap: 1 },
-  drawerLabel: { fontSize: 11, fontWeight: '600', color: 'rgba(255,255,255,0.88)' },
-  drawerValue: { fontSize: font.lead, fontWeight: '800', color: colors.white },
-  drawerSub: { fontSize: 11, color: 'rgba(255,255,255,0.86)' },
+  drawerLabel: { fontSize: 11, fontWeight: '600', color: colors.muted },
+  drawerValue: { fontSize: font.lead, fontWeight: '800', color: colors.text },
+  drawerSub: { fontSize: 11, color: colors.muted },
   ring: { position: 'absolute', borderRadius: radius.full, backgroundColor: 'rgba(255,255,255,0.14)' },
   heroLabel: { fontSize: font.label, fontWeight: '600', color: 'rgba(255,255,255,0.92)' },
   heroTitle: { fontSize: 22, fontWeight: '800', color: colors.white },
@@ -566,7 +566,7 @@ const styles = StyleSheet.create({
   },
   quickPrimaryCard: {
     borderColor: colors.primary50,
-    backgroundColor: '#FFF9F5',
+    backgroundColor: colors.primary25,
   },
   quickPressed: { opacity: 0.88, transform: [{ scale: 0.98 }] },
   quickIcon: {

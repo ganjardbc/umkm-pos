@@ -24,13 +24,8 @@
       message="Memuat kategori..."
     />
 
-    <div
-      v-else-if="categories.length === 0"
-      class="flex flex-col items-center justify-center py-16 text-gray-400"
-    >
-      <i class="pi pi-inbox mb-3 text-4xl" />
-      <p class="text-sm">Belum ada kategori.</p>
-    </div>
+    <UiEmptyState
+      v-else-if="categories.length === 0" icon="pi pi-tags" title="Belum ada kategori" description="" />
 
     <div
       v-else

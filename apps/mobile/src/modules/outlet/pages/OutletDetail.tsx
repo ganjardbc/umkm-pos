@@ -330,7 +330,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 1 },
     elevation: 1,
   },
-  highlightAccent: { borderColor: colors.primary50, backgroundColor: '#FFF9F5' },
+  highlightAccent: { borderColor: colors.primary50, backgroundColor: colors.primary25 },
   miniIcon: { width: 32, height: 32, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   secretValue: { fontSize: font.lead, fontWeight: '700', color: colors.text, letterSpacing: 0.5 },
   statValue: { fontSize: font.lead, fontWeight: '700', color: colors.text },

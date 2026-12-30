@@ -68,7 +68,7 @@
 
       <div class="text-base text-gray-500 dark:text-gray-400 text-center">
         Belum punya akun?
-        <router-link to="/register" class="text-base text-blue-500 dark:text-blue-400 hover:underline">
+        <router-link to="/register" class="text-base text-primary dark:text-primary-400 hover:underline">
           Daftar
         </router-link>
       </div>

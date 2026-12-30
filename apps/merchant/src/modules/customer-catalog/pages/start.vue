@@ -2,7 +2,7 @@
   <div class="w-full h-dvh flex items-center justify-center px-4">
     <div class="rounded-xl bg-white p-6 shadow-lg backdrop-blur dark:bg-dark space-y-6">
       <div class="space-y-2 text-center">
-        <p class="text-sm font-semibold uppercase tracking-[0.3em] text-amber-600 dark:text-amber-400">
+        <p class="text-sm font-semibold uppercase tracking-[0.3em] text-primary-600 dark:text-primary-400">
           Menu Pelanggan
         </p>
         <h1 class="text-2xl font-bold text-slate-900 dark:text-slate-50">

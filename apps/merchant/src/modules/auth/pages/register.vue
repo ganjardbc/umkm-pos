@@ -299,7 +299,7 @@
 
       <div class="text-base text-gray-500 dark:text-gray-400 text-center">
         Sudah punya akun?
-        <router-link to="/" class="text-base text-blue-500 dark:text-blue-400 hover:underline">
+        <router-link to="/" class="text-base text-primary dark:text-primary-400 hover:underline">
           Masuk
         </router-link>
       </div>
