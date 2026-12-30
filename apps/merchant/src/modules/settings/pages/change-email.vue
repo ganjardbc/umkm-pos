@@ -1,31 +1,51 @@
 <template>
-  <div class="max-w-2xl mx-auto">
+  <div class="max-w-2xl mx-auto space-y-4">
+    <div class="flex items-center justify-between gap-4">
+      <div class="flex items-center gap-4">
+        <Button
+          severity="secondary"
+          icon="pi pi-arrow-left"
+          size="small"
+          aria-label="Kembali"
+          @click="step === 2 ? (step = 1) : onCancel()"
+        />
+        <h1 class="text-lg font-semibold">
+          Ubah Email
+        </h1>
+      </div>
+      <span class="text-xs font-semibold text-gray-500 dark:text-gray-400">
+        Langkah {{ step }} dari 2
+      </span>
+    </div>
+
+    <UiLoading
+      v-if="!isLoaded"
+      message="Memuat informasi akun..."
+    />
+
     <!-- Step 1: Request Verification -->
     <Form
-      v-if="step === 1 && isLoaded"
+      v-else-if="step === 1"
       v-slot="$form"
       :resolver="resolverStep1"
-      :initialValues="initialValuesStep1"
+      :initial-values="initialValuesStep1"
       class="w-full"
       @submit="onFormSubmitStep1"
     >
       <UiCard>
         <template #header>
-          <h1 class="text-xl font-semibold">
-            Ubah Email
-          </h1>
+          <div>
+            <h2 class="text-base font-semibold">
+              Masukkan email baru
+            </h2>
+            <p class="text-xs text-gray-400">
+              Kami akan mengirimkan 6 digit kode verifikasi ke alamat email baru Anda.
+            </p>
+          </div>
         </template>
 
         <div class="w-full space-y-4">
-          <Message
-            severity="info"
-            size="small"
-            variant="simple"
-          >
-            Kami akan mengirimkan kode verifikasi ke alamat email baru Anda.
-          </Message>
-
-          <UiFormGroup label="Email Saat Ini" variant="vertical">
+          <UiFormGroup label="Email saat ini" variant="vertical">
             <InputText
               :model-value="currentEmail"
               type="email"
@@ -35,14 +55,15 @@
           </UiFormGroup>
 
           <UiFormGroup
-            label="Email Baru"
+            label="Email baru"
             variant="vertical"
             :error="$form.newEmail?.invalid ? $form.newEmail.error?.message : undefined"
           >
             <InputText
               name="newEmail"
               type="email"
-              placeholder="Masukkan alamat email baru"
+              placeholder="nama@domain.com"
+              autofocus
               fluid
             />
           </UiFormGroup>
@@ -55,65 +76,66 @@
           severity="secondary"
           label="Batal"
           size="medium"
-          class="w-full md:w-[128px]"
+          class="w-full md:w-32"
+          :disabled="submitting"
           @click="onCancel"
         />
         <Button
           type="submit"
           label="Kirim Kode"
           size="medium"
-          class="w-full md:w-[128px]"
+          class="w-full md:w-36"
+          :loading="submitting"
         />
       </div>
     </Form>
 
     <!-- Step 2: Verify Code -->
     <Form
-      v-if="step === 2 && isLoaded"
+      v-else
       v-slot="$form"
       :resolver="resolverStep2"
-      :initialValues="initialValuesStep2"
+      :initial-values="initialValuesStep2"
       class="w-full"
       @submit="onFormSubmitStep2"
     >
       <UiCard>
         <template #header>
-          <h1 class="text-xl font-semibold">
-            Ubah Email
-          </h1>
+          <div>
+            <h2 class="text-base font-semibold">
+              Verifikasi email baru
+            </h2>
+            <p class="text-xs text-gray-400">
+              Kode verifikasi telah dikirim ke <strong class="text-gray-700 dark:text-gray-200">{{ newEmailForVerification }}</strong>.
+            </p>
+          </div>
         </template>
 
         <div class="w-full space-y-4">
-          <Message
-            severity="success"
-            size="small"
-            variant="simple"
-          >
-            Kode verifikasi telah dikirim ke <strong>{{ newEmailForVerification }}</strong>
-          </Message>
-
           <UiFormGroup
-            label="Kode Verifikasi"
+            label="Kode verifikasi (6 digit)"
             variant="vertical"
             :error="$form.verificationCode?.invalid ? $form.verificationCode.error?.message : undefined"
           >
             <InputText
               name="verificationCode"
               type="text"
+              inputmode="numeric"
               placeholder="Masukkan 6 digit kode"
               maxlength="6"
+              autofocus
               fluid
             />
           </UiFormGroup>
 
-          <div class="text-sm">
+          <div class="text-xs">
             <button
               type="button"
+              :disabled="resendCountdown > 0 || resending"
+              class="font-semibold text-primary dark:text-primary-400 hover:underline disabled:text-gray-400 disabled:no-underline cursor-pointer disabled:cursor-not-allowed"
               @click="requestVerificationAgain"
-              :disabled="resendCountdown > 0"
-              class="text-blue-600 hover:text-blue-800 disabled:text-gray-400"
             >
-              {{ resendCountdown > 0 ? `Kirim ulang dalam ${resendCountdown}d` : 'Kirim Ulang Kode' }}
+              {{ resendCountdown > 0 ? `Kirim ulang dalam ${resendCountdown} detik` : 'Kirim ulang kode' }}
             </button>
           </div>
         </div>
@@ -125,14 +147,16 @@
           severity="secondary"
           label="Kembali"
           size="medium"
-          class="w-full md:w-[128px]"
+          class="w-full md:w-32"
+          :disabled="submitting"
           @click="step = 1"
         />
         <Button
           type="submit"
           label="Verifikasi"
           size="medium"
-          class="w-full md:w-[128px]"
+          class="w-full md:w-36"
+          :loading="submitting"
         />
       </div>
     </Form>
@@ -147,12 +171,11 @@ import { zodResolver } from '@primevue/forms/resolvers/zod';
 import { isHasPermission } from '@/helpers/auth.ts';
 import { getErrorMessage } from '@umkm-pos/ui/helpers/utils';
 import { showToast } from '@umkm-pos/ui/helpers/toast';
-import { showLoading, hideLoading } from '@umkm-pos/ui/helpers/loading';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 import UiFormGroup from '@umkm-pos/ui/components/UiFormGroup.vue';
+import UiLoading from '@umkm-pos/ui/components/UiLoading.vue';
 import InputText from 'primevue/inputtext';
 import Button from 'primevue/button';
-import Message from 'primevue/message';
 import { Form } from '@primevue/forms';
 import { getProfile, verifyEmailRequest, updateEmail } from '@/modules/settings/services/api.ts';
 import { EMAIL_UPDATE } from '@/modules/settings/services/rbac.ts';
@@ -166,6 +189,8 @@ const isCanUpdate = computed(() => isHasPermission(EMAIL_UPDATE));
 // Form state
 const step = ref(1);
 const isLoaded = ref(false);
+const submitting = ref(false);
+const resending = ref(false);
 const currentEmail = ref('');
 const newEmailForVerification = ref('');
 const resendCountdown = ref(0);
@@ -209,85 +234,84 @@ const fetchCurrentEmail = async () => {
   } catch (error) {
     showToast({
       type: 'error',
-      title: 'Gagal',
-      message: getErrorMessage(error) || 'Gagal memuat profil.',
+      title: 'Gagal memuat profil',
+      message: getErrorMessage(error) || 'Terjadi kesalahan.',
     });
   }
 };
 
 // Request verification
 const onFormSubmitStep1 = async ({ valid, values }: { valid: boolean; values: any }) => {
-  if (valid) {
-    try {
-      showLoading();
+  if (!valid || submitting.value) return;
+  try {
+    submitting.value = true;
 
-      const payload: VerifyEmailDto = {
-        email: values.newEmail,
-      };
+    const payload: VerifyEmailDto = {
+      email: values.newEmail,
+    };
 
-      const response = await verifyEmailRequest(payload);
-      const { success } = response?.data || {};
+    const response = await verifyEmailRequest(payload);
+    const { success } = response?.data || {};
 
-      if (success) {
-        showToast({
-          type: 'success',
-          title: 'Berhasil',
-          message: 'Kode verifikasi berhasil dikirim ke email baru Anda.',
-        });
-        newEmailForVerification.value = values.newEmail;
-        step.value = 2;
-        startResendCountdown();
-      }
-    } catch (error) {
+    if (success) {
       showToast({
-        type: 'error',
-        title: 'Gagal',
-        message: getErrorMessage(error) || 'Gagal mengirim kode verifikasi.',
+        type: 'success',
+        title: 'Kode dikirim',
+        message: 'Kode verifikasi berhasil dikirim ke email baru Anda.',
       });
-    } finally {
-      hideLoading();
+      newEmailForVerification.value = values.newEmail;
+      step.value = 2;
+      startResendCountdown();
     }
+  } catch (error) {
+    showToast({
+      type: 'error',
+      title: 'Gagal mengirim kode',
+      message: getErrorMessage(error) || 'Terjadi kesalahan.',
+    });
+  } finally {
+    submitting.value = false;
   }
 };
 
 // Verify code and update email
 const onFormSubmitStep2 = async ({ valid, values }: { valid: boolean; values: any }) => {
-  if (valid) {
-    try {
-      showLoading();
+  if (!valid || submitting.value) return;
+  try {
+    submitting.value = true;
 
-      const payload: ChangeEmailDto = {
-        newEmail: newEmailForVerification.value,
-        verificationCode: values.verificationCode,
-      };
+    const payload: ChangeEmailDto = {
+      newEmail: newEmailForVerification.value,
+      verificationCode: values.verificationCode,
+    };
 
-      const response = await updateEmail(payload);
-      const { success } = response?.data || {};
+    const response = await updateEmail(payload);
+    const { success } = response?.data || {};
 
-      if (success) {
-        showToast({
-          type: 'success',
-          title: 'Berhasil',
-          message: 'Email berhasil diperbarui.',
-        });
-        router.push({ name: 'settings' });
-      }
-    } catch (error) {
+    if (success) {
       showToast({
-        type: 'error',
-        title: 'Gagal',
-        message: getErrorMessage(error) || 'Gagal memperbarui email.',
+        type: 'success',
+        title: 'Perubahan disimpan',
+        message: 'Email berhasil diperbarui.',
       });
-    } finally {
-      hideLoading();
+      router.back();
     }
+  } catch (error) {
+    showToast({
+      type: 'error',
+      title: 'Gagal memperbarui email',
+      message: getErrorMessage(error) || 'Terjadi kesalahan.',
+    });
+  } finally {
+    submitting.value = false;
   }
 };
 
 // Resend code
 const requestVerificationAgain = async () => {
+  if (resending.value || resendCountdown.value > 0) return;
   try {
-    showLoading();
+    resending.value = true;
 
     const payload: VerifyEmailDto = {
       email: newEmailForVerification.value,
@@ -299,19 +323,19 @@ const requestVerificationAgain = async () => {
     if (success) {
       showToast({
         type: 'success',
-        title: 'Berhasil',
-        message: 'Kode verifikasi telah dikirim ulang.',
+        title: 'Kode dikirim ulang',
+        message: 'Silakan periksa kotak masuk email baru Anda.',
       });
       startResendCountdown();
     }
   } catch (error) {
     showToast({
       type: 'error',
-      title: 'Gagal',
-      message: getErrorMessage(error) || 'Gagal mengirim ulang kode.',
+      title: 'Gagal mengirim ulang kode',
+      message: getErrorMessage(error) || 'Terjadi kesalahan.',
     });
   } finally {
-    hideLoading();
+    resending.value = false;
   }
 };
 
@@ -344,5 +368,3 @@ onUnmounted(() => {
   if (resendTimer) clearInterval(resendTimer);
 });
 </script>
-
-<style scoped></style>
