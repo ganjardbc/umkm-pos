@@ -142,7 +142,7 @@
                 severity="secondary"
                 :closable="false"
                 size="small"
-                class="mt-1! text-[11px]! italic"
+                class="mt-1! inline-flex! w-fit! max-w-full! text-[11px]! italic"
               >
                 "{{ item.customer_note }}"
               </Message>
