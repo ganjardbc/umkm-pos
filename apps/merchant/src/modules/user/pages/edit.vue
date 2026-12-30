@@ -1,72 +1,64 @@
 <template>
-  <UiCard class="max-w-2xl mx-auto">
-    <template #header>
-      <h1 class="text-xl font-semibold">
-        Edit Pengguna
-      </h1>
-    </template>
-
+  <div class="max-w-2xl mx-auto">
     <Form
       v-if="isLoaded"
       v-slot="$form"
       :resolver="resolver"
       :initialValues="initialValues"
+      class="w-full"
       @submit="onFormSubmit"
-      class="flex flex-col gap-4 w-full"
     >
-      <div class="w-full space-y-4">
-        <UiFormGroup label="Nama" variant="vertical">
-          <InputText
-            name="name"
-            type="text"
-            placeholder=""
-            fluid
-          />
-          <Message
-            v-if="$form.name?.invalid"
-            severity="error"
-            size="small"
-            variant="simple"
-          >
-            {{ $form.name.error?.message }}
-          </Message>
-        </UiFormGroup>
+      <UiCard>
+        <template #header>
+          <h1 class="text-xl font-semibold">
+            Edit Pengguna
+          </h1>
+        </template>
 
-        <UiFormGroup label="Email" variant="vertical">
-          <InputText
-            name="email"
-            type="email"
-            placeholder=""
-            fluid
-          />
-          <Message
-            v-if="$form.email?.invalid"
-            severity="error"
-            size="small"
-            variant="simple"
+        <div class="w-full space-y-4">
+          <UiFormGroup
+            label="Nama"
+            variant="vertical"
+            :error="$form.name?.invalid ? $form.name.error?.message : undefined"
           >
-            {{ $form.email.error?.message }}
-          </Message>
-        </UiFormGroup>
-
-        <UiFileUpload
-          :previewUrl="imagePreview"
-          @select="onUploadImage"
-          @remove="onRemoveImage"
-        />
-        <UiFormGroup label="Status Aktif" variant="vertical">
-          <div class="flex items-center gap-2">
-            <Checkbox
-              name="is_active"
-              :binary="true"
+            <InputText
+              name="name"
+              type="text"
+              placeholder=""
+              fluid
             />
-            <label class="text-sm text-gray-700">Pengguna aktif</label>
-          </div>
-        </UiFormGroup>
-      </div>
+          </UiFormGroup>
 
-      <div class="w-full flex justify-end gap-4">
+          <UiFormGroup
+            label="Email"
+            variant="vertical"
+            :error="$form.email?.invalid ? $form.email.error?.message : undefined"
+          >
+            <InputText
+              name="email"
+              type="email"
+              placeholder=""
+              fluid
+            />
+          </UiFormGroup>
+
+          <UiFileUpload
+            :previewUrl="imagePreview"
+            @select="onUploadImage"
+            @remove="onRemoveImage"
+          />
+
+          <UiSwitchCard
+            name="is_active"
+            title="Pengguna aktif"
+            description="Pengguna nonaktif tidak bisa masuk ke aplikasi."
+          />
+        </div>
+      </UiCard>
+
+      <div class="sticky bottom-4 z-10 mt-4 flex justify-end gap-4 rounded-xl bg-white p-3 shadow-md dark:bg-dark-secondary dark:shadow-xl">
         <Button
+          type="button"
           severity="secondary"
           label="Batal"
           size="medium"
@@ -81,7 +73,7 @@
         />
       </div>
     </Form>
-  </UiCard>
+  </div>
 </template>
 <script setup lang="ts">
 import type { FormEdit } from '@/modules/user/services/types.ts';
@@ -97,6 +89,7 @@ import { setUserAvatar, removeUserAvatar } from '@/services/uploads';
 import { useFileUpload } from '@umkm-pos/ui/composables/useFileUpload';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 import UiFormGroup from '@umkm-pos/ui/components/UiFormGroup.vue';
+import UiSwitchCard from '@umkm-pos/ui/components/UiSwitchCard.vue';
 
 const route = useRoute();
 const router = useRouter();

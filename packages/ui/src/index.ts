@@ -23,6 +23,7 @@ export { default as UiSidebarMenuSectionHeader } from './components/UiSidebarMen
 export { default as UiSidebarProfile } from './components/UiSidebarProfile.vue';
 export { default as UiSidebarSubmenuContainer } from './components/UiSidebarSubmenuContainer.vue';
 export { default as UiSwitch } from './components/UiSwitch.vue';
+export { default as UiSwitchCard } from './components/UiSwitchCard.vue';
 export { default as UiToast } from './components/UiToast.vue';
 export { default as UiWrapIcon } from './components/UiWrapIcon.vue';
 

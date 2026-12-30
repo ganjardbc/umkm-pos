@@ -1,95 +1,86 @@
 <template>
-  <UiCard class="max-w-2xl mx-auto">
-    <template #header>
-      <h1 class="text-xl font-semibold">
-        Ubah Profil
-      </h1>
-    </template>
-
+  <div class="max-w-2xl mx-auto">
     <Form
       v-if="isLoaded"
       v-slot="$form"
       :resolver="resolver"
       :initialValues="initialValues"
+      class="w-full"
       @submit="onFormSubmit"
-      class="flex flex-col gap-4 w-full"
     >
-      <div class="w-full space-y-4">
-        <UiFormGroup label="Nama Lengkap" variant="vertical">
-          <InputText
-            name="name"
-            type="text"
-            placeholder="Masukkan nama Anda"
-            fluid
-          />
-          <Message
-            v-if="$form.name?.invalid"
-            severity="error"
-            size="small"
-            variant="simple"
-          >
-            {{ $form.name.error?.message }}
-          </Message>
-        </UiFormGroup>
+      <UiCard>
+        <template #header>
+          <h1 class="text-xl font-semibold">
+            Ubah Profil
+          </h1>
+        </template>
 
-        <UiFormGroup label="Email" variant="vertical">
-          <InputText
-            :model-value="initialValues.email"
-            type="email"
-            disabled
-            fluid
-          />
-          <Message
-            severity="info"
-            size="small"
-            variant="simple"
+        <div class="w-full space-y-4">
+          <UiFormGroup
+            label="Nama Lengkap"
+            variant="vertical"
+            :error="$form.name?.invalid ? $form.name.error?.message : undefined"
           >
-            Email tidak dapat diubah di sini. Gunakan halaman Ubah Email.
-          </Message>
-        </UiFormGroup>
+            <InputText
+              name="name"
+              type="text"
+              placeholder="Masukkan nama Anda"
+              fluid
+            />
+          </UiFormGroup>
 
-        <UiFormGroup label="Nomor Telepon" variant="vertical">
-          <InputText
-            name="phone"
-            type="tel"
-            placeholder="Masukkan nomor telepon Anda"
-            fluid
-          />
-          <Message
-            v-if="$form.phone?.invalid"
-            severity="error"
-            size="small"
-            variant="simple"
+          <UiFormGroup label="Email" variant="vertical">
+            <InputText
+              :model-value="initialValues.email"
+              type="email"
+              disabled
+              fluid
+            />
+            <Message
+              severity="info"
+              size="small"
+              variant="simple"
+            >
+              Email tidak dapat diubah di sini. Gunakan halaman Ubah Email.
+            </Message>
+          </UiFormGroup>
+
+          <UiFormGroup
+            label="Nomor Telepon"
+            variant="vertical"
+            :error="$form.phone?.invalid ? $form.phone.error?.message : undefined"
           >
-            {{ $form.phone.error?.message }}
-          </Message>
-        </UiFormGroup>
+            <InputText
+              name="phone"
+              type="tel"
+              placeholder="Masukkan nomor telepon Anda"
+              fluid
+            />
+          </UiFormGroup>
 
-        <UiFileUpload
-          :previewUrl="imagePreview"
-          @select="onUploadImage"
-          @remove="onRemoveImage"
-        />
-        <UiFormGroup label="Bio" variant="vertical">
-          <Textarea
-            name="bio"
-            placeholder="Ceritakan tentang diri Anda"
-            rows="4"
-            fluid
+          <UiFileUpload
+            :previewUrl="imagePreview"
+            @select="onUploadImage"
+            @remove="onRemoveImage"
           />
-          <Message
-            v-if="$form.bio?.invalid"
-            severity="error"
-            size="small"
-            variant="simple"
+          <UiFormGroup
+            label="Bio"
+            variant="vertical"
+            :error="$form.bio?.invalid ? $form.bio.error?.message : undefined"
           >
-            {{ $form.bio.error?.message }}
-          </Message>
-        </UiFormGroup>
-      </div>
+            <Textarea
+              name="bio"
+              placeholder="Ceritakan tentang diri Anda"
+              rows="4"
+              fluid
+            />
+          </UiFormGroup>
+        </div>
+      </UiCard>
 
-      <div class="w-full flex justify-end gap-4">
+      <div class="sticky bottom-4 z-10 mt-4 flex justify-end gap-4 rounded-xl bg-white p-3 shadow-md dark:bg-dark-secondary dark:shadow-xl">
         <Button
+          type="button"
           severity="secondary"
           label="Batal"
           size="medium"
@@ -104,7 +95,7 @@
         />
       </div>
     </Form>
-  </UiCard>
+  </div>
 </template>
 
 <script setup lang="ts">

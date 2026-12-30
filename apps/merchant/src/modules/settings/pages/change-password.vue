@@ -1,82 +1,73 @@
 <template>
-  <UiCard class="max-w-2xl mx-auto">
-    <template #header>
-      <h1 class="text-xl font-semibold">
-        Ubah Kata Sandi
-      </h1>
-    </template>
-
+  <div class="max-w-2xl mx-auto">
     <Form
       v-if="isLoaded"
       v-slot="$form"
       :resolver="resolver"
       :initialValues="initialValues"
+      class="w-full"
       @submit="onFormSubmit"
-      class="flex flex-col gap-4 w-full"
     >
-      <div class="w-full space-y-4">
-        <UiFormGroup label="Kata Sandi Saat Ini" variant="vertical">
-          <Password
-            name="currentPassword"
-            placeholder="Masukkan kata sandi saat ini"
-            :feedback="false"
-            fluid
-          />
-          <Message
-            v-if="$form.currentPassword?.invalid"
-            severity="error"
-            size="small"
-            variant="simple"
-          >
-            {{ $form.currentPassword.error?.message }}
-          </Message>
-        </UiFormGroup>
+      <UiCard>
+        <template #header>
+          <h1 class="text-xl font-semibold">
+            Ubah Kata Sandi
+          </h1>
+        </template>
 
-        <UiFormGroup label="Kata Sandi Baru" variant="vertical">
-          <Password
-            name="newPassword"
-            placeholder="Masukkan kata sandi baru"
-            :feedback="true"
-            fluid
-            @input="validatePasswordStrength"
-          />
-          <Message
-            v-if="$form.newPassword?.invalid"
-            severity="error"
-            size="small"
-            variant="simple"
+        <div class="w-full space-y-4">
+          <UiFormGroup
+            label="Kata Sandi Saat Ini"
+            variant="vertical"
+            :error="$form.currentPassword?.invalid ? $form.currentPassword.error?.message : undefined"
           >
-            {{ $form.newPassword.error?.message }}
-          </Message>
-          <Message
-            severity="info"
-            size="small"
-            variant="simple"
-          >
-            Kata sandi minimal 8 karakter dengan huruf besar, huruf kecil, dan angka.
-          </Message>
-        </UiFormGroup>
+            <Password
+              name="currentPassword"
+              placeholder="Masukkan kata sandi saat ini"
+              :feedback="false"
+              fluid
+            />
+          </UiFormGroup>
 
-        <UiFormGroup label="Konfirmasi Kata Sandi Baru" variant="vertical">
-          <Password
-            name="confirmPassword"
-            placeholder="Konfirmasi kata sandi baru"
-            :feedback="false"
-            fluid
-          />
-          <Message
-            v-if="$form.confirmPassword?.invalid"
-            severity="error"
-            size="small"
-            variant="simple"
+          <UiFormGroup
+            label="Kata Sandi Baru"
+            variant="vertical"
+            :error="$form.newPassword?.invalid ? $form.newPassword.error?.message : undefined"
           >
-            {{ $form.confirmPassword.error?.message }}
-          </Message>
-        </UiFormGroup>
-      </div>
+            <Password
+              name="newPassword"
+              placeholder="Masukkan kata sandi baru"
+              :feedback="true"
+              fluid
+              @input="validatePasswordStrength"
+            />
+            <Message
+              severity="info"
+              size="small"
+              variant="simple"
+            >
+              Kata sandi minimal 8 karakter dengan huruf besar, huruf kecil, dan angka.
+            </Message>
+          </UiFormGroup>
 
-      <div class="w-full flex justify-end gap-4">
+          <UiFormGroup
+            label="Konfirmasi Kata Sandi Baru"
+            variant="vertical"
+            :error="$form.confirmPassword?.invalid ? $form.confirmPassword.error?.message : undefined"
+          >
+            <Password
+              name="confirmPassword"
+              placeholder="Konfirmasi kata sandi baru"
+              :feedback="false"
+              fluid
+            />
+          </UiFormGroup>
+        </div>
+      </UiCard>
+
+      <div class="sticky bottom-4 z-10 mt-4 flex justify-end gap-4 rounded-xl bg-white p-3 shadow-md dark:bg-dark-secondary dark:shadow-xl">
         <Button
+          type="button"
           severity="secondary"
           label="Batal"
           size="medium"
@@ -91,7 +82,7 @@
         />
       </div>
     </Form>
-  </UiCard>
+  </div>
 </template>
 
 <script setup lang="ts">

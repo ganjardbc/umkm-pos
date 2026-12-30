@@ -15,10 +15,11 @@
       <UiFormGroup label="Kapasitas" variant="vertical">
         <InputNumber v-model="form.capacity" fluid />
       </UiFormGroup>
-      <div class="flex items-center gap-2">
-        <Checkbox v-model="form.is_active" binary inputId="table-active" />
-        <label for="table-active">Aktif</label>
-      </div>
+      <UiSwitchCard
+        v-model="form.is_active"
+        title="Aktif"
+        description="Meja nonaktif tidak tampil di kasir maupun menu QR."
+      />
       <Button label="Simpan" fluid @click="save" />
     </div>
   </Dialog>
@@ -30,6 +31,7 @@ import { getErrorMessage } from '@umkm-pos/ui/helpers/utils';
 import { showToast } from '@umkm-pos/ui/helpers/toast';
 import { patchOutletTable, postOutletTable } from '@/modules/outlet/services/api.ts';
 import UiFormGroup from '@umkm-pos/ui/components/UiFormGroup.vue';
+import UiSwitchCard from '@umkm-pos/ui/components/UiSwitchCard.vue';
 
 const props = defineProps<{
   outletId: string;

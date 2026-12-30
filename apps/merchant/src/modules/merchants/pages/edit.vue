@@ -1,76 +1,67 @@
 <template>
-  <UiCard class="max-w-2xl mx-auto">
-    <template #header>
-      <h1 class="text-xl font-semibold">
-        Edit Merchant
-      </h1>
-    </template>
-
+  <div class="max-w-2xl mx-auto">
     <Form
       v-if="isLoaded"
       v-slot="$form"
       :resolver="resolver"
       :initialValues="initialValues"
-      class="flex flex-col gap-4 w-full"
+      class="w-full"
       @submit="onFormSubmit"
     >
-      <div class="w-full space-y-4">
-        <UiFormGroup label="Nama" variant="vertical">
-          <InputText
-            name="name"
-            type="text"
-            placeholder=""
-            fluid
-          />
-          <Message
-            v-if="$form.name?.invalid"
-            severity="error"
-            size="small"
-            variant="simple"
-          >
-            {{ $form.name.error?.message }}
-          </Message>
-        </UiFormGroup>
-        <UiFormGroup label="Nomor Telepon" variant="vertical">
-          <InputText
-            name="phone"
-            type="text"
-            placeholder=""
-            fluid
-          />
-          <Message
-            v-if="$form.phone?.invalid"
-            severity="error"
-            size="small"
-            variant="simple"
-          >
-            {{ $form.phone.error?.message }}
-          </Message>
-        </UiFormGroup>
-        <UiFormGroup label="Alamat" variant="vertical">
-          <Textarea
-            name="address"
-            placeholder=""
-            fluid
-          />
-          <Message
-            v-if="$form.address?.invalid"
-            severity="error"
-            size="small"
-            variant="simple"
-          >
-            {{ $form.address.error?.message }}
-          </Message>
-        </UiFormGroup>
-        <UiFileUpload
-          :previewUrl="imagePreview"
-          @select="onUploadImage"
-          @remove="onRemoveImage"
-        />
-      </div>
+      <UiCard>
+        <template #header>
+          <h1 class="text-xl font-semibold">
+            Edit Merchant
+          </h1>
+        </template>
 
-      <div class="w-full flex justify-end gap-4">
+        <div class="w-full space-y-4">
+          <UiFormGroup
+            label="Nama"
+            variant="vertical"
+            :error="$form.name?.invalid ? $form.name.error?.message : undefined"
+          >
+            <InputText
+              name="name"
+              type="text"
+              placeholder=""
+              fluid
+            />
+          </UiFormGroup>
+          <UiFormGroup
+            label="Nomor Telepon"
+            variant="vertical"
+            :error="$form.phone?.invalid ? $form.phone.error?.message : undefined"
+          >
+            <InputText
+              name="phone"
+              type="text"
+              placeholder=""
+              fluid
+            />
+          </UiFormGroup>
+          <UiFormGroup
+            label="Alamat"
+            variant="vertical"
+            :error="$form.address?.invalid ? $form.address.error?.message : undefined"
+          >
+            <Textarea
+              name="address"
+              placeholder=""
+              fluid
+            />
+          </UiFormGroup>
+          <UiFileUpload
+            :previewUrl="imagePreview"
+            @select="onUploadImage"
+            @remove="onRemoveImage"
+          />
+        </div>
+      </UiCard>
+
+      <div class="sticky bottom-4 z-10 mt-4 flex justify-end gap-4 rounded-xl bg-white p-3 shadow-md dark:bg-dark-secondary dark:shadow-xl">
         <Button
+          type="button"
           severity="secondary"
           label="Batal"
           size="medium"
@@ -85,7 +76,7 @@
         />
       </div>
     </Form>
-  </UiCard>
+  </div>
 </template>
 <script setup lang="ts">
 import type { FormEdit } from '@/modules/merchants/services/types.ts';

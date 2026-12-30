@@ -33,15 +33,19 @@
       </slot>
     </div>
 
-    <div class="flex-1 flex flex-col gap-2">
+    <div
+      class="flex-1 flex flex-col gap-1.5"
+      :class="{ 'ui-form-group--invalid': Boolean(props.error) }"
+    >
       <slot />
 
       <slot
         v-if="props.error || $slots.error"
         name="error"
       >
-        <div class="text-xs text-red-500">
-          {{ props.error }}
+        <div class="flex items-center gap-1.5 text-xs text-red-500 dark:text-red-400">
+          <i class="pi pi-exclamation-circle text-xs! shrink-0" aria-hidden="true" />
+          <span>{{ props.error }}</span>
         </div>
       </slot>
     </div>
@@ -57,3 +61,12 @@ const props = defineProps<{
   variant?: string;
 }>();
 </script>
+<style scoped>
+.ui-form-group--invalid :deep(.p-inputtext),
+.ui-form-group--invalid :deep(.p-textarea),
+.ui-form-group--invalid :deep(.p-select),
+.ui-form-group--invalid :deep(.p-inputnumber-input),
+.ui-form-group--invalid :deep(.p-password-input) {
+  border-color: var(--p-red-500, #ef4444) !important;
+}
+</style>

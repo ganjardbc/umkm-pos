@@ -1,58 +1,57 @@
 <template>
-  <UiCard class="max-w-2xl mx-auto">
-    <template #header>
-      <h1 class="text-xl font-semibold">
-        Ubah Email
-      </h1>
-    </template>
-
+  <div class="max-w-2xl mx-auto">
     <!-- Step 1: Request Verification -->
     <Form
       v-if="step === 1 && isLoaded"
       v-slot="$form"
       :resolver="resolverStep1"
       :initialValues="initialValuesStep1"
+      class="w-full"
       @submit="onFormSubmitStep1"
-      class="flex flex-col gap-4 w-full"
     >
-      <div class="w-full space-y-4">
-        <Message
-          severity="info"
-          size="small"
-          variant="simple"
-        >
-          Kami akan mengirimkan kode verifikasi ke alamat email baru Anda.
-        </Message>
+      <UiCard>
+        <template #header>
+          <h1 class="text-xl font-semibold">
+            Ubah Email
+          </h1>
+        </template>
 
-        <UiFormGroup label="Email Saat Ini" variant="vertical">
-          <InputText
-            :model-value="currentEmail"
-            type="email"
-            disabled
-            fluid
-          />
-        </UiFormGroup>
-
-        <UiFormGroup label="Email Baru" variant="vertical">
-          <InputText
-            name="newEmail"
-            type="email"
-            placeholder="Masukkan alamat email baru"
-            fluid
-          />
+        <div class="w-full space-y-4">
           <Message
-            v-if="$form.newEmail?.invalid"
-            severity="error"
+            severity="info"
             size="small"
             variant="simple"
           >
-            {{ $form.newEmail.error?.message }}
+            Kami akan mengirimkan kode verifikasi ke alamat email baru Anda.
           </Message>
-        </UiFormGroup>
-      </div>
 
-      <div class="w-full flex justify-end gap-4">
+          <UiFormGroup label="Email Saat Ini" variant="vertical">
+            <InputText
+              :model-value="currentEmail"
+              type="email"
+              disabled
+              fluid
+            />
+          </UiFormGroup>
+
+          <UiFormGroup
+            label="Email Baru"
+            variant="vertical"
+            :error="$form.newEmail?.invalid ? $form.newEmail.error?.message : undefined"
+          >
+            <InputText
+              name="newEmail"
+              type="email"
+              placeholder="Masukkan alamat email baru"
+              fluid
+            />
+          </UiFormGroup>
+        </div>
+      </UiCard>
+
+      <div class="sticky bottom-4 z-10 mt-4 flex justify-end gap-4 rounded-xl bg-white p-3 shadow-md dark:bg-dark-secondary dark:shadow-xl">
         <Button
+          type="button"
           severity="secondary"
           label="Batal"
           size="medium"
@@ -74,50 +73,55 @@
       v-slot="$form"
       :resolver="resolverStep2"
       :initialValues="initialValuesStep2"
+      class="w-full"
       @submit="onFormSubmitStep2"
-      class="flex flex-col gap-4 w-full"
     >
-      <div class="w-full space-y-4">
-        <Message
-          severity="success"
-          size="small"
-          variant="simple"
-        >
-          Kode verifikasi telah dikirim ke <strong>{{ newEmailForVerification }}</strong>
-        </Message>
+      <UiCard>
+        <template #header>
+          <h1 class="text-xl font-semibold">
+            Ubah Email
+          </h1>
+        </template>
 
-        <UiFormGroup label="Kode Verifikasi" variant="vertical">
-          <InputText
-            name="verificationCode"
-            type="text"
-            placeholder="Masukkan 6 digit kode"
-            maxlength="6"
-            fluid
-          />
+        <div class="w-full space-y-4">
           <Message
-            v-if="$form.verificationCode?.invalid"
-            severity="error"
+            severity="success"
             size="small"
             variant="simple"
           >
-            {{ $form.verificationCode.error?.message }}
+            Kode verifikasi telah dikirim ke <strong>{{ newEmailForVerification }}</strong>
           </Message>
-        </UiFormGroup>
 
-        <div class="text-sm">
-          <button
-            type="button"
-            @click="requestVerificationAgain"
-            :disabled="resendCountdown > 0"
-            class="text-blue-600 hover:text-blue-800 disabled:text-gray-400"
+          <UiFormGroup
+            label="Kode Verifikasi"
+            variant="vertical"
+            :error="$form.verificationCode?.invalid ? $form.verificationCode.error?.message : undefined"
           >
-            {{ resendCountdown > 0 ? `Kirim ulang dalam ${resendCountdown}d` : 'Kirim Ulang Kode' }}
-          </button>
-        </div>
-      </div>
+            <InputText
+              name="verificationCode"
+              type="text"
+              placeholder="Masukkan 6 digit kode"
+              maxlength="6"
+              fluid
+            />
+          </UiFormGroup>
 
-      <div class="w-full flex justify-end gap-4">
+          <div class="text-sm">
+            <button
+              type="button"
+              @click="requestVerificationAgain"
+              :disabled="resendCountdown > 0"
+              class="text-blue-600 hover:text-blue-800 disabled:text-gray-400"
+            >
+              {{ resendCountdown > 0 ? `Kirim ulang dalam ${resendCountdown}d` : 'Kirim Ulang Kode' }}
+            </button>
+          </div>
+        </div>
+      </UiCard>
+
+      <div class="sticky bottom-4 z-10 mt-4 flex justify-end gap-4 rounded-xl bg-white p-3 shadow-md dark:bg-dark-secondary dark:shadow-xl">
         <Button
+          type="button"
           severity="secondary"
           label="Kembali"
           size="medium"
@@ -132,7 +136,7 @@
         />
       </div>
     </Form>
-  </UiCard>
+  </div>
 </template>
 
 <script setup lang="ts">
