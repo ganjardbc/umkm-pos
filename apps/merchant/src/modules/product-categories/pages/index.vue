@@ -90,12 +90,24 @@
       class="px-0!"
       @page="onPageChange"
     />
+
+    <CategoryFormDialog
+      v-model:visibility="showFormModal"
+      :category="editingCategory"
+      @saved="fetchCategory"
+    />
+
+    <CategoryDetailDialog
+      v-model:visibility="showDetailModal"
+      :category="detailCategory"
+      :can-update="isCanUpdate"
+      @edit="onEditCategory"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, computed } from 'vue';
-import { useRouter } from 'vue-router';
 import { getErrorMessage } from '@umkm-pos/ui/helpers/utils';
 import { getListCategories, deleteCategories } from '@/modules/product-categories/services/api';
 import { showToast, showConfirm } from '@umkm-pos/ui/helpers/toast';
@@ -106,10 +118,9 @@ import UiSearch from '@umkm-pos/ui/components/UiSearch.vue';
 import UiPagination from '@umkm-pos/ui/components/UiPagination.vue';
 import UiLoading from '@umkm-pos/ui/components/UiLoading.vue';
 import UiEmptyState from '@umkm-pos/ui/components/UiEmptyState.vue';
-import { PREFIX_ROUTE_NAME } from '@/modules/product-categories/services/constants';
+import CategoryFormDialog from '@/modules/product-categories/components/CategoryFormDialog.vue';
+import CategoryDetailDialog from '@/modules/product-categories/components/CategoryDetailDialog.vue';
 import { CREATE, UPDATE, DELETE } from '@/modules/product-categories/services/rbac';
-
-const router = useRouter();
 
 // RBAC
 const isCanCreate = computed(() => isHasPermission(CREATE));
@@ -163,27 +174,26 @@ const onPageChange = (event: any) => {
   fetchCategory();
 };
 
+// Modals
+const showFormModal = ref(false);
+const editingCategory = ref<any>(null);
+const showDetailModal = ref(false);
+const detailCategory = ref<any>(null);
+
 // Actions
 const addCategory = () => {
-  router.push({ name: `${PREFIX_ROUTE_NAME}-create` });
+  editingCategory.value = null;
+  showFormModal.value = true;
 };
 
 const onDetailCategory = (category: any) => {
-  router.push({
-    name: `${PREFIX_ROUTE_NAME}-detail`,
-    params: {
-      id: category.id,
-    },
-  });
+  detailCategory.value = category;
+  showDetailModal.value = true;
 };
 
 const onEditCategory = (category: any) => {
-  router.push({
-    name: `${PREFIX_ROUTE_NAME}-edit`,
-    params: {
-      id: category.id,
-    },
-  });
+  editingCategory.value = category;
+  showFormModal.value = true;
 };
 
 // Delete Process
