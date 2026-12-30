@@ -29,7 +29,17 @@ services:
       - MAIL_FROM=${MAIL_FROM:-}
       - API_PREFIX=api
       - API_VERSION=v1
-      - CORS_ORIGIN=https://app.insell.id,https://www.app.insell.id,https://www.insell.id,https://insell.id,https://admin.insell.id,http://localhost:3000
+      - CORS_ORIGIN=${CORS_ORIGIN:-}
+      - STORAGE_DRIVER=${STORAGE_DRIVER:-local}
+      - APP_URL=${APP_URL:-https://api.insell.id}
+      - AWS_REGION=${AWS_REGION:-us-east-1}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-}
+      - S3_BUCKET_NAME=${S3_BUCKET_NAME:-}
+      - S3_ENDPOINT=${S3_ENDPOINT:-}
+      - MAX_FILE_SIZE=${MAX_FILE_SIZE:-5242880}
+      - ALLOWED_MIME_TYPES=${ALLOWED_MIME_TYPES:-}
+      - SIGNED_URL_EXPIRY=${SIGNED_URL_EXPIRY:-900}
     depends_on:
       - umkm-pos-db
     networks:
@@ -40,6 +50,9 @@ services:
     build:
       context: .
       dockerfile: apps/landing/Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-}
+        VITE_WEB_BASE_URL: ${MERCHANT_WEB_URL:-}
     container_name: umkm-pos-landing
     expose:
       - "80"
@@ -52,7 +65,8 @@ services:
       context: .
       dockerfile: apps/merchant/Dockerfile
       args:
-        VITE_API_BASE_URL: https://api.insell.id
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-}
+        VITE_WEB_BASE_URL: ${LANDING_WEB_URL:-}
     container_name: umkm-pos-merchant
     expose:
       - "80"
@@ -65,7 +79,8 @@ services:
       context: .
       dockerfile: apps/admin/Dockerfile
       args:
-        VITE_API_BASE_URL: https://api.insell.id
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-}
+        VITE_WEB_BASE_URL: ${LANDING_WEB_URL:-}
     container_name: umkm-pos-admin
     expose:
       - "80"
