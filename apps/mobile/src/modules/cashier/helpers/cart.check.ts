@@ -36,10 +36,11 @@ assert.equal(cart.totals(lines, { type: 'percent', value: 10 }).total, 54900);
 assert.equal(cart.totals(lines, { type: 'percent', value: 500 }).total, 0);
 assert.equal(cart.totals(lines, { type: 'amount', value: 99999999 }).discount, 61000);
 
-const base = { outletId: 'o', deviceId: 'd', clientRef: cart.uuid(), lines, discount: { type: 'percent' as const, value: 10 } };
+const base = { outletId: 'o', deviceId: 'd', clientRef: cart.uuid(), lines, isOffline: true, discount: { type: 'percent' as const, value: 10 } };
 const cash = cart.checkoutPayload({ ...base, method: 'cash', cashReceived: 60000 });
 assert.equal(cash.change_amount, 5100);
-assert.equal(cash.is_offline, false);
+assert.equal(cash.is_offline, true);
+assert.equal(cart.checkoutPayload({ ...base, isOffline: false, method: 'cash', cashReceived: 60000 }).is_offline, false);
 assert.equal(cash.discount_value, 10);
 assert.deepEqual(cash.items[0].option_ids, ['large', 'shot']);
 const qris = cart.checkoutPayload({ ...base, discount: null, method: 'qris', cashReceived: 0 });
@@ -53,11 +54,12 @@ console.log('cart ok');
 
 // Unpaid order: no discount and no cash, table and customer travel with it.
 const order = cart.checkoutPayload({
-  outletId: 'o', deviceId: 'd', clientRef: 'r', method: 'pending', cashReceived: 0,
+  outletId: 'o', deviceId: 'd', clientRef: 'r', method: 'pending', cashReceived: 0, isOffline: true,
   lines: [{ key: 'p', productId: 'p', name: 'Kopi', unitPrice: 10000, qty: 2, stock: 5, options: [] }],
   discount: { type: 'amount', value: 1000 }, tableId: 't', customerId: 'c',
 });
 assert.equal(order.pay_now, false);
+assert.equal(order.is_offline, true);
 assert.equal('discount_type' in order, false);
 assert.equal(order.cash_received, undefined);
 assert.deepEqual([order.table_id, order.customer_id], ['t', 'c']);

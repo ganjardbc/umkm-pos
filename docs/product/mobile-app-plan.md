@@ -39,7 +39,7 @@
 - Modul printer: `react-native-ble-manager` (bukan `react-native-ble-plx`, yang punya laporan crash iOS release di New Architecture: issue #1278 masih terbuka) dan encoder dari `apps/merchant/src/modules/transaction/utils/bluetoothPrinter.ts`.
 - Aturan keranjang (`src/modules/cashier/helpers/cart.ts`) meniru `apps/merchant/src/modules/cashier/stores/actions.ts`.
 - Tipe transaksi dan shift ditulis di aplikasi; `@umkm-pos/shared-types` belum punya.
-- Kirim `is_offline: false`; jangan meniru default web (`true`).
+- "Pesanan Offline?" mengikuti web (bawaan `true`). Saat melunasi pesanan, toggle mulai dari nilai pesanan itu.
 - Tes untuk hitungan keranjang, diskon, dan encoder struk.
 
 ## Tahapan

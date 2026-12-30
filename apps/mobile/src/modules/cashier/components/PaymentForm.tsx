@@ -4,6 +4,7 @@ import { AlertInfo } from '../../../components/AlertInfo';
 import { Card } from '../../../components/Card';
 import { Field } from '../../../components/Field';
 import { Icon, type IconName } from '../../../components/Icon';
+import { SwitchCard } from '../../../components/SwitchCard';
 import { rupiah } from '../../../helpers/format';
 import { toNumber } from '../../../helpers/number';
 import { common } from '../../../styles/common';
@@ -43,6 +44,8 @@ export function PaymentForm(props: {
   discount: cart.Discount;
   setDiscount: (discount: cart.Discount) => void;
   sums: ReturnType<typeof cart.totals>;
+  isOffline: boolean;
+  setIsOffline: (isOffline: boolean) => void;
 }) {
   const { method, setMethod, cash, setCash, canDiscount, discount, setDiscount, sums } = props;
   const received = toNumber(cash);
@@ -262,6 +265,13 @@ export function PaymentForm(props: {
           )}
         </Card>
       )}
+
+      <SwitchCard
+        title="Pesanan Offline"
+        description={props.isOffline ? 'Dicatat sebagai pesanan offline' : 'Dicatat sebagai pesanan online'}
+        value={props.isOffline}
+        onValueChange={props.setIsOffline}
+      />
     </View>
   );
 }

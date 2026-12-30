@@ -131,6 +131,7 @@ export function checkoutPayload(input: {
   /** 'pending' creates an unpaid order ("Buat Pesanan"): no discount, no cash. */
   method: PaymentMethod | 'pending';
   cashReceived: number;
+  isOffline: boolean;
   tableId?: string;
   customerId?: string;
 }) {
@@ -141,7 +142,7 @@ export function checkoutPayload(input: {
     outlet_id: input.outletId,
     shift_id: input.shiftId,
     payment_method: input.method,
-    is_offline: false,
+    is_offline: input.isOffline,
     device_id: input.deviceId,
     client_ref: input.clientRef,
     ...(held && { pay_now: false }),

@@ -19,15 +19,17 @@ const sale = {
   discount_amount: '6100.00',
   cash_received: '60000',
   change_amount: '5100',
+  is_offline: true,
   transaction_items: [
     { product_name_snapshot: 'Kopi', options_snapshot: [{ name: 'Large' }], price_snapshot: '23000', qty: 2, subtotal: '46000' },
   ],
 };
 const header = { outlet: 'Kedai', cashier: 'Budi' };
 const printed = String.fromCharCode(...receiptBytes(sale, header));
-for (const part of ['Kedai', 'No: ABCDEF12', '  + Large', 'Rp61.000', '-Rp6.100', 'Rp54.900', 'Rp5.100']) {
+for (const part of ['Kedai', 'No: ABCDEF12', '  + Large', 'Rp61.000', '-Rp6.100', 'Rp54.900', 'Rp5.100', 'OFFLINE']) {
   assert.ok(printed.includes(part), part);
   assert.ok(receiptText(sale, header).includes(part), part);
 }
 assert.ok(printed.split('\n').every((l) => l.replace(/\x1b..|\x1d../g, '').replace(/[^\x20-\x7e]/g, '').length <= 33), 'fits 58mm paper');
+assert.ok(!receiptText({ ...sale, is_offline: false }, header).includes('Mode'));
 console.log('escpos ok');

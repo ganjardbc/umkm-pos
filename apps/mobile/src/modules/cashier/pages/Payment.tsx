@@ -20,6 +20,7 @@ export default function Payment() {
   const { busy, error, pay } = useCheckout();
   const [method, setMethod] = useState<cart.PaymentMethod>('cash');
   const [cash, setCash] = useState('');
+  const [isOffline, setIsOffline] = useState(true);
   const canDiscount = !!outlet?.permissions.includes(DISCOUNT);
 
   const sums = cart.totals(lines, canDiscount ? discount : null);
@@ -47,7 +48,7 @@ export default function Payment() {
             <Button
               title={busy ? 'Memproses...' : `Bayar Sekarang · ${rupiah(sums.total)}`}
               disabled={busy || !lines.length || !shift.canSell || short}
-              onPress={() => pay(method, received)}
+              onPress={() => pay(method, received, isOffline)}
             />
           </>
         }
@@ -61,6 +62,8 @@ export default function Payment() {
           discount={discount}
           setDiscount={setDiscount}
           sums={sums}
+          isOffline={isOffline}
+          setIsOffline={setIsOffline}
         />
       </Screen>
       <LoadingOverlay visible={busy} />

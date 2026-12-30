@@ -67,6 +67,7 @@ export default function TransactionDetail() {
   const [panel, setPanel] = useState<'pay' | 'cancel' | null>(null);
   const [method, setMethod] = useState<PaymentMethod>('cash');
   const [cash, setCash] = useState('');
+  const [isOffline, setIsOffline] = useState(true);
   const can = (code: string) => !!outlet?.permissions.includes(code);
 
   const load = async () => {
@@ -147,7 +148,7 @@ export default function TransactionDetail() {
         method: 'PATCH',
         body: {
           payment_method: method,
-          is_offline: false,
+          is_offline: isOffline,
           shift_id: shiftId,
           ...(method === 'cash' && { cash_received: received, change_amount: money(received - total) }),
         },
@@ -192,6 +193,8 @@ export default function TransactionDetail() {
         disabled={busy}
         onPress={() => {
           setCash('');
+          // Paying overwrites the mark, so start from what the order already has.
+          setIsOffline(!!sale.is_offline);
           setPanel('pay');
         }}
         style={styles.flexBtn}
@@ -204,6 +207,7 @@ export default function TransactionDetail() {
   const infoRows: { icon: IconName; label: string; value: string }[] = [
     { icon: 'user', label: 'Kasir', value: sale.cashier?.name ?? '-' },
     { icon: 'wallet', label: 'Metode Pembayaran', value: paymentLabel },
+    { icon: 'globe', label: 'Mode Pesanan', value: sale.is_offline ? 'Offline' : 'Online' },
     ...(sale.store_tables ? [{ icon: 'shop' as IconName, label: 'Meja', value: sale.store_tables.name }] : []),
     ...(sale.customer_name_snapshot ? [{ icon: 'users' as IconName, label: 'Pelanggan', value: sale.customer_name_snapshot }] : []),
   ];
@@ -375,6 +379,8 @@ export default function TransactionDetail() {
             discount={null}
             setDiscount={() => {}}
             sums={{ subtotal: total, discount: 0, total }}
+            isOffline={isOffline}
+            setIsOffline={setIsOffline}
           />
         </Sheet>
       )}

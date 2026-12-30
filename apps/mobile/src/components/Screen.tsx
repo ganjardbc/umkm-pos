@@ -8,14 +8,14 @@ import { colors } from '../styles/theme';
 import { PageTitle } from './PageTitle';
 
 /** A page that scrolls as a whole, large title included. `footer` stays pinned below it. */
-export function Screen(props: { title?: string; children: ReactNode; footer?: ReactNode; inTab?: boolean }) {
+export function Screen(props: { title?: string; titleBadge?: string; children: ReactNode; footer?: ReactNode; inTab?: boolean }) {
   const insets = useSafeAreaInsets();
   // Without it the footer stays behind the keyboard by the height of the header above this page.
   const headerHeight = useContext(HeaderHeightContext) ?? 0;
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} keyboardVerticalOffset={headerHeight} style={common.fill}>
       <ScrollView contentContainerStyle={common.page} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
-        {!!props.title && <PageTitle title={props.title} />}
+        {!!props.title && <PageTitle title={props.title} badge={props.titleBadge} />}
         {props.children}
       </ScrollView>
       {props.footer && (

@@ -141,6 +141,12 @@ export default function Receipt() {
               </View>
             </>
           )}
+          {lastSale.is_offline && (
+            <View style={styles.sumRow}>
+              <Text style={styles.sumKey}>Mode</Text>
+              <Text style={styles.sumVal}>OFFLINE</Text>
+            </View>
+          )}
         </View>
 
         <View style={styles.dashedDivider} />

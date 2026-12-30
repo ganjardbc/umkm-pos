@@ -71,7 +71,7 @@ export function TransactionCard({ item, busy, onAdvance }: {
             <View style={styles.codeRow}>
               <Text style={styles.code}>{code}</Text>
               {fromCatalog && <Tag label="QR Menu" severity="info" />}
-              {item.is_offline && <Tag label="Offline" severity="danger" />}
+              {item.is_offline && <Tag label="Offline" severity="secondary" />}
             </View>
             {!!customerOrCashier && (
               <Text numberOfLines={1} style={styles.customer}>{customerOrCashier}</Text>
