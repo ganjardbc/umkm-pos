@@ -1,68 +1,54 @@
 <template>
-  <UiCard class="max-w-2xl mx-auto">
-    <template #header>
-      <h1 class="text-xl font-semibold">
-        Tambah Kategori
-      </h1>
-    </template>
-
+  <div class="max-w-2xl mx-auto">
     <Form
       v-slot="$form"
       :resolver="resolver"
       :initialValues="initialValues"
-      class="flex flex-col gap-4 w-full"
+      class="w-full"
       @submit="onFormSubmit"
     >
-      <div class="w-full space-y-4">
-        <UiFormGroup label="Nama" variant="vertical">
-          <InputText
-            name="name"
-            type="text"
-            placeholder=""
-            fluid
-          />
-          <Message
-            v-if="$form.name?.invalid"
-            severity="error"
-            size="small"
-            variant="simple"
-          >
-            {{ $form.name.error?.message }}
-          </Message>
-        </UiFormGroup>
-        <UiFormGroup label="Deskripsi" variant="vertical">
-          <Textarea
-            name="description"
-            placeholder=""
-            fluid
-          />
-          <Message
-            v-if="$form.description?.invalid"
-            severity="error"
-            size="small"
-            variant="simple"
-          >
-            {{ $form.description.error?.message }}
-          </Message>
-        </UiFormGroup>
-        <UiFormGroup label="Status Aktif" variant="vertical">
-          <Checkbox
-            name="is_active"
-            binary
-          />
-          <Message
-            v-if="$form.is_active?.invalid"
-            severity="error"
-            size="small"
-            variant="simple"
-          >
-            {{ $form.is_active.error?.message }}
-          </Message>
-        </UiFormGroup>
-      </div>
+      <UiCard>
+        <template #header>
+          <h1 class="text-xl font-semibold">
+            Tambah Kategori
+          </h1>
+        </template>
 
-      <div class="w-full flex justify-end gap-4">
+        <div class="w-full space-y-4">
+          <UiFormGroup
+            label="Nama"
+            variant="vertical"
+            :error="$form.name?.invalid ? $form.name.error?.message : undefined"
+          >
+            <InputText
+              name="name"
+              type="text"
+              placeholder=""
+              fluid
+            />
+          </UiFormGroup>
+          <UiFormGroup
+            label="Deskripsi"
+            variant="vertical"
+            :error="$form.description?.invalid ? $form.description.error?.message : undefined"
+          >
+            <Textarea
+              name="description"
+              placeholder=""
+              fluid
+            />
+          </UiFormGroup>
+          <UiSwitchCard
+            name="is_active"
+            title="Aktif"
+            description="Kategori nonaktif tidak tampil saat menambah produk atau di menu QR."
+          />
+        </div>
+      </UiCard>
+
+      <div class="sticky bottom-4 z-10 mt-4 flex justify-end gap-4 rounded-xl bg-white p-3 shadow-md dark:bg-dark-secondary dark:shadow-xl">
         <Button
+          type="button"
           severity="secondary"
           label="Batal"
           size="medium"
@@ -77,7 +63,7 @@
         />
       </div>
     </Form>
-  </UiCard>
+  </div>
 </template>
 <script lang="ts" setup>
 import type { FormCreate } from '@/modules/product-categories/services/types';
@@ -91,6 +77,7 @@ import { showLoading, hideLoading } from '@umkm-pos/ui/helpers/loading';
 import { postCategories } from '@/modules/product-categories/services/api';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 import UiFormGroup from '@umkm-pos/ui/components/UiFormGroup.vue';
+import UiSwitchCard from '@umkm-pos/ui/components/UiSwitchCard.vue';
 
 const router = useRouter();
 

@@ -87,7 +87,7 @@ vueInit.use(PrimeVue, {
     preset: customPreset,
     options: {
       prefix: 'p',
-      darkModeSelector: 'system',
+      darkModeSelector: '.dark',
       cssLayer: false
     }
   }

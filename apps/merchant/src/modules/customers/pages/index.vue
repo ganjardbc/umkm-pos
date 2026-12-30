@@ -1,18 +1,18 @@
 <template>
   <div class="w-full space-y-4">
-    <div class="flex flex-col md:flex-row gap-4">
+    <div class="flex flex-col md:flex-row gap-3">
       <UiSearch
         v-model="form.search"
         type="search"
-        placeholder="Cari nama atau nomor..."
+        placeholder="Cari nama atau nomor telepon..."
         class="w-full"
         @input="search"
       />
       <Button
+        v-if="isCanCreate"
         icon="pi pi-plus"
         label="Tambah Pelanggan"
-        class="w-full md:w-[248px]"
-        :disabled="!isCanCreate"
+        class="w-full md:w-56 shrink-0"
         @click="openForm(null)"
       />
     </div>
@@ -23,57 +23,99 @@
     />
 
     <UiEmptyState
-      v-else-if="customers.length === 0" icon="pi pi-users" title="Belum ada pelanggan" description="" />
+      v-else-if="customers.length === 0 && !form.search"
+      icon="pi pi-users"
+      title="Belum ada pelanggan"
+      description="Simpan data pelanggan untuk memantau riwayat belanja dan mempercepat transaksi di kasir."
+    >
+      <template #actions>
+        <Button
+          v-if="isCanCreate"
+          icon="pi pi-plus"
+          label="Tambah Pelanggan"
+          size="small"
+          @click="openForm(null)"
+        />
+      </template>
+    </UiEmptyState>
+
+    <UiEmptyState
+      v-else-if="customers.length === 0"
+      icon="pi pi-search"
+      title="Pelanggan tidak ditemukan"
+      description="Coba kata kunci lain atau hapus pencarian."
+    >
+      <template #actions>
+        <Button
+          severity="secondary"
+          variant="outlined"
+          label="Hapus Pencarian"
+          size="small"
+          @click="resetSearch"
+        />
+      </template>
+    </UiEmptyState>
 
     <div
       v-else
-      class="grid gap-4 lg:grid-cols-2 xl:grid-cols-3"
+      class="grid gap-4 md:grid-cols-2 xl:grid-cols-3"
     >
       <UiCard
         v-for="customer in customers"
         :key="customer.id"
+        interactive
+        @click="openDetail(customer.id)"
       >
-        <div class="flex items-start justify-between gap-3">
-          <div class="min-w-0 flex-1">
-            <h2 class="truncate text-sm font-semibold">
-              {{ customer.name }}
-            </h2>
-            <p class="text-xs text-gray-400">
-              {{ customer.phone || 'Tanpa nomor' }}
-            </p>
-            <p
-              v-if="customer.note"
-              class="mt-1 text-xs text-gray-500 line-clamp-2"
-            >
-              {{ customer.note }}
-            </p>
+        <div class="flex flex-col h-full justify-between gap-3">
+          <div class="flex items-start gap-3 min-w-0">
+            <Avatar
+              :label="customer.name?.charAt(0)?.toUpperCase() || '?'"
+              shape="circle"
+              class="shrink-0 w-10! h-10! font-bold! bg-primary-50! text-primary! dark:bg-primary-900! dark:text-primary-200!"
+            />
+            <div class="min-w-0 flex-1 space-y-0.5">
+              <h2 class="truncate text-sm font-semibold text-gray-900 dark:text-gray-50">
+                {{ customer.name }}
+              </h2>
+              <p class="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400 truncate">
+                <i class="pi pi-phone text-[11px]!" />
+                <span>{{ customer.phone || 'Tanpa nomor telepon' }}</span>
+              </p>
+              <p
+                v-if="customer.note"
+                class="pt-1 text-xs text-gray-500 dark:text-gray-400 line-clamp-2"
+              >
+                {{ customer.note }}
+              </p>
+            </div>
           </div>
-          <div class="flex gap-1 shrink-0">
+
+          <div
+            class="flex items-center justify-end gap-1 pt-2 border-t border-gray-100 dark:border-gray-800"
+            @click.stop
+          >
             <Button
               icon="pi pi-history"
+              label="Riwayat"
               severity="secondary"
-              text
-              rounded
+              variant="text"
               size="small"
-              aria-label="Riwayat"
               @click="openDetail(customer.id)"
             />
             <Button
               v-if="isCanUpdate"
               icon="pi pi-pencil"
+              label="Ubah"
               severity="secondary"
-              text
-              rounded
+              variant="text"
               size="small"
-              aria-label="Ubah"
               @click="openForm(customer)"
             />
             <Button
               v-if="isCanDelete"
               icon="pi pi-trash"
               severity="danger"
-              text
-              rounded
+              variant="text"
               size="small"
               aria-label="Hapus"
               @click="onDelete(customer)"
@@ -108,6 +150,7 @@ import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 import UiSearch from '@umkm-pos/ui/components/UiSearch.vue';
 import UiPagination from '@umkm-pos/ui/components/UiPagination.vue';
 import UiLoading from '@umkm-pos/ui/components/UiLoading.vue';
+import UiEmptyState from '@umkm-pos/ui/components/UiEmptyState.vue';
 import { isHasPermission } from '@/helpers/auth.ts';
 import { CREATE, UPDATE, DELETE } from '@/modules/customers/services/rbac.ts';
 import { deleteCustomer, getListCustomers } from '@/modules/customers/services/api.ts';
@@ -154,6 +197,12 @@ const search = () => {
     pagination.value.page = 1;
     fetchCustomers();
   }, 300);
+};
+
+const resetSearch = () => {
+  form.value.search = '';
+  pagination.value.page = 1;
+  fetchCustomers();
 };
 
 const showForm = ref(false);

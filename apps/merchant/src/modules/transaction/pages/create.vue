@@ -118,8 +118,8 @@ onMounted(() => {
 }
 
 .transaction-create__cart {
-  @apply sticky right-0 flex-1;
-  top: 72px;
-  height: max(100vh - 90px);
+  @apply sticky right-0 self-start;
+  top: 80px;
+  height: calc(100dvh - 104px);
 }
 </style>

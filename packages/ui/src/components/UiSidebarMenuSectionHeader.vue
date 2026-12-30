@@ -2,13 +2,13 @@
   <div>
     <div
       v-if="!isCollapsed"
-      class="text-xs font-medium text-gray-400 uppercase px-3 mb-1"
+      class="text-[10px] font-semibold tracking-wider text-gray-400 dark:text-gray-500 uppercase px-3 mb-1"
     >
       {{ label }}
     </div>
     <div
       v-if="isCollapsed && !isFirst"
-      class="w-1/2 mx-auto border-b border-gray-200 dark:border-white/10 mb-3"
+      class="w-6 mx-auto border-b border-gray-200 dark:border-white/10 mb-2"
     />
   </div>
 </template>

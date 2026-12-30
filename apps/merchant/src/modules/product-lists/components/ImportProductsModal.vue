@@ -51,32 +51,28 @@
 
       <div
         v-else-if="rows.length"
-        class="max-h-48 overflow-auto text-sm"
+        class="max-h-56 overflow-auto space-y-2"
       >
-        <table class="w-full text-left">
-          <thead class="text-xs text-gray-500">
-            <tr>
-              <th>Nama</th>
-              <th>Harga</th>
-              <th>Kategori</th>
-              <th>Stok</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr
-              v-for="(row, index) in rows.slice(0, 5)"
-              :key="index"
-            >
-              <td>{{ row.name }}</td>
-              <td>{{ getCurrency(row.price) }}</td>
-              <td>{{ row.category || '-' }}</td>
-              <td>{{ row.stock_qty ?? 0 }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <div
+          v-for="(row, index) in rows.slice(0, 5)"
+          :key="index"
+          class="flex items-center justify-between gap-3 rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-50/70 dark:bg-dark px-3 py-2 text-sm"
+        >
+          <div class="min-w-0 flex-1">
+            <div class="font-semibold text-gray-900 dark:text-gray-50 truncate">
+              {{ row.name }}
+            </div>
+            <div class="text-xs text-gray-500 dark:text-gray-400 truncate">
+              {{ row.category || 'Tanpa kategori' }} · Stok {{ row.stock_qty ?? 0 }}
+            </div>
+          </div>
+          <div class="text-sm font-bold text-primary dark:text-primary-400 shrink-0">
+            {{ getCurrency(row.price) }}
+          </div>
+        </div>
         <p
           v-if="rows.length > 5"
-          class="mt-1 text-xs text-gray-400"
+          class="text-xs text-gray-400 text-center pt-1"
         >
           dan {{ rows.length - 5 }} produk lainnya
         </p>
@@ -84,17 +80,17 @@
     </div>
 
     <template #footer>
-      <div class="w-full flex gap-4">
+      <div class="grid grid-cols-2 gap-2.5 w-full">
         <Button
           label="Batal"
           severity="secondary"
           variant="outlined"
-          class="w-full"
+          fluid
           @click="visibility = false"
         />
         <Button
           :label="`Impor ${rows.length || ''} Produk`"
-          class="w-full"
+          fluid
           :disabled="!canImport"
           :loading="isImporting"
           @click="onImport"

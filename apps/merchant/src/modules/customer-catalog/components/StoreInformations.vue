@@ -3,14 +3,13 @@
     <div class="min-w-0 flex-1 space-y-4">
       <div class="flex items-start justify-between gap-3">
         <div class="mb-1 flex items-center gap-2">
-          <template v-if="outlet?.logo">
-            <img :src="outlet?.logo" :alt="outlet?.name" class="h-12 w-12 rounded-full object-cover" />
-          </template>
-          <template v-else>
-            <div class="flex h-12 w-12 items-center justify-center rounded-full bg-primary-100 text-sm font-bold text-primary-700 dark:bg-primary-900 dark:text-primary-300">
-              {{ outlet?.name?.charAt(0) || 'S' }}
-            </div>
-          </template>
+          <UiLazyImage
+            :src="outlet?.logo"
+            :alt="outlet?.name"
+            :fallback-text="outlet?.name?.charAt(0) || 'S'"
+            class="h-12 w-12 shrink-0 rounded-full bg-primary-100! text-primary-700 dark:bg-primary-900! dark:text-primary-300"
+            text-class="text-sm font-bold"
+          />
           <div>
             <h1 class="text-lg font-bold text-slate-900 dark:text-slate-50">{{ outlet?.name }}</h1>
             <p v-if="outlet?.location" class="text-xs text-slate-500 dark:text-slate-400 truncate max-w-64">{{ outlet?.location }}</p>
@@ -43,6 +42,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import UiLazyImage from '@umkm-pos/ui/components/UiLazyImage.vue';
 import { getCustomerCatalogStatusLabel } from '../services/status-labels.ts';
 
 const props = defineProps<{

@@ -2,7 +2,7 @@
   <Dialog
     v-model:visible="visible"
     modal
-    :header="`${outlet?.name || 'Outlet'} — QR Code`"
+    :header="`${outlet?.name || 'Outlet'} — QR Outlet`"
     class="w-[92vw] max-w-lg"
   >
     <div class="space-y-4">
@@ -58,7 +58,7 @@
     </div>
 
     <template #footer>
-      <div class="flex-1 flex gap-2 pt-4">
+      <div class="grid grid-cols-2 gap-2.5 w-full">
         <Button
           icon="pi pi-download"
           label="Download"

@@ -1,142 +1,173 @@
 <template>
-  <div class="w-full space-y-4">
-    <div class="flex items-center gap-4">
+  <div class="max-w-3xl mx-auto space-y-5">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <Button
+          severity="secondary"
+          icon="pi pi-arrow-left"
+          size="small"
+          aria-label="Kembali"
+          @click="onBack"
+        />
+        <h1 class="text-lg font-semibold">
+          Detail Pengguna
+        </h1>
+      </div>
+
       <Button
-        severity="secondary"
-        icon="pi pi-arrow-left"
+        v-if="userDetail && isCanUpdate"
+        icon="pi pi-pencil"
+        label="Ubah Pengguna"
         size="small"
-        @click="onBack"
+        @click="onEdit"
       />
-      <h1 class="text-lg font-semibold">
-        Detail Pengguna
-      </h1>
     </div>
 
-    <!-- User Information -->
-    <UiCard v-if="userDetail">
-      <template #header>
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <h2 class="text-lg font-semibold">
+    <UiLoading v-if="loading" message="Memuat pengguna..." />
+
+    <template v-else-if="userDetail">
+      <!-- Hero Identity -->
+      <div class="flex items-center justify-between gap-4 px-1 py-1">
+        <div class="min-w-0 flex-1 space-y-1.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <h2 class="text-2xl font-extrabold tracking-tight text-gray-900 dark:text-gray-50 truncate">
+              {{ userDetail.name }}
+            </h2>
+            <Tag
+              :severity="userDetail.is_active ? 'success' : 'danger'"
+              :value="userDetail.is_active ? 'Aktif' : 'Tidak Aktif'"
+            />
+          </div>
+          <p class="text-sm text-gray-500 dark:text-gray-400 truncate">
+            @{{ userDetail.username }}
+          </p>
+        </div>
+
+        <Avatar
+          :image="userDetail.avatar || undefined"
+          :label="userDetail.avatar ? undefined : userDetail.name?.charAt(0)?.toUpperCase()"
+          shape="circle"
+          class="user-avatar shrink-0 w-17! h-17! text-2xl! font-bold! bg-primary-50! text-primary! dark:bg-primary-900! dark:text-primary-200!"
+        />
+      </div>
+
+      <!-- Informasi Pengguna -->
+      <UiCard>
+        <div class="space-y-1">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400 pb-2">
             Informasi Pengguna
-          </h2>
-          <Button
-            v-if="isCanUpdate"
-            icon="pi pi-pencil"
-            label="Edit Pengguna"
-            size="small"
-            @click="onEdit"
-          />
-        </div>
-      </template>
+          </h3>
+          <div class="divide-y divide-gray-100 dark:divide-gray-800">
+            <div class="flex items-center gap-3 py-2.5 first:pt-1">
+              <div class="w-9 h-9 shrink-0 rounded-xl bg-purple-50 text-purple-600 dark:bg-purple-950/50 dark:text-purple-400 flex items-center justify-center">
+                <i class="pi pi-user text-sm!" />
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="text-xs text-gray-500 dark:text-gray-400">Nama Pengguna</div>
+                <div class="text-sm font-medium text-gray-900 dark:text-gray-50 truncate">
+                  @{{ userDetail.username }}
+                </div>
+              </div>
+            </div>
 
-      <div class="space-y-4">
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label class="text-sm font-medium text-gray-500">Username</label>
-            <p class="text-base mt-1">{{ userDetail?.username }}</p>
-          </div>
-          <div>
-            <label class="text-sm font-medium text-gray-500">Nama</label>
-            <p class="text-base mt-1">{{ userDetail?.name }}</p>
-          </div>
-        </div>
+            <div class="flex items-center gap-3 py-2.5">
+              <div class="w-9 h-9 shrink-0 rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400 flex items-center justify-center">
+                <i class="pi pi-envelope text-sm!" />
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="text-xs text-gray-500 dark:text-gray-400">Email</div>
+                <div class="text-sm font-medium text-gray-900 dark:text-gray-50 truncate">
+                  {{ userDetail.email || '-' }}
+                </div>
+              </div>
+            </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label class="text-sm font-medium text-gray-500">Email</label>
-            <p class="text-base mt-1">{{ userDetail?.email }}</p>
-          </div>
-          <div>
-            <label class="text-sm font-medium text-gray-500">Status</label>
-            <p class="text-base mt-1">
-              <Tag :severity="userDetail?.is_active ? 'success' : 'danger'" :value="userDetail?.is_active ? 'Aktif' : 'Tidak Aktif'" />
-            </p>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label class="text-sm font-medium text-gray-500">Merchant</label>
-            <p class="text-base mt-1">{{ userDetail?.merchants?.name }}</p>
-          </div>
-          <div>
-            <div v-if="userDetail?.avatar" class="flex gap-2 items-center">
-              <label class="text-sm font-medium text-gray-500">Avatar</label>
-              <div class="mt-2">
-                <img :src="userDetail?.avatar" alt="User Avatar" class="w-20 h-20 rounded-full object-cover" />
+            <div class="flex items-center gap-3 py-2.5 last:pb-0">
+              <div class="w-9 h-9 shrink-0 rounded-xl bg-teal-50 text-teal-600 dark:bg-teal-950/50 dark:text-teal-400 flex items-center justify-center">
+                <i class="pi pi-shop text-sm!" />
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="text-xs text-gray-500 dark:text-gray-400">Merchant</div>
+                <div class="text-sm font-medium text-gray-900 dark:text-gray-50 truncate">
+                  {{ userDetail.merchants?.name || '-' }}
+                </div>
               </div>
             </div>
           </div>
         </div>
+      </UiCard>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label class="text-sm font-medium text-gray-500">Dibuat Pada</label>
-            <p class="text-base mt-1">{{ formatDateTime(userDetail?.created_at) }}</p>
-          </div>
-          <div>
-            <label class="text-sm font-medium text-gray-500">Diperbarui Pada</label>
-            <p class="text-base mt-1">{{ formatDateTime(userDetail?.updated_at) }}</p>
-          </div>
-        </div>
-      </div>
-    </UiCard>
-
-    <!-- Your Jobs -->
-    <UiCard class="p-0! gap-0! overflow-hidden!">
-      <template #header>
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pt-4 px-4">
-          <h2 class="text-lg font-semibold">
-            Informasi Outlet
-          </h2>
-          <Button
-            v-if="isCanUpdate"
-            icon="pi pi-plus"
-            label="Tetapkan Outlet"
-            size="small"
-            :disabled="!userDetail?.is_active"
-            @click="onAssignOutlet"
-          />
-        </div>
-      </template>
-
-      <div class="p-4">
-        <div v-if="loadingUserRoles" class="flex justify-center py-8">
-          <i class="pi pi-spin pi-spinner text-2xl text-gray-400"></i>
-        </div>
-        <div v-else-if="!userRoles.length" class="w-full text-center flex justify-center py-8 text-gray-500">
-          Belum ada outlet yang ditugaskan.
-        </div>
-        <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          <UiCard
-            v-for="(role, index) in userRoles"
-            :key="index"
-            class="rounded-xl border border-gray-200 dark:border-dark! dark:bg-dark! p-3 flex flex-col gap-2"
-          >
-            <div class="flex items-center justify-between">
-              <h3 class="font-semibold text-base">{{ role.outlets.name }}</h3>
-              <Tag :value="role.roles.name" />
-            </div>
-            <div class="flex items-center justify-between text-sm text-gray-500">
-              <span>Hak Akses</span>
-              <span>{{ role.roles.role_permissions.length || '0' }}</span>
-            </div>
+      <!-- Akses Outlet -->
+      <UiCard>
+        <div class="space-y-3">
+          <div class="flex items-center justify-between gap-3">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+              Akses Outlet ({{ userRoles.length }})
+            </h3>
             <Button
               v-if="isCanUpdate"
+              icon="pi pi-plus"
+              label="Tetapkan Outlet"
+              size="small"
               severity="secondary"
               variant="outlined"
-              label="Cabut"
-              icon="pi pi-times"
-              size="small"
-              fluid
               :disabled="!userDetail?.is_active"
-              @click="onCheckRole(role)"
+              @click="onAssignOutlet"
             />
-          </UiCard>
+          </div>
+
+          <div v-if="loadingUserRoles" class="flex justify-center py-6">
+            <i class="pi pi-spin pi-spinner text-xl text-gray-400" />
+          </div>
+
+          <UiEmptyState
+            v-else-if="!userRoles.length"
+            icon="pi pi-building"
+            title="Belum ada akses outlet"
+            description="Tetapkan outlet dan peran agar pengguna ini bisa masuk ke outlet tersebut."
+            class="py-6!"
+          />
+
+          <div v-else class="divide-y divide-gray-100 dark:divide-gray-800">
+            <div
+              v-for="(role, index) in userRoles"
+              :key="index"
+              class="flex items-center justify-between gap-3 py-3 first:pt-1 last:pb-0"
+            >
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 shrink-0 rounded-xl bg-primary-50 text-primary dark:bg-primary-900 dark:text-primary-200 flex items-center justify-center">
+                  <i class="pi pi-building text-base!" />
+                </div>
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="text-sm font-semibold text-gray-900 dark:text-gray-50 truncate">
+                      {{ role.outlets?.name }}
+                    </span>
+                    <Tag :value="role.roles?.name" class="text-[10px]!" />
+                  </div>
+                  <div class="text-xs text-gray-500 dark:text-gray-400">
+                    {{ role.roles?.role_permissions?.length || 0 }} hak akses
+                  </div>
+                </div>
+              </div>
+
+              <Button
+                v-if="isCanUpdate"
+                severity="danger"
+                variant="text"
+                label="Cabut"
+                icon="pi pi-times"
+                size="small"
+                :disabled="!userDetail?.is_active"
+                @click="onCheckRole(role)"
+              />
+            </div>
+          </div>
         </div>
-      </div>
-    </UiCard>
+      </UiCard>
+    </template>
   </div>
+
   <AssignOutletModal
     v-model:visibility="showAssignOutletModal"
     @cancel="cancelAssignOutletModal"
@@ -146,7 +177,7 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { getErrorMessage, formatDateTime } from '@umkm-pos/ui/helpers/utils';
+import { getErrorMessage } from '@umkm-pos/ui/helpers/utils';
 import { showToast, showConfirm } from '@umkm-pos/ui/helpers/toast';
 import { showLoading, hideLoading } from '@umkm-pos/ui/helpers/loading';
 import { isHasPermission } from '@/helpers/auth.ts';
@@ -154,6 +185,8 @@ import { getDetailUser, getUserRole, assignRoleToUser, revokeRoleFromUser } from
 import { PREFIX_ROUTE_NAME } from '@/modules/user/services/constants.ts';
 import { UPDATE } from '@/modules/user/services/rbac.ts';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
+import UiLoading from '@umkm-pos/ui/components/UiLoading.vue';
+import UiEmptyState from '@umkm-pos/ui/components/UiEmptyState.vue';
 import AssignOutletModal from '@/modules/user/components/AssignOutletModal.vue';
 
 const route = useRoute();
@@ -164,9 +197,11 @@ const userID = computed(() => route.params.id as string);
 const isCanUpdate = computed(() => isHasPermission(UPDATE));
 
 // Fetch Detail
+const loading = ref(true);
 const userDetail = ref<any>(null);
 
 const fetchDetail = async () => {
+  loading.value = true;
   try {
     const response = await getDetailUser(userID.value);
     const { data } = response?.data || {};
@@ -178,6 +213,8 @@ const fetchDetail = async () => {
       title: 'Gagal memuat data.',
       message: getErrorMessage(error) || 'Terjadi kesalahan.',
     });
+  } finally {
+    loading.value = false;
   }
 };
 
@@ -242,13 +279,13 @@ const assignRole = async (userId: string, roleId: string, outletId: string) => {
 
 const cancelAssignOutletModal = () => {
   showAssignOutletModal.value = false;
-}
+};
 
 const submitAssignOutletModal = (payload: any) => {
   assignRole(
     userID.value,
     payload?.role?.id,
-    payload?.outlet?.id
+    payload?.outlet?.id,
   );
 };
 
@@ -291,7 +328,7 @@ const onCheckRole = (role: any) => {
       revokeRole(
         role?.user_id,
         role?.role_id,
-        role?.outlet_id
+        role?.outlet_id,
       );
     },
   });
@@ -307,14 +344,18 @@ const onEdit = () => {
     name: `${PREFIX_ROUTE_NAME}-edit`,
     params: {
       id: userID.value,
-    }
+    },
   });
 };
 
 onMounted(() => {
   fetchDetail();
   fetchUserRole();
-  // fetchRole();
-  // fetchOutlet();
 });
 </script>
+
+<style scoped>
+.user-avatar:deep(img) {
+  object-fit: cover;
+}
+</style>

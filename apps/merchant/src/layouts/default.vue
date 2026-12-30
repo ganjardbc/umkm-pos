@@ -7,7 +7,6 @@
     :is-back="isBack"
     :breadcrumbs="breadcrumbs"
     :device-type="deviceType"
-    :sidebar-header-border="false"
   >
     <template #sidebar-menu="{ isCollapsed, navigate }">
       <UiSidebarMenu
@@ -18,20 +17,14 @@
       />
     </template>
 
-    <template #header-right="{ isCollapsed, navigate }">
-      <Button
-        v-if="canShift"
-        :severity="shiftRequired && isShiftOpen ? 'success' : 'secondary'"
-        variant="text"
-        size="small"
-        class="mr-2 gap-2"
-        aria-label="Buka/Tutup Kasir"
-        @click="() => { router.push(PRP_SHIFT); }"
-      >
-        <i class="pi pi-clock" />
-        <span class="hidden xl:inline whitespace-nowrap">Buka/Tutup Kasir</span>
-      </Button>
+    <template v-if="showShiftFooter" #sidebar-footer="{ isCollapsed, navigate }">
+      <UiSidebarShiftStatus
+        :is-collapsed="isCollapsed"
+        @navigate="navigate"
+      />
+    </template>
 
+    <template #header-right="{ isCollapsed, navigate }">
       <div class="flex items-center gap-1">
         <UiSidebarNotification
           :is-collapsed="isCollapsed"
@@ -46,7 +39,6 @@
             severity: isUserInShift ? 'success' : 'secondary',
             value: isUserInShift ? 'Bertugas' : 'Tidak Bertugas',
           } : null"
-          :links="profileLinks"
           @navigate="navigate"
         >
           <template #actions="{ close }">
@@ -65,7 +57,7 @@
         </UiSidebarProfile>
       </div>
 
-      <Divider layout="vertical" class="mx-2!" />
+      <Divider layout="vertical" class="mx-1! h-5!" />
 
       <UiSidebarOutlet
         :is-collapsed="isCollapsed"
@@ -73,13 +65,20 @@
       />
     </template>
 
+    <h1
+      v-if="showPageTitle"
+      class="text-2xl font-extrabold tracking-tight text-gray-900 dark:text-gray-50 mb-4"
+    >
+      {{ title }}
+    </h1>
+
     <slot />
   </UiAppShell>
 </template>
 
 <script lang="ts" setup>
 import { onMounted, computed, watch } from "vue";
-import { useRoute, useRouter } from 'vue-router';
+import { useRoute } from 'vue-router';
 import { storeToRefs } from 'pinia';
 
 import defaultIcon from '@/assets/logo.png';
@@ -92,6 +91,7 @@ import { useDarkMode } from '@umkm-pos/ui/composables/useDarkMode';
 
 import UiSidebarOutlet from '@/components/UiSidebarOutlet.vue';
 import UiSidebarNotification from '@/components/UiSidebarNotification.vue';
+import UiSidebarShiftStatus from '@/components/UiSidebarShiftStatus.vue';
 
 import { canInstall, installApp } from '@/helpers/pwa.ts';
 import menus from '@/services/menus.ts';
@@ -99,17 +99,31 @@ import { getOutlet, isHasPermission } from '@/helpers/auth.ts';
 import { useAuthStore } from '@/modules/auth/stores/index.ts';
 import { useShift } from '@/modules/shift/composables/useShift.ts';
 import { getOutletShift } from '@/modules/shift/services/api.ts';
-import { PREFIX_ROUTE_PATH as PRP_SHIFT } from '@/modules/shift/services/constants.ts';
-import { PERMISSIONS as SHIFT_PERMISSIONS } from '@/modules/shift/services/rbac.ts';
 import { PREFIX_ROUTE_PATH as PRP_AUTH } from '@/modules/auth/services/constants.ts';
 import { PREFIX_ROUTE_PATH as PRP_PROFILE } from '@/modules/profile/services/constants.ts';
-import { PREFIX_ROUTE_PATH as PRP_MERCHANT } from '@/modules/merchants/services/constants.ts';
-import { READ as MERCHANT_READ } from '@/modules/merchants/services/rbac.ts';
+import { READ as SHIFT_READ } from '@/modules/shift/services/rbac.ts';
 
 const route = useRoute();
-const router = useRouter();
 const isBack = computed(() => Boolean(route.meta.isBack));
 const title = computed(() => String(route.meta.title ?? '-'));
+const showPageTitle = computed(() => {
+  const name = String(route.name ?? '');
+  if (!title.value || title.value === '-') return false;
+  if (
+    name === 'dashboard'
+    || name === 'landing'
+    || name === 'cashier'
+    || name === 'profile'
+    || name === 'notification'
+    || name === 'shift'
+    || name === 'shift-history'
+    || name === 'shift-cash'
+    || name === 'stock-opname'
+  ) return false;
+  if (/(?:-create|-edit|-detail)$/.test(name)) return false;
+  if (name.startsWith('settings-') || name.startsWith('reports-')) return false;
+  return true;
+});
 const breadcrumbs = computed(() => Array.isArray(route.meta.breadcrumbs) ? route.meta.breadcrumbs : []);
 
 const outlet = getOutlet();
@@ -119,26 +133,16 @@ const { initializeTheme } = useDarkMode();
 const authStore = useAuthStore();
 const { deviceType } = storeToRefs(authStore);
 
-// Profile popover links beyond "Profil"; Merchant is permission-gated.
-const profileLinks = computed(() => [
-  ...(isHasPermission(MERCHANT_READ)
-    ? [{ label: 'Merchant', icon: 'pi pi-shop', to: PRP_MERCHANT }]
-    : []),
-]);
-
 // Computed for Shift
 const {
   isUserInShift,
-  isShiftClosed,
   shiftRequired,
   fetchShiftSetting,
   fetchShift,
   fetchShiftParticipants,
 } = useShift();
 
-// Same rule the sidebar menu used: any shift.* permission.
-const canShift = computed(() => SHIFT_PERMISSIONS.some((p) => isHasPermission(p)));
-const isShiftOpen = computed(() => !isShiftClosed.value);
+const showShiftFooter = computed(() => shiftRequired.value && isHasPermission(SHIFT_READ));
 
 const fetchOutletShift = async () => {
   fetchShiftSetting(outlet.id);

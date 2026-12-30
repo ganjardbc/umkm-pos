@@ -4,8 +4,9 @@ const DEFAULT_FEATURE_FLAG = true;
 import { PREFIX_ROUTE_PATH as PRP_DASHBOARD } from '@/modules/dashboard/services/constants';
 import { PERMISSIONS as DASHBOARD_PERMISSIONS } from '@/modules/dashboard/services/rbac.ts';
 
-// Outlet
-import { PREFIX_ROUTE_PATH as PRP_OUTLET } from '@/modules/outlet/services/constants';
+// Merchant & Outlet
+import { PREFIX_ROUTE_PATH as PRP_MERCHANTS } from '@/modules/merchants/services/constants';
+import { PERMISSIONS as MERCHANT_PERMISSIONS } from '@/modules/merchants/services/rbac.ts';
 import { PERMISSIONS as OUTLET_PERMISSIONS } from '@/modules/outlet/services/rbac.ts';
 
 // Product
@@ -33,9 +34,10 @@ import { PERMISSIONS as USER_PERMISSIONS } from '@/modules/user/services/rbac.ts
 import { PREFIX_ROUTE_PATH as PRP_CUSTOMERS } from '@/modules/customers/services/constants';
 import { PERMISSIONS as CUSTOMER_PERMISSIONS } from '@/modules/customers/services/rbac.ts';
 
-// Reports
+// Reports & Shift
 import { PATH_EXPORTS as PRP_REPORT_EXPORTS, PATH_SHIFTS as PRP_REPORT_SHIFTS, PATH_SALES as PRP_REPORT_SALES, PATH_OUTLETS as PRP_REPORT_OUTLETS } from '@/modules/reports/services/constants';
 import { PERMISSIONS as REPORTS_PERMISSIONS, EXPORT_PERMISSIONS as REPORTS_EXPORT_PERMISSIONS } from '@/modules/reports/services/rbac.ts';
+import { PREFIX_ROUTE_PATH as PRP_SHIFT } from '@/modules/shift/services/constants';
 import { PERMISSIONS as SHIFT_PERMISSIONS } from '@/modules/shift/services/rbac.ts';
 
 export default [
@@ -55,6 +57,14 @@ export default [
     featureFlag: DEFAULT_FEATURE_FLAG,
     permissions: CASHIER_PERMISSIONS,
     route: PRP_CASHIER,
+  },
+  {
+    group: 'Penjualan',
+    icon: 'pi pi-clock',
+    label: 'Shift',
+    featureFlag: DEFAULT_FEATURE_FLAG,
+    permissions: SHIFT_PERMISSIONS,
+    route: PRP_SHIFT,
   },
   {
     group: 'Penjualan',
@@ -94,11 +104,11 @@ export default [
   // Manajemen
   {
     group: 'Manajemen',
-    icon: 'pi pi-sitemap',
-    label: 'Outlet',
+    icon: 'pi pi-shop',
+    label: 'Merchant & Outlet',
     featureFlag: DEFAULT_FEATURE_FLAG,
-    permissions: OUTLET_PERMISSIONS,
-    route: PRP_OUTLET,
+    permissions: [...MERCHANT_PERMISSIONS, ...OUTLET_PERMISSIONS],
+    route: PRP_MERCHANTS,
   },
   {
     group: 'Manajemen',

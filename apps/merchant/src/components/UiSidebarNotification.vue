@@ -31,11 +31,11 @@
     </div>
     <Popover
       ref="opNotificationMenu"
-      position="right"
+      append-to="self"
       class="ui-sidebar-notification__popper"
       @show="loadNotifications"
     >
-      <div class="w-80 max-w-[calc(100vw-2rem)]">
+      <div class="w-full sm:w-80">
         <div class="flex items-center justify-between gap-2 pb-3">
           <div class="flex items-center gap-2">
             <span class="text-sm font-semibold text-slate-900 dark:text-slate-50">Notifikasi</span>
@@ -257,6 +257,24 @@ onUnmounted(() => {
 
 .ui-sidebar-notification__toggle {
   @apply p-2 rounded-lg flex items-center gap-2;
+}
+
+.ui-sidebar-notification__popper.p-popover {
+  position: absolute !important;
+  top: calc(100% + 4px) !important;
+  right: 0 !important;
+  left: auto !important;
+  margin: 0 !important;
+}
+
+@media (max-width: 639px) {
+  .ui-sidebar-notification__popper.p-popover {
+    position: fixed !important;
+    top: 60px !important;
+    right: 12px !important;
+    left: 12px !important;
+    width: auto !important;
+  }
 }
 
 .ui-sidebar-notification__popper.p-popover:before,

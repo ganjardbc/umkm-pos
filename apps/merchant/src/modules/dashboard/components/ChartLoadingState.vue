@@ -1,8 +1,8 @@
 <template>
-  <div class="flex items-center justify-center" style="min-height: 300px">
+  <div class="flex items-center justify-center py-12" style="min-height: 220px">
     <div class="flex flex-col items-center gap-3">
-      <i class="pi pi-spin pi-spinner text-4xl text-blue-500"></i>
-      <p class="text-gray-400">{{ message }}</p>
+      <i class="pi pi-spin pi-spinner text-3xl text-primary dark:text-primary-400" />
+      <p class="text-xs font-medium text-gray-500 dark:text-gray-400">{{ message }}</p>
     </div>
   </div>
 </template>

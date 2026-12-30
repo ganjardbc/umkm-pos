@@ -42,17 +42,6 @@
         />
       </div>
 
-      <div class="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-        <label class="flex items-center gap-2">
-          <Checkbox v-model="group.is_required" binary />
-          Wajib dipilih
-        </label>
-        <label class="flex items-center gap-2">
-          <Checkbox v-model="group.allow_multiple" binary />
-          Boleh pilih lebih dari satu
-        </label>
-      </div>
-
       <div
         v-for="(option, optionIndex) in group.options"
         :key="optionIndex"
@@ -90,6 +79,19 @@
         variant="outlined"
         @click="group.options.push({ name: '', price_delta: 0 })"
       />
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-gray-200 dark:border-gray-700">
+        <UiSwitchCard
+          v-model="group.is_required"
+          title="Wajib dipilih"
+          description="Harus dipilih sebelum masuk keranjang."
+        />
+        <UiSwitchCard
+          v-model="group.allow_multiple"
+          title="Pilih banyak"
+          description="Boleh memilih lebih dari satu opsi."
+        />
+      </div>
     </div>
 
     <Button
@@ -104,6 +106,7 @@
 
 <script setup lang="ts">
 import type { OptionGroupInput } from '@/modules/product-lists/helpers/options.ts';
+import UiSwitchCard from '@umkm-pos/ui/components/UiSwitchCard.vue';
 
 const groups = defineModel<OptionGroupInput[]>({ required: true });
 

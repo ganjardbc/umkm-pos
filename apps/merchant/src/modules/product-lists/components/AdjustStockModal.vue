@@ -2,125 +2,124 @@
   <Dialog
     v-model:visible="visibility"
     modal
-    group="headless"
-    class="adjust-stock-modal"
+    header="Sesuaikan Stok"
+    class="w-full max-w-lg"
   >
-    <template #header>
-      <h1 class="text-xl font-semibold">
-        Sesuaikan Stok
-      </h1>
-    </template>
-
-    <div class="flex flex-col gap-4">
-      <Form
-        v-slot="$form"
-        :resolver="resolver"
-        :initialValues="initialValues"
-        class="flex flex-col gap-4 w-full"
-        @submit="onFormSubmit"
-      >
-        <div class="w-full space-y-4">
-          <div class="grid grid-cols-2 gap-4">
-            <UiFormGroup label="Nama Produk" variant="vertical">
-              <div class="text-base font-semibold">
-                {{ product?.name || '' }}
-              </div>
-            </UiFormGroup>
-            <UiFormGroup label="Stok Saat Ini" variant="vertical">
-              <div class="text-base font-semibold">
-                {{ product?.stock_qty || 0 }}
-              </div>
-            </UiFormGroup>
+    <Form
+      :key="formKey"
+      v-slot="$form"
+      :resolver="resolver"
+      :initial-values="initialValues"
+      class="flex flex-col gap-4 w-full pt-1"
+      @submit="onFormSubmit"
+    >
+      <!-- Product & Live Stock Preview -->
+      <div class="flex items-center justify-between gap-3 rounded-xl border border-gray-200 dark:border-gray-800 bg-gray-50 dark:bg-dark p-3.5">
+        <div class="min-w-0">
+          <div class="text-xs text-gray-500 dark:text-gray-400">Produk</div>
+          <div class="text-sm font-bold text-gray-900 dark:text-gray-50 truncate">
+            {{ product?.name || '-' }}
           </div>
-          <Divider />
-          <UiFormGroup label="Tipe Penyesuaian" variant="vertical">
-            <div class="grid grid-cols-2 gap-2">
-              <button
-                v-for="method in adjustmentTypeOptions"
-                :key="method.value"
-                type="button"
-                class="rounded-lg border px-2 py-4 text-center transition-all duration-150 cursor-pointer"
-                :class="[
-                  selectedAdjustmentType === method.value
-                    ? 'border-primary bg-primary/10 text-primary dark:border-primary-400 dark:bg-primary-500/20 dark:text-primary-300'
-                    : 'border-gray-200 dark:border-dark! bg-white dark:bg-dark! text-gray-400',
-                ]"
-                @click="onAdjustmentTypeChange(method.value as any)"
+        </div>
+        <div class="text-right shrink-0">
+          <div class="text-xs text-gray-500 dark:text-gray-400">Perubahan Stok</div>
+          <div class="flex items-center justify-end gap-1.5 text-sm font-extrabold">
+            <span class="text-gray-700 dark:text-gray-300">{{ currentStock }}</span>
+            <template v-if="previewDelta($form.change_qty?.value) !== 0">
+              <i class="pi pi-arrow-right text-[10px]! text-gray-400" />
+              <span
+                :class="
+                  previewStock($form.change_qty?.value) < 0
+                    ? 'text-red-600 dark:text-red-400'
+                    : selectedAdjustmentType === 'increase'
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : 'text-amber-600 dark:text-amber-400'
+                "
               >
-                <div class="text-sm font-semibold">{{ method.label }}</div>
-              </button>
-            </div>
-            <Message
-              v-if="$form.adjustment_type?.invalid"
-              severity="error"
-              size="small"
-              variant="simple"
-            >
-              {{ $form.adjustment_type.error?.message }}
-            </Message>
-          </UiFormGroup>
-          <UiFormGroup label="Jumlah Perubahan" variant="vertical">
-            <InputNumber
-              name="change_qty"
-              placeholder="Masukkan jumlah"
-              :min="1"
-              fluid
-            />
-            <Message
-              v-if="$form.change_qty?.invalid"
-              severity="error"
-              size="small"
-              variant="simple"
-            >
-              {{ $form.change_qty.error?.message }}
-            </Message>
-            <small class="text-gray-500">Jumlah selalu bernilai positif. Tipe penyesuaian menentukan penambahan atau pengurangan.</small>
-          </UiFormGroup>
-          <UiFormGroup label="Alasan" variant="vertical">
-            <Select
-              name="reason"
-              :options="reasonOptions"
-              optionLabel="label"
-              optionValue="value"
-              placeholder="Pilih alasan"
-              fluid
-            />
-            <Message
-              v-if="$form.reason?.invalid"
-              severity="error"
-              size="small"
-              variant="simple"
-            >
-              {{ $form.reason.error?.message }}
-            </Message>
-          </UiFormGroup>
+                {{ previewStock($form.change_qty?.value) }}
+              </span>
+            </template>
+          </div>
         </div>
+      </div>
 
-        <Divider class="my-0!" />
-
-        <div class="flex justify-end gap-4 pb-4">
-          <Button
+      <!-- Adjustment Type -->
+      <UiFormGroup label="Tipe Penyesuaian" variant="vertical">
+        <div class="grid grid-cols-2 gap-2.5">
+          <button
+            v-for="method in adjustmentTypeOptions"
+            :key="method.value"
             type="button"
-            severity="secondary"
-            label="Batal"
-            size="medium"
-            class="w-full md:w-[128px]"
-            @click="onCancel"
-          />
-          <Button
-            type="submit"
-            label="Simpan"
-            size="medium"
-            class="w-full md:w-[128px]"
-          />
+            class="flex items-center justify-center gap-2 rounded-xl border px-3 py-3 text-sm font-semibold transition-colors cursor-pointer"
+            :class="
+              selectedAdjustmentType === method.value
+                ? method.value === 'increase'
+                  ? 'border-emerald-500 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                  : 'border-red-500 bg-red-50 text-red-700 dark:border-red-700 dark:bg-red-950/60 dark:text-red-300'
+                : 'border-gray-200 bg-white text-gray-500 hover:bg-gray-50 dark:border-gray-800 dark:bg-dark dark:text-gray-400 dark:hover:bg-white/5'
+            "
+            @click="onAdjustmentTypeChange(method.value)"
+          >
+            <i :class="['pi', method.icon, 'text-sm!']" />
+            <span>{{ method.label }}</span>
+          </button>
         </div>
-      </Form>
-    </div>
+      </UiFormGroup>
+
+      <!-- Quantity -->
+      <UiFormGroup
+        label="Jumlah Perubahan"
+        variant="vertical"
+        :error="$form.change_qty?.invalid ? $form.change_qty.error?.message : undefined"
+      >
+        <InputNumber
+          name="change_qty"
+          placeholder="Masukkan jumlah"
+          :min="1"
+          fluid
+        />
+        <small class="text-xs text-gray-400">
+          Masukkan angka positif. Tipe penyesuaian menentukan penambahan atau pengurangan.
+        </small>
+      </UiFormGroup>
+
+      <!-- Reason -->
+      <UiFormGroup
+        label="Alasan"
+        variant="vertical"
+        :error="$form.reason?.invalid ? $form.reason.error?.message : undefined"
+      >
+        <Select
+          name="reason"
+          :options="reasonOptions"
+          option-label="label"
+          option-value="value"
+          placeholder="Pilih alasan"
+          fluid
+        />
+      </UiFormGroup>
+
+      <div class="grid grid-cols-2 gap-2.5 w-full pt-2">
+        <Button
+          type="button"
+          severity="secondary"
+          variant="outlined"
+          label="Batal"
+          fluid
+          @click="onCancel"
+        />
+        <Button
+          type="submit"
+          label="Simpan"
+          fluid
+        />
+      </div>
+    </Form>
   </Dialog>
 </template>
 <script lang="ts" setup>
 import type { AdjustStock } from '@/modules/product-lists/services/types';
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { z } from 'zod';
 import { zodResolver } from '@primevue/forms/resolvers/zod';
 import { showConfirm } from '@umkm-pos/ui/helpers/toast';
@@ -130,12 +129,15 @@ import UiFormGroup from '@umkm-pos/ui/components/UiFormGroup.vue';
 const emits = defineEmits(['submit', 'cancel']);
 
 const props = defineProps<{
-  product: any | null,
+  product: any | null;
 }>();
 
-const visibility = defineModel<boolean>("visibility", {
-  required: true
+const visibility = defineModel<boolean>('visibility', {
+  required: true,
 });
+
+const formKey = ref(0);
+const currentStock = computed(() => Number(props.product?.stock_qty ?? 0));
 
 const allReasonOptions = [
   { label: 'Restock', value: 'restock' },
@@ -147,9 +149,9 @@ const allReasonOptions = [
   { label: 'Koreksi (-)', value: 'correction_minus' },
 ];
 
-const adjustmentTypeOptions = [
-  { label: 'Tambah Stok', value: 'increase' },
-  { label: 'Kurangi Stok', value: 'decrease' },
+const adjustmentTypeOptions: { label: string; value: 'increase' | 'decrease'; icon: string }[] = [
+  { label: 'Tambah Stok', value: 'increase', icon: 'pi-plus-circle' },
+  { label: 'Kurangi Stok', value: 'decrease', icon: 'pi-minus-circle' },
 ];
 const selectedAdjustmentType = ref<'increase' | 'decrease'>('increase');
 
@@ -160,22 +162,22 @@ const reasonOptionsByType = {
 
 const reasonOptions = computed(() => {
   const type = selectedAdjustmentType.value;
-  if (type === 'increase') {
-    return allReasonOptions.filter((item) =>
-      reasonOptionsByType.increase.includes(item.value as any),
-    );
-  }
-  if (type === 'decrease') {
-    return allReasonOptions.filter((item) =>
-      reasonOptionsByType.decrease.includes(item.value as any),
-    );
-  }
-  return [];
+  return allReasonOptions.filter((item) =>
+    reasonOptionsByType[type].includes(item.value as never),
+  );
 });
 
 const onAdjustmentTypeChange = (value: 'increase' | 'decrease') => {
   selectedAdjustmentType.value = value;
 };
+
+const previewDelta = (qty: unknown) => {
+  const num = Number(qty ?? 0);
+  if (!Number.isFinite(num) || num <= 0) return 0;
+  return selectedAdjustmentType.value === 'decrease' ? -Math.abs(num) : Math.abs(num);
+};
+
+const previewStock = (qty: unknown) => currentStock.value + previewDelta(qty);
 
 const initialValues = ref<AdjustStock>({
   outlet_id: '',
@@ -183,15 +185,21 @@ const initialValues = ref<AdjustStock>({
   adjustment_type: 'increase',
   change_qty: '',
   reason: '',
-  note: ''
+  note: '',
 } as any);
+
+watch(visibility, (open) => {
+  if (!open) return;
+  selectedAdjustmentType.value = 'increase';
+  formKey.value += 1;
+});
 
 const resolver = ref(zodResolver(
   z.object({
-    change_qty: z.number().min(1, { message: 'Jumlah minimal 1.' }),
+    change_qty: z.number({ message: 'Jumlah wajib diisi.' }).min(1, { message: 'Jumlah minimal 1.' }),
     reason: z.string().min(1, { message: 'Alasan wajib diisi.' }),
-    note: z.string().optional()
-  })
+    note: z.string().optional(),
+  }),
 ));
 
 const onFormSubmit = (event: any) => {
@@ -200,11 +208,11 @@ const onFormSubmit = (event: any) => {
     const signedQty = selectedAdjustmentType.value === 'decrease'
       ? -Math.abs(values.change_qty)
       : Math.abs(values.change_qty);
-    const newStock = (props.product?.stock_qty || 0) + signedQty;
+    const newStock = currentStock.value + signedQty;
 
     showConfirm({
       header: 'Konfirmasi Penyesuaian Stok',
-      message: `Apakah Anda yakin ingin menyesuaikan stok dari ${props.product?.stock_qty || 0} menjadi ${newStock}?`,
+      message: `Sesuaikan stok ${props.product?.name || ''} dari ${currentStock.value} menjadi ${newStock}?`,
       rejectLabel: 'Batal',
       acceptLabel: 'Konfirmasi',
       type: 'warn',
@@ -214,7 +222,7 @@ const onFormSubmit = (event: any) => {
           product_id: props.product?.id,
           change_qty: signedQty,
           reason: values.reason,
-          note: values.note || ''
+          note: values.note || '',
         };
         emits('submit', payload);
       },
@@ -226,12 +234,3 @@ const onCancel = () => {
   emits('cancel');
 };
 </script>
-<style>
-.adjust-stock-modal {
-  width: 44rem;
-}
-
-.adjust-stock-modal .p-dialog-content {
-  padding-bottom: 0 !important;
-}
-</style>

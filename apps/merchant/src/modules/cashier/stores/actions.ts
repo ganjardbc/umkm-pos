@@ -1,11 +1,79 @@
-import type { CartItem, CartOption } from './state';
+import { getOutlet, getUser } from '@/helpers/auth.ts';
+import {
+	cartStorageKey,
+	parseStoredCart,
+	type CartItem,
+	type CartOption,
+	type PendingCheckoutPayload,
+} from '../helpers/cart';
 
 export const makeLineKey = (productId: string, options: CartOption[] = []) =>
 	[productId, ...options.map((option) => option.option_id).sort()].join('::');
 
+const writeCartStorage = (self: any) => {
+	const key = cartStorageKey(getUser()?.id, getOutlet()?.id);
+	self.storageKey = key;
+	if (!key) return;
+	try {
+		localStorage.setItem(
+			key,
+			JSON.stringify({
+				items: self.cartItems,
+				pendingCheckout: self.pendingCheckout,
+			}),
+		);
+	} catch {
+		// Ignore quota/storage errors so checkout stays usable.
+	}
+};
+
 export const actions = {
+	hydrate() {
+		const self = this as any;
+		const key = cartStorageKey(getUser()?.id, getOutlet()?.id);
+		if (self.storageKey === key && key !== null) return;
+		self.storageKey = key;
+		if (!key) {
+			self.cartItems = [];
+			self.pendingCheckout = null;
+			return;
+		}
+		try {
+			const stored = parseStoredCart(localStorage.getItem(key));
+			self.cartItems = stored.items;
+			self.pendingCheckout = stored.pendingCheckout;
+		} catch {
+			self.cartItems = [];
+			self.pendingCheckout = null;
+		}
+	},
+
+	persistCart() {
+		writeCartStorage(this as any);
+	},
+
+	setPendingCheckout(payload: PendingCheckoutPayload) {
+		const self = this as any;
+		self.pendingCheckout = payload;
+		writeCartStorage(self);
+	},
+
+	clearPendingCheckout() {
+		const self = this as any;
+		self.pendingCheckout = null;
+		writeCartStorage(self);
+	},
+
+	completeCheckout() {
+		const self = this as any;
+		self.cartItems = [];
+		self.pendingCheckout = null;
+		writeCartStorage(self);
+	},
+
 	addToCart(product: any, options: CartOption[] = []) {
 		const self = this as any;
+		if (self.pendingCheckout) return;
 		const inCart = self.productQtyInCart(product.id);
 		if (inCart >= product.stock_qty) return;
 
@@ -28,58 +96,74 @@ export const actions = {
 				options,
 			});
 		}
+		writeCartStorage(self);
 	},
-	
+
 	removeFromCart(key: string) {
-		const index = (this as any).cartItems.findIndex((item: CartItem) => item.key === key);
+		const self = this as any;
+		if (self.pendingCheckout) return;
+		const index = self.cartItems.findIndex((item: CartItem) => item.key === key);
 		if (index > -1) {
-			(this as any).cartItems.splice(index, 1);
+			self.cartItems.splice(index, 1);
+			writeCartStorage(self);
 		}
 	},
-	
+
 	updateQuantity(key: string, quantity: number) {
 		const self = this as any;
+		if (self.pendingCheckout) return;
 		const item = self.cartItems.find((item: CartItem) => item.key === key);
 		if (item) {
 			const others = self.productQtyInCart(item.id) - item.quantity;
 			if (quantity > 0 && others + quantity <= item.stock_qty) {
 				item.quantity = quantity;
+				writeCartStorage(self);
 			}
 		}
 	},
-	
+
 	incrementQuantity(key: string) {
 		const self = this as any;
+		if (self.pendingCheckout) return;
 		const item = self.cartItems.find((item: CartItem) => item.key === key);
 		if (item && self.productQtyInCart(item.id) < item.stock_qty) {
 			item.quantity++;
+			writeCartStorage(self);
 		}
 	},
-	
+
 	decrementQuantity(key: string) {
-		const item = (this as any).cartItems.find((item: CartItem) => item.key === key);
+		const self = this as any;
+		if (self.pendingCheckout) return;
+		const item = self.cartItems.find((item: CartItem) => item.key === key);
 		if (item) {
 			if (item.quantity > 1) {
 				item.quantity--;
+				writeCartStorage(self);
 			} else {
 				this.removeFromCart(key);
 			}
 		}
 	},
-	
+
 	clearCart() {
-		(this as any).cartItems = [];
+		const self = this as any;
+		if (self.pendingCheckout) return;
+		self.cartItems = [];
+		writeCartStorage(self);
 	},
 
 	// Task 19: Auto-populate products from queue entry
 	populateFromQueueEntry(queueEntry: any) {
+		const self = this as any;
+		if (self.pendingCheckout) return;
 		// Clear existing cart
-		(this as any).cartItems = [];
-		
+		self.cartItems = [];
+
 		// Add products from queue entry
 		if (queueEntry.products && Array.isArray(queueEntry.products)) {
 			for (const product of queueEntry.products) {
-				(this as any).cartItems.push({
+				self.cartItems.push({
 					key: makeLineKey(product.product_id),
 					id: product.product_id,
 					name: product.product_name || product.product_id,
@@ -92,5 +176,6 @@ export const actions = {
 				});
 			}
 		}
+		writeCartStorage(self);
 	},
 };

@@ -57,19 +57,23 @@
     </div>
 
     <template #footer>
-      <Button
-        label="Batal"
-        severity="secondary"
-        variant="outlined"
-        :disabled="submitting"
-        @click="visible = false"
-      />
-      <Button
-        label="Simpan"
-        :loading="submitting"
-        :disabled="submitting || !amount || !finalReason"
-        @click="onSubmit"
-      />
+      <div class="grid grid-cols-2 gap-2.5 w-full">
+        <Button
+          label="Batal"
+          severity="secondary"
+          variant="outlined"
+          fluid
+          :disabled="submitting"
+          @click="visible = false"
+        />
+        <Button
+          label="Simpan"
+          fluid
+          :loading="submitting"
+          :disabled="submitting || !amount || !finalReason"
+          @click="onSubmit"
+        />
+      </div>
     </template>
   </Dialog>
 </template>

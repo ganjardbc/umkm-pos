@@ -1,41 +1,119 @@
 <template>
-  <UiCard>
-    <template #header>
-      <div class="flex justify-between items-center">
-        <h3 class="text-lg font-semibold">{{ title }}</h3>
-        <Button
-          severity="secondary"
-          variant="outlined"
-          v-if="canExport"
-          icon="pi pi-download"
-          :loading="isExporting"
-          :disabled="isExporting"
-          @click="handleExport"
-        />
+  <UiCard class="h-full">
+    <div class="space-y-4">
+      <!-- Header -->
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div class="space-y-0.5 min-w-0">
+          <h3 class="text-base font-bold text-gray-900 dark:text-gray-50 truncate">
+            {{ title }}
+          </h3>
+          <p v-if="hasData" class="text-xs text-gray-500 dark:text-gray-400">
+            {{ sortedItems.length }} produk · {{ formatNumber(totalQty) }} item terjual
+          </p>
+          <p v-else class="text-xs text-gray-500 dark:text-gray-400">
+            Ranking produk berdasarkan performa penjualan.
+          </p>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <SelectButton
+            v-if="hasData"
+            v-model="sortBy"
+            :options="sortModes"
+            option-label="label"
+            option-value="value"
+            :allow-empty="false"
+            size="small"
+            aria-label="Urutkan produk"
+          />
+
+          <Button
+            v-if="canExport && hasData"
+            severity="secondary"
+            variant="outlined"
+            size="small"
+            icon="pi pi-download"
+            aria-label="Ekspor produk terlaris"
+            :loading="isExporting"
+            :disabled="isExporting"
+            @click="handleExport"
+          />
+        </div>
       </div>
-    </template>
-    
-    <!-- Loading State -->
-    <ChartLoadingState v-if="loading" />
 
-    <!-- Error State -->
-    <ChartErrorState v-else-if="error" :error="error" @retry="$emit('retry')" />
+      <!-- Loading State -->
+      <ChartLoadingState v-if="loading" message="Memuat produk terlaris..." />
 
-    <!-- Chart Canvas -->
-    <div v-else-if="data && data.length > 0" class="relative w-full" style="height: 320px;">
-      <canvas ref="chartCanvas"></canvas>
+      <!-- Error State -->
+      <ChartErrorState v-else-if="error" :error="error" @retry="emit('retry')" />
+
+      <!-- Leaderboard List -->
+      <div v-else-if="hasData" class="space-y-3">
+        <div
+          v-for="(item, index) in sortedItems"
+          :key="item.product_id || `${item.product_name}-${index}`"
+          class="space-y-1.5"
+        >
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+              <span
+                class="w-7 h-7 shrink-0 rounded-lg inline-flex items-center justify-center text-xs font-extrabold tabular-nums"
+                :class="rankBadgeClass(index)"
+              >
+                {{ index + 1 }}
+              </span>
+              <div class="min-w-0 flex-1">
+                <div
+                  class="text-sm font-semibold text-gray-900 dark:text-gray-50 truncate"
+                  :title="item.product_name"
+                >
+                  {{ item.product_name }}
+                </div>
+                <div class="text-[11px] text-gray-500 dark:text-gray-400 tabular-nums">
+                  <template v-if="sortBy === 'qty'">
+                    {{ formatCurrency(item.total_revenue) }} · {{ sharePercent(item) }}%
+                  </template>
+                  <template v-else>
+                    {{ formatNumber(item.total_qty) }} terjual · {{ sharePercent(item) }}%
+                  </template>
+                </div>
+              </div>
+            </div>
+
+            <div class="text-right shrink-0 tabular-nums">
+              <div class="text-sm font-extrabold text-gray-900 dark:text-gray-50">
+                {{ sortBy === 'qty' ? `${formatNumber(item.total_qty)} item` : formatCurrency(item.total_revenue) }}
+              </div>
+            </div>
+          </div>
+
+          <div class="pl-9.5">
+            <div class="h-1.5 w-full rounded-full bg-gray-100 dark:bg-dark overflow-hidden">
+              <div
+                class="h-full rounded-full transition-all duration-300"
+                :class="barClass(index)"
+                :style="{ width: `${barPercent(item)}%` }"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Empty State -->
+      <ChartEmptyState
+        v-else
+        icon="pi-chart-bar"
+        message="Belum ada penjualan produk pada rentang ini"
+        class="py-12"
+      />
     </div>
-
-    <!-- No Data State -->
-    <ChartEmptyState v-else icon="pi-chart-bar" class="py-28" />
   </UiCard>
 </template>
 
 <script setup lang="ts">
-import { isHasPermission } from '@/helpers/auth';
+import { computed, ref } from 'vue';
+import { getOutlet, isHasPermission } from '@/helpers/auth';
 import { EXPORT } from '@/modules/reports/services/rbac.ts';
-import { ref, watch, onMounted, onBeforeUnmount } from 'vue';
-import { Chart, registerables } from 'chart.js';
 import type { TopProductItem } from '../types/reports';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 import ChartLoadingState from './ChartLoadingState.vue';
@@ -43,235 +121,126 @@ import ChartErrorState from './ChartErrorState.vue';
 import ChartEmptyState from './ChartEmptyState.vue';
 import { exportTopProducts } from '@/modules/reports/services/api.ts';
 import { downloadFile } from '@umkm-pos/ui/helpers/download';
-import { getOutlet } from '@/helpers/auth.ts';
+import { showToast } from '@umkm-pos/ui/helpers/toast';
 
-// Register Chart.js components
-Chart.register(...registerables);
+type SortMode = 'qty' | 'revenue';
 
-// Props
 interface Props {
   data: TopProductItem[] | null;
   loading: boolean;
   error: string | null;
   title: string;
+  dateFrom?: string;
+  dateTo?: string;
 }
 
 const props = defineProps<Props>();
-
-// Emits
-defineEmits<{
+const emit = defineEmits<{
   retry: [];
 }>();
 
-// Refs
-const chartCanvas = ref<HTMLCanvasElement | null>(null);
-let chartInstance: Chart | null = null;
+const sortModes: { label: string; value: SortMode }[] = [
+  { label: 'Terlaris', value: 'qty' },
+  { label: 'Pendapatan', value: 'revenue' },
+];
+const sortBy = ref<SortMode>('qty');
 const isExporting = ref(false);
 
 const outlet = getOutlet();
-
 const canExport = isHasPermission(EXPORT);
 
+const hasData = computed(() => Boolean(props.data && props.data.length > 0));
+
+const sortedItems = computed(() => {
+  if (!props.data || props.data.length === 0) return [];
+  return [...props.data].sort((a, b) => {
+    if (sortBy.value === 'revenue') {
+      return Number(b.total_revenue || 0) - Number(a.total_revenue || 0);
+    }
+    return Number(b.total_qty || 0) - Number(a.total_qty || 0);
+  });
+});
+
+const totalQty = computed(() =>
+  sortedItems.value.reduce((sum, item) => sum + Number(item.total_qty || 0), 0),
+);
+
+const totalRevenue = computed(() =>
+  sortedItems.value.reduce((sum, item) => sum + Number(item.total_revenue || 0), 0),
+);
+
+const maxMetricValue = computed(() => {
+  if (!sortedItems.value.length) return 0;
+  return sortBy.value === 'revenue'
+    ? Number(sortedItems.value[0].total_revenue || 0)
+    : Number(sortedItems.value[0].total_qty || 0);
+});
+
+const barPercent = (item: TopProductItem): number => {
+  const max = maxMetricValue.value;
+  if (max <= 0) return 0;
+  const val = sortBy.value === 'revenue' ? Number(item.total_revenue || 0) : Number(item.total_qty || 0);
+  return Math.max(4, Math.round((val / max) * 100));
+};
+
+const sharePercent = (item: TopProductItem): number => {
+  const total = sortBy.value === 'revenue' ? totalRevenue.value : totalQty.value;
+  if (total <= 0) return 0;
+  const val = sortBy.value === 'revenue' ? Number(item.total_revenue || 0) : Number(item.total_qty || 0);
+  return Math.round((val / total) * 100);
+};
+
+const rankBadgeClass = (index: number): string => {
+  if (index === 0) return 'bg-amber-100 text-amber-700 dark:bg-amber-950/70 dark:text-amber-300';
+  if (index === 1) return 'bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-200';
+  if (index === 2) return 'bg-orange-100 text-orange-700 dark:bg-orange-950/70 dark:text-orange-300';
+  return 'bg-gray-100 text-gray-500 dark:bg-dark dark:text-gray-400';
+};
+
+const barClass = (index: number): string => {
+  if (index === 0) return 'bg-primary dark:bg-primary-400';
+  if (index <= 2) return 'bg-primary-400 dark:bg-primary-500';
+  return 'bg-gray-300 dark:bg-gray-600';
+};
+
+const formatCurrency = (value: number): string =>
+  new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(Number(value || 0));
+
+const formatNumber = (value: number): string =>
+  new Intl.NumberFormat('id-ID').format(Number(value || 0));
+
 const handleExport = async () => {
-  if (!props.data || props.data.length === 0) return;
-  
+  if (!hasData.value || isExporting.value) return;
+
   try {
     isExporting.value = true;
-    
-    // Use default date range (last 30 days)
     const end = new Date();
     const start = new Date();
     start.setDate(start.getDate() - 30);
-    
-    const params = {
-      date_from: start.toISOString().split('T')[0],
-      date_to: end.toISOString().split('T')[0],
+
+    const dateFrom = props.dateFrom || start.toISOString().split('T')[0];
+    const dateTo = props.dateTo || end.toISOString().split('T')[0];
+
+    const blob = await exportTopProducts({
+      date_from: dateFrom,
+      date_to: dateTo,
       outlet_id: outlet?.id,
       limit: 10,
-    };
-    
-    const blob = await exportTopProducts(params);
-    const timestamp = new Date().toISOString().split('T')[0];
-    downloadFile(blob, `Top_Products_${timestamp}.xlsx`);
+    });
+    downloadFile(blob, `Produk_Terlaris_${dateFrom}_${dateTo}.xlsx`);
   } catch (error) {
-    console.error('Export gagal:', error);
+    showToast({
+      type: 'error',
+      title: 'Gagal ekspor',
+      message: error instanceof Error ? error.message : 'Tidak dapat mengunduh produk terlaris.',
+    });
   } finally {
     isExporting.value = false;
   }
 };
-
-// Chart initialization
-const initializeChart = () => {
-  if (!chartCanvas.value || !props.data || props.data.length === 0) return;
-
-  // Destroy existing instance
-  if (chartInstance) {
-    chartInstance.destroy();
-    chartInstance = null;
-  }
-
-  try {
-    // Sort products in descending order by quantity sold
-    const sortedData = [...props.data].sort((a, b) => b.total_qty - a.total_qty);
-
-    // Prepare data for Chart.js
-    const labels = sortedData.map(item => {
-      // Truncate long product names
-      const maxLength = 30;
-      return item.product_name.length > maxLength
-        ? item.product_name.substring(0, maxLength) + '...'
-        : item.product_name;
-    });
-
-    const quantityData = sortedData.map(item => item.total_qty);
-    const revenueData = sortedData.map(item => item.total_revenue);
-
-    // Generate color gradient for bars
-    const colors = sortedData.map((_, index) => {
-      const hue = 210 - (index * 15); // Blue gradient
-      return `hsl(${hue}, 70%, 55%)`;
-    });
-
-    // Determine if mobile for responsive settings
-    const isMobile = window.innerWidth < 768;
-
-    // Create new chart
-    chartInstance = new Chart(chartCanvas.value, {
-      type: 'bar',
-      data: {
-        labels,
-        datasets: [
-          {
-            label: 'Jumlah Terjual',
-            data: quantityData,
-            backgroundColor: colors,
-            borderColor: colors.map(color => color.replace('55%', '45%')),
-            borderWidth: 1,
-            barThickness: isMobile ? 15 : 20,
-            maxBarThickness: isMobile ? 20 : 30,
-          },
-        ],
-      },
-      options: {
-        indexAxis: 'y', // Horizontal bar chart
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: {
-            display: false, // Hide legend for single dataset
-          },
-          tooltip: {
-            enabled: true,
-            backgroundColor: 'rgba(0, 0, 0, 0.8)',
-            titleColor: '#fff',
-            bodyColor: '#fff',
-            borderColor: '#ddd',
-            borderWidth: 1,
-            titleFont: {
-              size: isMobile ? 11 : 13,
-            },
-            bodyFont: {
-              size: isMobile ? 10 : 12,
-            },
-            callbacks: {
-              label: function(context) {
-                const index = context.dataIndex;
-                const quantity = quantityData[index];
-                const revenue = revenueData[index];
-
-                return [
-                  `Jumlah Terjual: ${new Intl.NumberFormat('id-ID').format(quantity)}`,
-                  `Pendapatan: ${new Intl.NumberFormat('id-ID', {
-                    style: 'currency',
-                    currency: 'IDR',
-                    minimumFractionDigits: 0,
-                  }).format(revenue)}`,
-                ];
-              },
-            },
-          },
-        },
-        scales: {
-          x: {
-            display: true,
-            title: {
-              display: !isMobile,
-              text: 'Jumlah Terjual',
-              font: {
-                size: 12,
-              },
-            },
-            ticks: {
-              font: {
-                size: isMobile ? 9 : 11,
-              },
-              callback: function(value) {
-                return new Intl.NumberFormat('id-ID', {
-                  notation: 'compact',
-                  compactDisplay: 'short',
-                }).format(value as number);
-              },
-            },
-            grid: {
-              display: true,
-            },
-          },
-          y: {
-            display: true,
-            title: {
-              display: false, // Hide y-axis title to save space
-            },
-            ticks: {
-              font: {
-                size: isMobile ? 9 : 11,
-              },
-            },
-            grid: {
-              display: false,
-            },
-          },
-        },
-        animation: {
-          duration: 750,
-          easing: 'easeInOutQuart',
-        },
-      },
-    });
-  } catch (err) {
-    console.error('Chart rendering error:', err);
-  }
-};
-
-// Watch for data changes
-watch(
-  () => [props.data, props.loading],
-  () => {
-    if (props.data && !props.loading) {
-      // Use nextTick to ensure DOM is updated
-      setTimeout(() => {
-        initializeChart();
-      }, 0);
-    }
-  },
-  { deep: true }
-);
-
-// Initialize on mount
-onMounted(() => {
-  if (props.data && !props.loading) {
-    initializeChart();
-  }
-});
-
-// Cleanup on unmount
-onBeforeUnmount(() => {
-  if (chartInstance) {
-    chartInstance.destroy();
-    chartInstance = null;
-  }
-});
 </script>
-
-<style scoped>
-/* Additional styles if needed */
-</style>

@@ -22,7 +22,11 @@
           </template>
 
           <div class="space-y-4">
-            <UiFormGroup label="Nama produk" variant="vertical">
+            <UiFormGroup
+              label="Nama produk"
+              variant="vertical"
+              :error="$form.name?.invalid ? $form.name.error?.message : undefined"
+            >
               <InputText
                 name="name"
                 type="text"
@@ -31,16 +35,8 @@
                 autofocus
                 fluid
               />
-              <Message
-                v-if="$form.name?.invalid"
-                severity="error"
-                size="small"
-                variant="simple"
-              >
-                {{ $form.name.error?.message }}
-              </Message>
               <small
-                v-else-if="mode === 'create' && slugify($form.name?.value ?? '')"
+                v-if="!$form.name?.invalid && mode === 'create' && slugify($form.name?.value ?? '')"
                 class="text-xs text-gray-400"
               >
                 Kode produk: {{ slugify($form.name?.value ?? '') }}
@@ -76,7 +72,11 @@
           </template>
 
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <UiFormGroup label="Harga jual" variant="vertical">
+            <UiFormGroup
+              label="Harga jual"
+              variant="vertical"
+              :error="$form.price?.invalid ? $form.price.error?.message : undefined"
+            >
               <InputNumber
                 name="price"
                 placeholder="Rp 0"
@@ -86,17 +86,13 @@
                 currency="IDR"
                 locale="id-ID"
               />
-              <Message
-                v-if="$form.price?.invalid"
-                severity="error"
-                size="small"
-                variant="simple"
-              >
-                {{ $form.price.error?.message }}
-              </Message>
             </UiFormGroup>
 
-            <UiFormGroup label="Modal" variant="vertical">
+            <UiFormGroup
+              label="Modal"
+              variant="vertical"
+              :error="$form.cost?.invalid ? $form.cost.error?.message : undefined"
+            >
               <InputNumber
                 name="cost"
                 placeholder="Rp 0"
@@ -106,14 +102,6 @@
                 currency="IDR"
                 locale="id-ID"
               />
-              <Message
-                v-if="$form.cost?.invalid"
-                severity="error"
-                size="small"
-                variant="simple"
-              >
-                {{ $form.cost.error?.message }}
-              </Message>
             </UiFormGroup>
           </div>
 
@@ -140,6 +128,7 @@
               v-if="mode === 'create'"
               label="Stok awal"
               variant="vertical"
+              :error="$form.stock_qty?.invalid ? $form.stock_qty.error?.message : undefined"
             >
               <InputNumber
                 name="stock_qty"
@@ -148,12 +137,12 @@
                 placeholder="0"
               />
               <Message
-                v-if="$form.stock_qty?.invalid"
-                severity="error"
+                v-if="!$form.stock_qty?.invalid && Number($form.stock_qty?.value ?? 0) === 0"
+                severity="warn"
                 size="small"
-                variant="simple"
+                icon="pi pi-exclamation-triangle"
               >
-                {{ $form.stock_qty.error?.message }}
+                Produk dengan stok 0 akan tampil sebagai "Habis" di kasir sampai stok ditambahkan.
               </Message>
             </UiFormGroup>
             <UiFormGroup
@@ -169,7 +158,11 @@
               </small>
             </UiFormGroup>
 
-            <UiFormGroup label="Batas stok menipis" variant="vertical">
+            <UiFormGroup
+              label="Batas stok menipis"
+              variant="vertical"
+              :error="$form.min_stock?.invalid ? $form.min_stock.error?.message : undefined"
+            >
               <InputNumber
                 name="min_stock"
                 fluid
@@ -179,14 +172,6 @@
               <small class="text-xs text-gray-400">
                 Produk ditandai "Stok Menipis" bila stok sama atau di bawah angka ini.
               </small>
-              <Message
-                v-if="$form.min_stock?.invalid"
-                severity="error"
-                size="small"
-                variant="simple"
-              >
-                {{ $form.min_stock.error?.message }}
-              </Message>
             </UiFormGroup>
           </div>
         </UiCard>
@@ -258,26 +243,11 @@
           </div>
         </UiCard>
 
-        <UiCard>
-          <template #header>
-            <h2 class="text-base font-semibold">
-              Status
-            </h2>
-          </template>
-
-          <label class="flex items-start justify-between gap-4 cursor-pointer">
-            <span>
-              <span class="block text-sm font-semibold">Produk aktif</span>
-              <span class="block text-xs text-gray-400">
-                Produk nonaktif tidak bisa dijual dan disembunyikan dari menu QR pelanggan.
-              </span>
-            </span>
-            <Checkbox
-              name="is_active"
-              binary
-            />
-          </label>
-        </UiCard>
+        <UiSwitchCard
+          name="is_active"
+          title="Aktif dijual"
+          description="Produk nonaktif tidak bisa dijual dan disembunyikan dari menu QR pelanggan."
+        />
       </div>
     </div>
 
@@ -310,6 +280,7 @@ import { zodResolver } from '@primevue/forms/resolvers/zod';
 import { useFileUpload } from '@umkm-pos/ui/composables/useFileUpload';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 import UiFormGroup from '@umkm-pos/ui/components/UiFormGroup.vue';
+import UiSwitchCard from '@umkm-pos/ui/components/UiSwitchCard.vue';
 import ProfitHint from '@/modules/product-lists/components/ProfitHint.vue';
 import OptionGroupsEditor from '@/modules/product-lists/components/OptionGroupsEditor.vue';
 import { validateOptionGroups, type OptionGroupInput } from '@/modules/product-lists/helpers/options.ts';

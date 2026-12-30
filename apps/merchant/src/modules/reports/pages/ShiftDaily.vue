@@ -1,6 +1,10 @@
 <template>
   <div class="w-full space-y-4">
-    <div class="flex flex-col md:flex-row md:items-center gap-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <h1 class="text-2xl font-extrabold tracking-tight text-gray-900 dark:text-gray-50">
+        Laporan Harian Kasir
+      </h1>
+
       <DatePicker
         v-model="date"
         :max-date="new Date()"
@@ -9,25 +13,19 @@
         :manual-input="false"
         placeholder="Pilih tanggal"
         show-icon
-        class="w-full"
+        class="w-full sm:w-56 shrink-0"
         @update:model-value="fetchReport"
-      />
-      <Button
-        v-if="report"
-        label="Bagikan"
-        icon="pi pi-share-alt"
-        severity="secondary"
-        variant="outlined"
-        @click="shareReport"
       />
     </div>
 
     <UiLoading v-if="loading" message="Memuat laporan..." />
 
-    <div v-else-if="report && report.shifts.length === 0" class="flex flex-col items-center py-16 text-gray-400">
-      <i class="pi pi-inbox mb-3 text-4xl" />
-      <p class="text-sm">Tidak ada kasir yang dibuka pada tanggal ini.</p>
-    </div>
+    <UiEmptyState
+      v-else-if="report && report.shifts.length === 0"
+      icon="pi pi-clock"
+      title="Tidak ada shift pada tanggal ini"
+      description="Pilih tanggal lain untuk melihat ringkasan shift kasir."
+    />
 
     <template v-else-if="report">
       <Message v-if="report.open_shifts" severity="info" icon="pi pi-lock">
@@ -36,44 +34,82 @@
 
       <ReportTotals :items="totalCards" />
 
-      <UiCard>
-        <h2 class="text-lg font-semibold">Per Kasir Dibuka</h2>
-        <DataTable :value="report.shifts" size="small" scrollable>
-          <Column header="Waktu">
-            <template #body="{ data }">
-              {{ formatRangeTime(data.start_time, data.end_time) }}
-              <div class="text-xs text-slate-400">{{ data.shift_owner?.name || '-' }}</div>
-            </template>
-          </Column>
-          <Column header="Kas Awal"><template #body="{ data }">{{ formatCash(data.opening_cash) }}</template></Column>
-          <Column header="Penjualan Tunai"><template #body="{ data }">{{ formatCash(data.cash_sales) }}</template></Column>
-          <Column header="Kas Masuk"><template #body="{ data }">{{ formatCash(data.cash_in) }}</template></Column>
-          <Column header="Kas Keluar"><template #body="{ data }">{{ formatCash(data.cash_out) }}</template></Column>
-          <Column header="Kas Akhir">
-            <template #body="{ data }">
-              {{ data.closed_by_system ? 'Tidak dihitung' : formatCash(data.closing_cash) }}
-            </template>
-          </Column>
-          <Column header="Selisih">
-            <template #body="{ data }">
-              <Tag
-                v-if="differenceSeverity(data.cash_difference)"
-                :value="formatCash(data.cash_difference)"
-                :severity="differenceSeverity(data.cash_difference) ?? undefined"
-              />
-              <span v-else>-</span>
-            </template>
-          </Column>
-          <Column header="Status">
-            <template #body="{ data }">
-              <Tag
-                :value="data.status === 'open' ? 'Buka' : data.closed_by_system ? 'Ditutup otomatis' : 'Tutup'"
-                :severity="data.status === 'open' ? 'success' : 'secondary'"
-              />
-            </template>
-          </Column>
-        </DataTable>
-      </UiCard>
+      <div class="space-y-3">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+          Per Kasir Dibuka ({{ report.shifts.length }})
+        </h2>
+
+        <div class="grid gap-3 md:grid-cols-2">
+          <UiCard
+            v-for="shift in report.shifts"
+            :key="shift.id || shift.start_time"
+          >
+            <div class="space-y-3">
+              <div class="flex items-start justify-between gap-3">
+                <div class="min-w-0 space-y-0.5">
+                  <div class="text-sm font-bold text-gray-900 dark:text-gray-50 truncate">
+                    {{ shift.shift_owner?.name || 'Kasir' }}
+                  </div>
+                  <div class="text-xs text-gray-500 dark:text-gray-400">
+                    {{ formatRangeTime(shift.start_time, shift.end_time) }}
+                  </div>
+                </div>
+
+                <Tag
+                  :value="shift.status === 'open' ? 'Buka' : shift.closed_by_system ? 'Ditutup otomatis' : 'Tutup'"
+                  :severity="shift.status === 'open' ? 'success' : 'secondary'"
+                  class="shrink-0"
+                />
+              </div>
+
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 rounded-xl bg-gray-50 dark:bg-dark p-3">
+                <div class="min-w-0">
+                  <div class="text-[11px] text-gray-500 dark:text-gray-400">Kas Awal</div>
+                  <div class="text-xs font-bold text-gray-900 dark:text-gray-50 truncate">
+                    {{ formatCash(shift.opening_cash) }}
+                  </div>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-[11px] text-gray-500 dark:text-gray-400">Penjualan Tunai</div>
+                  <div class="text-xs font-bold text-gray-900 dark:text-gray-50 truncate">
+                    {{ formatCash(shift.cash_sales) }}
+                  </div>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-[11px] text-gray-500 dark:text-gray-400">Kas Masuk</div>
+                  <div class="text-xs font-bold text-emerald-600 dark:text-emerald-400 truncate">
+                    {{ formatCash(shift.cash_in) }}
+                  </div>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-[11px] text-gray-500 dark:text-gray-400">Kas Keluar</div>
+                  <div class="text-xs font-bold text-red-600 dark:text-red-400 truncate">
+                    {{ formatCash(shift.cash_out) }}
+                  </div>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-[11px] text-gray-500 dark:text-gray-400">Kas Akhir</div>
+                  <div class="text-xs font-bold text-gray-900 dark:text-gray-50 truncate">
+                    {{ shift.closed_by_system ? 'Tidak dihitung' : formatCash(shift.closing_cash) }}
+                  </div>
+                </div>
+                <div class="min-w-0">
+                  <div class="text-[11px] text-gray-500 dark:text-gray-400">Selisih</div>
+                  <div class="mt-0.5">
+                    <Tag
+                      v-if="differenceSeverity(shift.cash_difference)"
+                      :value="formatCash(shift.cash_difference)"
+                      :severity="differenceSeverity(shift.cash_difference) ?? undefined"
+                      class="text-[10px]!"
+                    />
+                    <span v-else class="text-xs font-semibold text-gray-500 dark:text-gray-400">-</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </UiCard>
+        </div>
+      </div>
     </template>
   </div>
 </template>
@@ -89,6 +125,7 @@ import { showToast } from '@umkm-pos/ui/helpers/toast';
 import ReportTotals from '@/modules/reports/components/ReportTotals.vue';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 import UiLoading from '@umkm-pos/ui/components/UiLoading.vue';
+import UiEmptyState from '@umkm-pos/ui/components/UiEmptyState.vue';
 
 const outlet = getOutlet();
 const date = ref<Date | null>(new Date());
@@ -123,22 +160,6 @@ const fetchReport = async () => {
     });
   } finally {
     loading.value = false;
-  }
-};
-
-const shareReport = async () => {
-  const text = [
-    `Laporan Harian Kasir - ${outlet?.name || ''} - ${report.value.date}`,
-    ...totalCards.value.map((c) => `${c.label}: ${c.value}`),
-  ].join('\n');
-  try {
-    if (navigator.share) await navigator.share({ title: 'Laporan Harian Kasir', text });
-    else {
-      await navigator.clipboard.writeText(text);
-      showToast({ type: 'success', title: 'Sukses', message: 'Laporan disalin' });
-    }
-  } catch {
-    // user cancelled the share sheet
   }
 };
 

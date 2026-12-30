@@ -16,6 +16,7 @@ export { default as UiGlobalLoading } from './components/UiGlobalLoading.vue';
 export { default as UiLoading } from './components/UiLoading.vue';
 export { default as UiPagination } from './components/UiPagination.vue';
 export { default as UiPercentage } from './components/UiPercentage.vue';
+export { default as UiQtyStepper } from './components/UiQtyStepper.vue';
 export { default as UiSearch } from './components/UiSearch.vue';
 export { default as UiSidebarMenu } from './components/UiSidebarMenu.vue';
 export { default as UiSidebarMenuItem } from './components/UiSidebarMenuItem.vue';
@@ -23,11 +24,13 @@ export { default as UiSidebarMenuSectionHeader } from './components/UiSidebarMen
 export { default as UiSidebarProfile } from './components/UiSidebarProfile.vue';
 export { default as UiSidebarSubmenuContainer } from './components/UiSidebarSubmenuContainer.vue';
 export { default as UiSwitch } from './components/UiSwitch.vue';
+export { default as UiSwitchCard } from './components/UiSwitchCard.vue';
 export { default as UiToast } from './components/UiToast.vue';
 export { default as UiWrapIcon } from './components/UiWrapIcon.vue';
 
 // Composables
 export { useDarkMode } from './composables/useDarkMode';
+export type { ThemeMode } from './composables/useDarkMode';
 export { useFileUpload } from './composables/useFileUpload';
 export { useGlobalConfirm } from './composables/useGlobalConfirm';
 export { useGlobalLoading } from './composables/useGlobalLoading';

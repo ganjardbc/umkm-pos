@@ -1,80 +1,88 @@
 <template>
-  <div class="customer-layout customer-layout--dark">
-    <template v-if="isStartRoute">
-      <router-view />
-    </template>
+  <div class="customer-shell">
+    <div class="customer-shell__frame">
+      <template v-if="isStartRoute">
+        <router-view />
+      </template>
 
-    <template v-else>
-      <nav class="customer-layout__nav">
-        <div class="mx-auto flex h-16 w-full max-w-4xl items-center justify-between gap-3 px-4">
-          <template v-if="!isHomeRoute">
-            <div class="flex min-w-0 items-center gap-3">
+      <template v-else>
+        <!-- Sticky frosted mobile header -->
+        <header class="sticky top-0 z-20 h-14 border-b border-gray-200/80 bg-white/90 backdrop-blur-md dark:border-white/10 dark:bg-[#18181b]/90">
+          <div class="flex h-full items-center justify-between gap-2.5 px-3.5">
+            <template v-if="!isHomeRoute">
+              <div class="flex min-w-0 items-center gap-2">
+                <Button
+                  severity="secondary"
+                  text
+                  rounded
+                  icon="pi pi-arrow-left"
+                  size="small"
+                  aria-label="Kembali"
+                  @click="goBack"
+                />
+                <h1 class="truncate text-base font-extrabold text-gray-900 dark:text-gray-50">
+                  {{ pageTitle }}
+                </h1>
+              </div>
+            </template>
+
+            <template v-else>
+              <div class="flex min-w-0 items-center gap-2.5">
+                <UiLazyImage
+                  :src="outlet?.logo"
+                  :alt="outlet?.name"
+                  :fallback-text="outletInitial"
+                  class="h-9 w-9 shrink-0 rounded-xl bg-primary-50! text-primary dark:bg-primary-900! dark:text-primary-200"
+                  text-class="text-xs font-extrabold"
+                />
+                <div class="min-w-0">
+                  <p class="truncate text-sm font-extrabold text-gray-900 dark:text-gray-50 leading-tight">
+                    {{ outlet?.name || 'Menu Pelanggan' }}
+                  </p>
+                  <p class="truncate text-[11px] text-gray-500 dark:text-gray-400 leading-tight">
+                    Halo, {{ customerFirstName }}
+                  </p>
+                </div>
+              </div>
+            </template>
+
+            <div class="flex items-center gap-1.5 shrink-0">
               <Button
                 severity="secondary"
-                variant="outlined"
-                icon="pi pi-arrow-left"
+                text
+                rounded
+                icon="pi pi-sign-out"
                 size="small"
-                @click="goBack"
+                aria-label="Keluar dari sesi"
+                title="Keluar dari sesi"
+                @click="confirmExit"
               />
-              <h1 class="truncate text-lg font-semibold">{{ pageTitle }}</h1>
             </div>
-          </template>
-
-          <template v-else>
-            <div class="flex min-w-0 items-center gap-3">
-              <img
-                v-if="outlet?.logo"
-                :src="outlet.logo"
-                :alt="outlet?.name"
-                class="h-10 w-10 rounded object-cover"
-              >
-              <div
-                v-else
-                class="flex h-10 w-10 items-center justify-center rounded bg-gray-100 text-sm font-semibold text-primary dark:bg-dark-secondary dark:text-primary-400"
-              >
-                {{ outletInitial }}
-              </div>
-              <div class="min-w-0">
-                <p class="truncate text-base font-semibold">{{ outlet?.name || 'Katalog Pelanggan' }}</p>
-              </div>
-            </div>
-          </template>
-
-          <div class="flex items-center gap-2">
-            <div class="flex h-9 w-9 items-center justify-center rounded-full bg-gray-100 text-sm font-semibold text-gray-700 dark:bg-dark-secondary dark:text-slate-50">
-              {{ customerInitial }}
-            </div>
-            <Button
-              severity="danger"
-              variant="outlined"
-              icon="pi pi-sign-out"
-              size="small"
-              @click="resetToStart"
-            />
           </div>
-        </div>
-      </nav>
+        </header>
 
-      <main class="customer-layout__content" :class="contentPaddingClass">
-        <Message
-          v-if="showShiftClosedMessage"
-          severity="warn"
-          :closable="false"
-          class="mb-4"
-        >
-          Outlet belum menerima pesanan karena kasir belum dibuka.
-        </Message>
-        <router-view />
-      </main>
+        <main class="flex-1 px-4 py-4" :class="contentPaddingClass">
+          <Message
+            v-if="showShiftClosedMessage"
+            severity="warn"
+            icon="pi pi-info-circle"
+            :closable="false"
+            class="mb-4 text-xs!"
+          >
+            Kasir belum dibuka. Anda tetap bisa melihat menu, namun belum bisa memesan.
+          </Message>
+          <router-view />
+        </main>
 
-      <CustomerCartFooter
-        v-if="showCartFooter"
-        :items="catalogStore.cartItems"
-        :total="catalogStore.cartTotal"
-        :disabled="!catalogStore.isShiftOpen"
-        @open="goTo('customer-catalog-cart')"
-      />
-    </template>
+        <CustomerCartFooter
+          v-if="showCartFooter && catalogStore.cartItems.length > 0"
+          :items="catalogStore.cartItems"
+          :total="catalogStore.cartTotal"
+          :disabled="!catalogStore.isShiftOpen"
+          @open="goTo('customer-catalog-cart')"
+        />
+      </template>
+    </div>
   </div>
 </template>
 
@@ -82,9 +90,10 @@
 import { computed, onBeforeUnmount, onMounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { getErrorMessage } from '@umkm-pos/ui/helpers/utils';
-import { showToast } from '@umkm-pos/ui/helpers/toast';
+import { showConfirm, showToast } from '@umkm-pos/ui/helpers/toast';
 import { useCatalogStore } from '@/modules/customer-catalog/stores/index.ts';
 import CustomerCartFooter from '@/modules/customer-catalog/components/CustomerCartFooter.vue';
+import UiLazyImage from '@umkm-pos/ui/components/UiLazyImage.vue';
 
 const route = useRoute();
 const router = useRouter();
@@ -95,9 +104,10 @@ const isStartRoute = computed(() => route.name === 'customer-catalog-start');
 const isHomeRoute = computed(() => route.name === 'customer-catalog-home');
 const outlet = computed(() => catalogStore.session?.outlets || null);
 const outletInitial = computed(() => outlet.value?.name?.charAt(0)?.toUpperCase() || 'S');
-const customerInitial = computed(() =>
-  catalogStore.session?.customer_name?.charAt(0)?.toUpperCase() || 'C',
-);
+const customerFirstName = computed(() => {
+  const full = String(catalogStore.session?.customer_name || 'Tamu').trim();
+  return full.split(/\s+/)[0] || 'Tamu';
+});
 const showCartFooter = computed(() =>
   ['customer-catalog-home', 'customer-catalog-browse'].includes(String(route.name)),
 );
@@ -110,11 +120,12 @@ const pageTitle = computed(() => {
     'customer-catalog-cart': 'Keranjang',
     'customer-catalog-order': 'Detail Pesanan',
   };
-  return titles[String(route.name)] || 'Katalog Pelanggan';
+  return titles[String(route.name)] || 'Menu Pelanggan';
 });
 const contentPaddingClass = computed(() => {
-  if (showCartFooter.value) return 'pb-28';
-  return '';
+  if (showCartFooter.value && catalogStore.cartItems.length > 0) return 'pb-24';
+  if (route.name === 'customer-catalog-cart') return 'pb-24';
+  return 'pb-6';
 });
 
 const goTo = (name: string) => {
@@ -127,6 +138,17 @@ const goBack = () => {
     return;
   }
   goTo('customer-catalog-home');
+};
+
+const confirmExit = () => {
+  showConfirm({
+    header: 'Keluar dari sesi?',
+    message: 'Keranjang yang belum dipesan akan dikosongkan.',
+    rejectLabel: 'Batal',
+    acceptLabel: 'Keluar',
+    type: 'warn',
+    accept: resetToStart,
+  });
 };
 
 const resetToStart = () => {
@@ -183,23 +205,37 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-@import "tailwindcss";
-@import '@umkm-pos/ui/styles/themes.css';
-
-.customer-layout {
-  @apply relative min-h-dvh w-full bg-white text-slate-900 dark:text-slate-50;
+.customer-shell {
+  min-height: 100dvh;
+  width: 100%;
+  background-color: #f3f4f6;
 }
 
-.customer-layout--dark {
-  @apply dark:bg-dark dark:border-dark;
+:where(.dark, .dark *) .customer-shell {
+  background-color: #09090b;
 }
 
-.customer-layout__nav {
-  @apply sticky top-0 z-10 border-b border-gray-200 bg-white dark:border-white/10 dark:bg-dark;
+.customer-shell__frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  width: 100%;
+  max-width: 440px;
+  margin-left: auto;
+  margin-right: auto;
+  background-color: #f9fafb;
+  color: #0f172a;
 }
 
-.customer-layout__content {
-  @apply mx-auto w-full max-w-4xl px-4 py-4;
+:where(.dark, .dark *) .customer-shell__frame {
+  background-color: var(--dark-default, #0e0e0f);
+  color: #f8fafc;
 }
 
+@media (min-width: 441px) {
+  .customer-shell__frame {
+    box-shadow: 0 0 0 1px rgb(15 23 42 / 0.06), 0 16px 40px rgb(15 23 42 / 0.08);
+  }
+}
 </style>

@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc -b && vite build",
+    "check": "node --experimental-strip-types src/modules/cashier/helpers/cart.check.ts && node --experimental-strip-types src/modules/shift/helpers/summary.check.ts && node --experimental-strip-types src/modules/transaction/helpers/order.check.ts && node --experimental-strip-types src/modules/auth/helpers/register.check.ts",
     "preview": "vite preview",
     "new-module": "npx hygen module new"
   },

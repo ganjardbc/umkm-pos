@@ -22,7 +22,11 @@
           </template>
 
           <div class="space-y-4">
-            <UiFormGroup label="Nama outlet" variant="vertical">
+            <UiFormGroup
+              label="Nama outlet"
+              variant="vertical"
+              :error="$form.name?.invalid ? $form.name.error?.message : undefined"
+            >
               <InputText
                 name="name"
                 type="text"
@@ -31,37 +35,25 @@
                 autofocus
                 fluid
               />
-              <Message
-                v-if="$form.name?.invalid"
-                severity="error"
-                size="small"
-                variant="simple"
-              >
-                {{ $form.name.error?.message }}
-              </Message>
               <small
-                v-else-if="mode === 'create' && slugify($form.name?.value ?? '')"
+                v-if="!$form.name?.invalid && mode === 'create' && slugify($form.name?.value ?? '')"
                 class="text-xs text-gray-400"
               >
                 Kode outlet: {{ slugify($form.name?.value ?? '') }}
               </small>
             </UiFormGroup>
 
-            <UiFormGroup label="Lokasi" variant="vertical">
+            <UiFormGroup
+              label="Lokasi"
+              variant="vertical"
+              :error="$form.location?.invalid ? $form.location.error?.message : undefined"
+            >
               <Textarea
                 name="location"
                 rows="3"
                 placeholder="Alamat outlet"
                 fluid
               />
-              <Message
-                v-if="$form.location?.invalid"
-                severity="error"
-                size="small"
-                variant="simple"
-              >
-                {{ $form.location.error?.message }}
-              </Message>
             </UiFormGroup>
 
             <UiFormGroup label="Kode rahasia pelanggan" variant="vertical">
@@ -92,19 +84,6 @@
           </template>
 
           <div class="space-y-4">
-            <label class="flex items-start justify-between gap-4 cursor-pointer">
-              <span>
-                <span class="block text-sm font-semibold">Wajibkan buka/tutup kasir</span>
-                <span class="block text-xs text-gray-400">
-                  Bila dimatikan, kasir langsung berjualan tanpa membuka kasir dan kas tidak dicatat. Tidak bisa dimatikan selama kasir sedang buka.
-                </span>
-              </span>
-              <Checkbox
-                name="shift_required"
-                binary
-              />
-            </label>
-
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <UiFormGroup label="Batas kas keluar harian" variant="vertical">
                 <InputNumber
@@ -121,26 +100,43 @@
                 </small>
               </UiFormGroup>
 
-              <UiFormGroup label="Tutup kasir otomatis" variant="vertical">
+              <UiFormGroup
+                label="Tutup kasir otomatis"
+                variant="vertical"
+                :error="$form.auto_close_time?.invalid ? $form.auto_close_time.error?.message : undefined"
+              >
                 <InputText
                   name="auto_close_time"
                   placeholder="Contoh: 23:00"
                   maxlength="5"
                   fluid
                 />
-                <Message
-                  v-if="$form.auto_close_time?.invalid"
-                  severity="error"
-                  size="small"
-                  variant="simple"
-                >
-                  {{ $form.auto_close_time.error?.message }}
-                </Message>
-                <small v-else class="text-xs text-gray-400">
+                <small v-if="!$form.auto_close_time?.invalid" class="text-xs text-gray-400">
                   Jam:menit, waktu server. Kosongkan bila mati. Kasir yang masih buka ditutup tanpa kas akhir, jadi selisih tidak dihitung.
                 </small>
               </UiFormGroup>
             </div>
+          </div>
+        </UiCard>
+
+        <UiCard>
+          <template #header>
+            <h2 class="text-base font-semibold">
+              Pengaturan
+            </h2>
+          </template>
+
+          <div class="space-y-3">
+            <UiSwitchCard
+              name="is_active"
+              title="Outlet aktif"
+              description="Outlet nonaktif tidak bisa dipakai berjualan."
+            />
+            <UiSwitchCard
+              name="shift_required"
+              title="Wajibkan buka/tutup kasir"
+              description="Bila dimatikan, kasir langsung berjualan tanpa membuka kasir dan kas tidak dicatat. Tidak bisa dimatikan selama kasir sedang buka."
+            />
           </div>
         </UiCard>
       </div>
@@ -194,27 +190,6 @@
             </p>
           </div>
         </UiCard>
-
-        <UiCard>
-          <template #header>
-            <h2 class="text-base font-semibold">
-              Status
-            </h2>
-          </template>
-
-          <label class="flex items-start justify-between gap-4 cursor-pointer">
-            <span>
-              <span class="block text-sm font-semibold">Outlet aktif</span>
-              <span class="block text-xs text-gray-400">
-                Outlet nonaktif tidak bisa dipakai berjualan.
-              </span>
-            </span>
-            <Checkbox
-              name="is_active"
-              binary
-            />
-          </label>
-        </UiCard>
       </div>
     </div>
 
@@ -247,6 +222,7 @@ import { zodResolver } from '@primevue/forms/resolvers/zod';
 import { useFileUpload } from '@umkm-pos/ui/composables/useFileUpload';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 import UiFormGroup from '@umkm-pos/ui/components/UiFormGroup.vue';
+import UiSwitchCard from '@umkm-pos/ui/components/UiSwitchCard.vue';
 import { slugify } from '@/modules/product-lists/helpers/slug.ts';
 import { showToast } from '@umkm-pos/ui/helpers/toast';
 

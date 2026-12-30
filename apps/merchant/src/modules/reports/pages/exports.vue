@@ -1,25 +1,28 @@
 <template>
   <div class="w-full space-y-4">
-    <!-- Page Header -->
-    <DatePicker
-      v-model="dateRange"
-      selection-mode="range"
-      :max-date="new Date()"
-      date-format="yy-mm-dd"
-      show-button-bar
-      :manual-input="false"
-      placeholder="Pilih rentang tanggal"
-      showIcon
-      class="w-full"
-    />
-    <!-- <div class="flex flex-col lg:flex-row lg:justify-between lg:items-center gap-4">
-      <h1 class="flex-1 text-lg font-bold">Reports</h1>
-
-      <div class="flex flex-col lg:flex-row gap-4">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div>
+        <h1 class="text-2xl font-extrabold tracking-tight text-gray-900 dark:text-gray-50">
+          Ekspor Laporan
+        </h1>
+        <p class="text-xs text-gray-500 dark:text-gray-400">
+          Pilih rentang tanggal untuk mengunduh laporan dalam format file.
+        </p>
       </div>
-    </div> -->
 
-    <!-- Validation Error Message -->
+      <DatePicker
+        v-model="dateRange"
+        selection-mode="range"
+        :max-date="new Date()"
+        date-format="yy-mm-dd"
+        show-button-bar
+        :manual-input="false"
+        placeholder="Pilih rentang tanggal"
+        show-icon
+        class="w-full sm:w-72 shrink-0"
+      />
+    </div>
+
     <Message
       v-if="dateRangeError"
       severity="error"
@@ -31,46 +34,51 @@
 
     <!-- Report Cards Grid -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-      <!-- Sales Summary Card -->
       <ReportCard
         title="Ringkasan Penjualan"
         description="Total pendapatan, transaksi, dan rata-rata nilai pesanan"
+        icon="pi-chart-bar"
+        badge-class="bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400"
         :loading="summaryLoading"
         :error="summaryError"
         @download="downloadSummary"
       />
 
-      <!-- Daily Reports Card -->
       <ReportCard
         title="Laporan Harian"
         description="Tren penjualan harian dan data transaksi"
+        icon="pi-calendar"
+        badge-class="bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400"
         :loading="dailyLoading"
         :error="dailyError"
         @download="downloadDaily"
       />
 
-      <!-- Top Products Card -->
       <ReportCard
         title="Produk Terlaris"
         description="Produk terlaris berdasarkan pendapatan (10 Teratas)"
+        icon="pi-star"
+        badge-class="bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400"
         :loading="productsLoading"
         :error="productsError"
         @download="downloadTopProducts"
       />
 
-      <!-- Outlet Comparison Card -->
       <ReportCard
         title="Perbandingan Outlet"
         description="Pendapatan dan jumlah transaksi per outlet"
+        icon="pi-building"
+        badge-class="bg-purple-50 text-purple-600 dark:bg-purple-950/50 dark:text-purple-400"
         :loading="outletsLoading"
         :error="outletsError"
         @download="downloadOutletComparison"
       />
 
-      <!-- Transaction Report Card -->
       <ReportCard
         title="Laporan Transaksi"
         description="Riwayat transaksi detail dengan metode pembayaran dan status"
+        icon="pi-receipt"
+        badge-class="bg-teal-50 text-teal-600 dark:bg-teal-950/50 dark:text-teal-400"
         :loading="transactionsLoading"
         :error="transactionsError"
         @download="downloadTransactions"

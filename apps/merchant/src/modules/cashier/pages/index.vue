@@ -17,10 +17,14 @@
     />
   </div>
 
-  <!-- No Active Shift -->
+  <!-- Locked Screen: shift not open, or held by someone else -->
   <OpenShift
-    v-else-if="shiftRequired && !isShiftOpen"
+    v-else-if="shiftRequired && (!isShiftOpen || !isShiftUserCanManage)"
+    :mode="isShiftOpen ? 'taken' : 'open'"
+    :shift-owner-name="currentShift?.shift_owner?.name || ''"
+    :shift-start-time="currentShift?.start_time || ''"
     @shift-opened="fetchOutletShift"
+    @reload="retryFetchShift"
   />
 
   <div
@@ -33,11 +37,8 @@
   >
     <!-- POS Product -->
     <div class="pos__content">
-      <!-- Status bar: only when the outlet requires opening the cashier -->
-      <CashierShiftBar v-if="shiftRequired && isShiftOpen" />
-
-      <!-- Warning Shift -->
-      <ShiftStatus />
+      <!-- Unified header: title + compact shift status pill & quick actions -->
+      <CashierShiftBar :show-status="shiftRequired && isShiftOpen" />
 
       <!-- Products Tab -->
       <CashierProduct
@@ -48,12 +49,14 @@
     <!-- POS Cart -->
     <CashierCart
       :is-user-in-shift="!shiftRequired || isShiftUserCanManage"
-      :shift-id="currentShift?.id"
-      :outlet-id="currentShift?.outlet_id"
+      :shift-id="isShiftOpen ? currentShift?.id : ''"
+      :outlet-id="outlet?.id || currentShift?.outlet_id"
       :target-transaction-id="targetTransactionId"
+      :target-order-label="targetOrderLabel"
       class="pos__cart"
       @checkout-success="onCheckoutSuccess"
       @add-items-success="onAddItemsSuccess"
+      @cancel-add-items="onCancelAddItems"
     />
   </div>
 </template>
@@ -67,7 +70,6 @@ import { useAuthStore } from '@/modules/auth/stores/index.ts';
 import { useShift } from '@/modules/shift/composables/useShift.ts';
 import { getOutletShift } from '@/modules/shift/services/api.ts';
 import { useCashierStore } from '@/modules/cashier/stores';
-import ShiftStatus from '@/modules/transaction/components/ShiftStatus.vue';
 import CashierShiftBar from '@/modules/cashier/components/ShiftBar.vue';
 import CashierCart from '@/modules/cashier/components/Cart.vue';
 import CashierProduct from '@/modules/cashier/components/Product.vue';
@@ -80,9 +82,18 @@ const route = useRoute();
 const router = useRouter();
 
 const targetTransactionId = computed(() => (route.query.add_to as string) || '');
+const targetOrderLabel = computed(() => {
+  const code = (route.query.order_code as string) || '';
+  if (code) return code;
+  return targetTransactionId.value ? `#${targetTransactionId.value.slice(0, 8)}` : '';
+});
 
 const onAddItemsSuccess = () => {
   router.push(`/transaction/detail/${targetTransactionId.value}`);
+};
+
+const onCancelAddItems = () => {
+  router.replace({ path: '/cashier' });
 };
 
 // Device type
@@ -121,8 +132,17 @@ const shiftLoadError = ref(false);
 const fetchOutletShift = async () => {
   shiftLoadError.value = false;
   try {
-    const response = await getOutletShift(outlet.id);
-    const shiftData = response?.data?.data || {};
+    let shiftData: any = {};
+    try {
+      const response = await getOutletShift(outlet.id);
+      shiftData = response?.data?.data || {};
+    } catch (error: any) {
+      if (error?.response?.status === 404) {
+        // Outlet has never had a shift: treat 404 as "no active shift".
+        return;
+      }
+      throw error;
+    }
     if (shiftData?.id) {
       await fetchShift({ shiftId: shiftData.id });
       await fetchShiftParticipants({ shiftId: shiftData.id });
@@ -141,6 +161,7 @@ const retryFetchShift = () => {
 };
 
 onMounted(() => {
+  posStore.hydrate();
   fetchShiftSetting(outlet.id).finally(() => { isSettingLoaded.value = true; });
   fetchOutletShift();
 });
@@ -164,12 +185,12 @@ onMounted(() => {
 }
 
 .pos__content {
-  @apply relative flex-1 space-y-4;
+  @apply relative flex-1 min-w-0 space-y-4;
 }
 
 .pos__cart {
-  @apply sticky right-0 flex-1;
-  top: 72px;
-  height: max(100vh - 90px);
+  @apply sticky right-0 self-start;
+  top: 80px;
+  height: calc(100dvh - 104px);
 }
 </style>

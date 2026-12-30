@@ -2,7 +2,6 @@ import {
   PROFILE_READ,
   PASSWORD_UPDATE,
   EMAIL_UPDATE,
-  SITE_UPDATE,
   ACCOUNT_DEACTIVATE,
 } from '@/modules/settings/services/rbac.ts';
 
@@ -52,13 +51,5 @@ export const LIST_MENU = [
     permission: ACCOUNT_DEACTIVATE,
     icon: 'pi pi-exclamation-triangle',
     color: 'text-red-500',
-  },
-  {
-    label: 'Pengaturan Situs',
-    description: 'Mode gelap, bahasa, zona waktu',
-    route: 'settings-site-settings',
-    permission: SITE_UPDATE,
-    icon: 'pi pi-palette',
-    color: 'text-orange-500',
   },
 ];

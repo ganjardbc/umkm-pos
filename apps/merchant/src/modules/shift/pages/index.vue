@@ -1,34 +1,27 @@
 <template>
   <div class="w-full space-y-4">
-    <!-- Tabs -->
-    <Tabs v-model:value="activeTab">
-      <TabList class="bg-transparent!">
-        <Tab value="current-shift">Hari Ini</Tab>
-        <Tab value="shift-histories">Riwayat</Tab>
-      </TabList>
-    </Tabs>
+    <div class="flex items-center justify-between gap-4">
+      <h1 class="text-2xl font-extrabold tracking-tight text-gray-900 dark:text-gray-50">
+        Shift
+      </h1>
+      <Button
+        severity="secondary"
+        variant="outlined"
+        icon="pi pi-history"
+        size="small"
+        label="Riwayat"
+        @click="router.push({ name: `${PREFIX_ROUTE_NAME}-history` })"
+      />
+    </div>
 
-    <CurrentShift v-if="activeTab === 'current-shift'" />
-    <HistoryShift v-if="activeTab === 'shift-histories'" />
+    <CurrentShift />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue';
-import { useRoute, useRouter } from 'vue-router';
+import { useRouter } from 'vue-router';
+import { PREFIX_ROUTE_NAME } from '@/modules/shift/services/constants.ts';
 import CurrentShift from './CurrentShift.vue';
-import HistoryShift from './HistoryShift.vue';
 
-const route = useRoute();
 const router = useRouter();
-
-const activeTab = computed({
-  get: () => (route.query.tab as string) || 'current-shift',
-  set: (value: string) => {
-    router.push({ query: { ...route.query, tab: value } });
-  },
-});
 </script>
-
-<style scoped>
-</style>

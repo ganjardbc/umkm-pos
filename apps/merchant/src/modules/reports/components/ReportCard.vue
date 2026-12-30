@@ -1,28 +1,41 @@
 <template>
-  <UiCard class="bg-white dark:bg-dark-secondary! rounded-lg shadow">
-    <!-- Header -->
-    <div class="flex flex-col lg:flex-row lg:justify-between lg:items-start gap-4">
-      <div class="flex-1">
-        <h3 class="text-lg font-semibold">{{ title }}</h3>
-        <p class="text-sm text-gray-400 mt-1">{{ description }}</p>
+  <UiCard interactive>
+    <div class="flex items-start gap-3.5">
+      <div
+        class="w-11 h-11 shrink-0 rounded-xl flex items-center justify-center"
+        :class="badgeClass"
+      >
+        <i :class="['pi', icon, 'text-lg!']" />
       </div>
+
+      <div class="min-w-0 flex-1">
+        <h3 class="text-sm font-bold text-gray-900 dark:text-gray-50">
+          {{ title }}
+        </h3>
+        <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5 leading-relaxed">
+          {{ description }}
+        </p>
+      </div>
+
       <Button
-        :label="isLoading ? 'Mengunduh...' : 'Download'"
+        :label="isLoading ? 'Mengunduh...' : 'Unduh'"
         icon="pi pi-download"
+        size="small"
+        severity="secondary"
+        variant="outlined"
         :loading="isLoading"
         :disabled="isLoading || !!error"
+        class="shrink-0 whitespace-nowrap"
         @click="handleDownload"
-        class="whitespace-nowrap"
       />
     </div>
 
-    <!-- Error Message -->
     <Message
       v-if="error"
       severity="error"
       size="small"
       variant="simple"
-      class="mb-4"
+      class="mt-2"
     >
       {{ error }}
     </Message>
@@ -38,11 +51,15 @@ import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 interface Props {
   title: string;
   description: string;
+  icon?: string;
+  badgeClass?: string;
   loading?: boolean;
   error?: string | null;
 }
 
 const props = withDefaults(defineProps<Props>(), {
+  icon: 'pi-file-excel',
+  badgeClass: 'bg-primary-50 text-primary dark:bg-primary-900 dark:text-primary-200',
   loading: false,
   error: null,
 });
@@ -57,5 +74,3 @@ const handleDownload = async () => {
   emit('download');
 };
 </script>
-
-<style scoped></style>
