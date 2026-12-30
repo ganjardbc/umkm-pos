@@ -28,26 +28,39 @@
             <h2 class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
               Penjualan Harian
             </h2>
-            <DataTable :value="daily" size="small" scrollable>
-              <template #empty>
-                <div class="py-6 text-center text-sm text-gray-400">
-                  Belum ada transaksi pada rentang ini.
+
+            <div
+              v-if="daily.length === 0"
+              class="py-8 text-center text-sm text-gray-400"
+            >
+              Belum ada transaksi pada rentang ini.
+            </div>
+
+            <div v-else class="divide-y divide-gray-100 dark:divide-gray-800">
+              <div
+                v-for="row in daily"
+                :key="row.report_date"
+                class="flex items-center justify-between gap-3 py-3 first:pt-1 last:pb-0"
+              >
+                <div class="flex items-center gap-3 min-w-0">
+                  <div class="w-9 h-9 shrink-0 rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400 flex items-center justify-center">
+                    <i class="pi pi-calendar text-sm!" />
+                  </div>
+                  <div class="min-w-0">
+                    <div class="text-sm font-semibold text-gray-900 dark:text-gray-50 truncate">
+                      {{ formatDate(row.report_date) }}
+                    </div>
+                    <div class="text-xs text-gray-500 dark:text-gray-400">
+                      {{ row.total_transactions }} transaksi
+                    </div>
+                  </div>
                 </div>
-              </template>
-              <Column header="Tanggal">
-                <template #body="{ data }">
-                  <span class="font-medium">{{ formatDate(data.report_date) }}</span>
-                </template>
-              </Column>
-              <Column header="Transaksi" field="total_transactions" />
-              <Column header="Penjualan">
-                <template #body="{ data }">
-                  <span class="font-semibold text-gray-900 dark:text-gray-50">
-                    {{ formatPrice(data.total_sales) }}
-                  </span>
-                </template>
-              </Column>
-            </DataTable>
+
+                <div class="text-sm font-bold text-gray-900 dark:text-gray-50 shrink-0">
+                  {{ formatPrice(row.total_sales) }}
+                </div>
+              </div>
+            </div>
           </div>
         </UiCard>
 
@@ -56,36 +69,46 @@
             <h2 class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
               Produk Terlaris
             </h2>
-            <DataTable :value="products" size="small" scrollable>
-              <template #empty>
-                <div class="py-6 text-center text-sm text-gray-400">
-                  Belum ada penjualan produk pada rentang ini.
-                </div>
-              </template>
-              <Column header="#" class="w-12">
-                <template #body="{ index }">
+
+            <div
+              v-if="products.length === 0"
+              class="py-8 text-center text-sm text-gray-400"
+            >
+              Belum ada penjualan produk pada rentang ini.
+            </div>
+
+            <div v-else class="divide-y divide-gray-100 dark:divide-gray-800">
+              <div
+                v-for="(item, index) in products"
+                :key="item.product_id || item.product_name || index"
+                class="flex items-center justify-between gap-3 py-3 first:pt-1 last:pb-0"
+              >
+                <div class="flex items-center gap-3 min-w-0">
                   <span
-                    class="inline-flex w-6 h-6 items-center justify-center rounded-full text-xs font-bold"
+                    class="inline-flex w-8 h-8 shrink-0 items-center justify-center rounded-xl text-xs font-extrabold"
                     :class="
                       index < 3
                         ? 'bg-primary-50 text-primary dark:bg-primary-900 dark:text-primary-200'
-                        : 'text-gray-400'
+                        : 'bg-gray-100 text-gray-500 dark:bg-dark dark:text-gray-400'
                     "
                   >
-                    {{ index + 1 }}
+                    #{{ index + 1 }}
                   </span>
-                </template>
-              </Column>
-              <Column header="Produk" field="product_name" />
-              <Column header="Terjual" field="total_qty" />
-              <Column header="Pendapatan">
-                <template #body="{ data }">
-                  <span class="font-semibold text-gray-900 dark:text-gray-50">
-                    {{ formatPrice(data.total_revenue) }}
-                  </span>
-                </template>
-              </Column>
-            </DataTable>
+                  <div class="min-w-0">
+                    <div class="text-sm font-semibold text-gray-900 dark:text-gray-50 truncate">
+                      {{ item.product_name }}
+                    </div>
+                    <div class="text-xs text-gray-500 dark:text-gray-400">
+                      {{ item.total_qty }} terjual
+                    </div>
+                  </div>
+                </div>
+
+                <div class="text-sm font-bold text-gray-900 dark:text-gray-50 shrink-0">
+                  {{ formatPrice(item.total_revenue) }}
+                </div>
+              </div>
+            </div>
           </div>
         </UiCard>
       </div>
