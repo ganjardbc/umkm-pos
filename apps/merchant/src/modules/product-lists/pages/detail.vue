@@ -159,49 +159,57 @@
             @input="searchStock"
           />
 
-          <div class="overflow-hidden">
-            <DataTable :value="stockLogs" :loading="loadingStockLogs" size="small" scrollable>
-              <template #empty>
-                <span class="w-full text-center flex justify-center py-6 text-sm text-gray-400">
-                  Belum ada riwayat stok.
-                </span>
-              </template>
-              <Column field="no" header="No" class="w-16">
-                <template #body="slotProps">
-                  {{ getNoTable(slotProps.index, stockPagination.page, stockPagination.rows) }}
-                </template>
-              </Column>
-              <Column field="change_qty" header="Perubahan">
-                <template #body="slotProps">
-                  <Tag
-                    :value="`${slotProps.data.change_qty > 0 ? '+' : ''}${slotProps.data.change_qty}`"
-                    :severity="slotProps.data.change_qty > 0 ? 'success' : 'danger'"
-                  />
-                </template>
-              </Column>
-              <Column field="stock_qty" header="Stok Akhir">
-                <template #body="slotProps">
-                  <span class="font-semibold">{{ slotProps.data?.stock_after ?? '-' }}</span>
-                </template>
-              </Column>
-              <Column field="reason" header="Alasan">
-                <template #body="slotProps">
-                  {{ slotProps.data.reason || '-' }}
-                </template>
-              </Column>
-              <Column field="created_at" header="Waktu">
-                <template #body="slotProps">
-                  <span class="text-xs text-gray-500 dark:text-gray-400">
-                    {{ formatDateTime(slotProps.data.created_at) }}
-                  </span>
-                </template>
-              </Column>
-            </DataTable>
-            <UiPagination
-              v-model="stockPagination"
-              @page="onStockPageChange"
-            />
+          <div v-if="loadingStockLogs" class="flex justify-center py-6">
+            <i class="pi pi-spin pi-spinner text-xl text-gray-400" />
           </div>
+
+          <div
+            v-else-if="stockLogs.length === 0"
+            class="py-8 text-center text-sm text-gray-400"
+          >
+            Belum ada riwayat stok.
+          </div>
+
+          <div v-else class="divide-y divide-gray-100 dark:divide-gray-800">
+            <div
+              v-for="log in stockLogs"
+              :key="log.id"
+              class="flex items-center justify-between gap-3 py-3 first:pt-1 last:pb-0"
+            >
+              <div class="flex items-center gap-3 min-w-0">
+                <div
+                  class="w-10 h-10 shrink-0 rounded-xl flex items-center justify-center text-xs font-extrabold"
+                  :class="
+                    log.change_qty > 0
+                      ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400'
+                      : 'bg-red-50 text-red-600 dark:bg-red-950/50 dark:text-red-400'
+                  "
+                >
+                  {{ log.change_qty > 0 ? `+${log.change_qty}` : log.change_qty }}
+                </div>
+                <div class="min-w-0">
+                  <div class="text-sm font-medium text-gray-900 dark:text-gray-50 truncate">
+                    {{ log.reason || 'Penyesuaian stok' }}
+                  </div>
+                  <div class="text-xs text-gray-500 dark:text-gray-400">
+                    {{ formatDateTime(log.created_at) }}
+                  </div>
+                </div>
+              </div>
+
+              <div class="text-right shrink-0">
+                <div class="text-[11px] text-gray-400">Stok akhir</div>
+                <div class="text-sm font-bold text-gray-900 dark:text-gray-50">
+                  {{ log.stock_after ?? '-' }}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <UiPagination
+            v-model="stockPagination"
+            @page="onStockPageChange"
+          />
         </div>
       </UiCard>
     </template>
@@ -217,7 +225,7 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import { getErrorMessage, getCurrency, formatDateTime, getNoTable } from '@umkm-pos/ui/helpers/utils';
+import { getErrorMessage, getCurrency, formatDateTime } from '@umkm-pos/ui/helpers/utils';
 import { showToast } from '@umkm-pos/ui/helpers/toast';
 import { showLoading, hideLoading } from '@umkm-pos/ui/helpers/loading';
 import { isHasPermission, getOutlet } from '@/helpers/auth.ts';
@@ -264,7 +272,7 @@ const fetchDetail = async () => {
 };
 
 // Fetch Stock Logs
-const stockLogs = ref([]);
+const stockLogs = ref<any[]>([]);
 const loadingStockLogs = ref(false);
 const stockPagination = ref({
   page: 1,
