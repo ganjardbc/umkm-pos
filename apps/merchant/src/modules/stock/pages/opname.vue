@@ -59,12 +59,32 @@
           >
             {{ row.counted - row.system > 0 ? '+' : '' }}{{ row.counted - row.system }}
           </span>
-          <InputNumber
-            v-model="row.counted"
-            :min="0"
-            placeholder="Hitung"
-            input-class="w-24 text-right"
-          />
+          <div class="flex items-center gap-1.5 shrink-0">
+            <UiQtyStepper
+              :value="row.counted"
+              :min="0"
+              editable
+              placeholder="Hitung"
+              :disabled="saving"
+              :decrement-label="`Kurangi hitung ${row.name}`"
+              :increment-label="`Tambah hitung ${row.name}`"
+              :input-label="`Jumlah fisik ${row.name}`"
+              @update:value="(val) => (row.counted = val)"
+              @decrement="decrementRow(row)"
+              @increment="incrementRow(row)"
+            />
+            <Button
+              v-if="row.counted !== null"
+              icon="pi pi-times"
+              severity="secondary"
+              variant="text"
+              rounded
+              size="small"
+              aria-label="Kosongkan hitungan"
+              :disabled="saving"
+              @click="row.counted = null"
+            />
+          </div>
         </div>
       </UiCard>
     </div>
@@ -78,6 +98,7 @@ import { showToast, showConfirm } from '@umkm-pos/ui/helpers/toast';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 import UiSearch from '@umkm-pos/ui/components/UiSearch.vue';
 import UiLoading from '@umkm-pos/ui/components/UiLoading.vue';
+import UiQtyStepper from '@umkm-pos/ui/components/UiQtyStepper.vue';
 import { getOutlet } from '@/helpers/auth.ts';
 import { getListInventory, postStockOpname } from '@/modules/stock/services/api.ts';
 
@@ -98,6 +119,16 @@ const filteredRows = computed(() => {
   return q ? rows.value.filter((row) => row.name.toLowerCase().includes(q)) : rows.value;
 });
 const countedRows = computed(() => rows.value.filter((row) => row.counted !== null));
+
+const decrementRow = (row: Row) => {
+  const base = row.counted === null ? row.system : row.counted;
+  row.counted = Math.max(0, base - 1);
+};
+
+const incrementRow = (row: Row) => {
+  const base = row.counted === null ? row.system : row.counted;
+  row.counted = base + 1;
+};
 
 // The inventory endpoint caps a page at 100, so walk every page.
 const fetchAll = async () => {
