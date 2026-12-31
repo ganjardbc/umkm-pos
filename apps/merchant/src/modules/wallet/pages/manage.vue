@@ -80,14 +80,13 @@
       v-model:visible="showForm"
       :wallet="editing"
       :outlet-id="outlet.id"
-      :has-drawer="hasDrawer"
       @saved="load"
     />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { getErrorMessage } from '@umkm-pos/ui/helpers/utils';
 import { showConfirm, showToast } from '@umkm-pos/ui/helpers/toast';
@@ -118,7 +117,6 @@ const wallets = ref<Wallet[]>([]);
 // Names of every usable wallet: a manager may keep a shared one they cannot read the balance of.
 const usable = ref<{ id: string; name: string; type: string }[]>([]);
 const destinations = ref<PaymentDestination[]>([]);
-const hasDrawer = computed(() => wallets.value.some((w) => w.type === 'cash' && w.is_active));
 const optionsFor = (method: string) => usable.value.filter((w) => (w.type === 'cash') === (method === 'cash'));
 
 const showForm = ref(false);

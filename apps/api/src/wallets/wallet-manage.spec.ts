@@ -13,14 +13,12 @@ const setup = ({
   wallet = bank as typeof bank | Record<string, unknown>,
   entries = 0,
   mapped = 0,
-  drawers = 0,
   balance = 0,
 } = {}) => {
   const tx = {
     wallets: {
       findFirst: jest.fn().mockResolvedValue(wallet),
       findMany: jest.fn().mockResolvedValue([wallet]),
-      count: jest.fn().mockResolvedValue(drawers),
       create: jest.fn(({ data }) => Promise.resolve(data)),
       update: jest.fn(({ data }) => Promise.resolve(data)),
     },
@@ -64,15 +62,15 @@ describe('WalletManageService', () => {
     ).rejects.toThrow('outlet');
   });
 
-  it('refuses a second drawer', async () => {
-    const { service } = setup({ drawers: 1 });
+  it('adds another drawer to an outlet', async () => {
+    const { service } = setup();
     await expect(
       service.create('m1', 'u1', {
         name: 'Laci 2',
         type: 'cash',
         outlet_id: 'o1',
       }),
-    ).rejects.toThrow('sudah punya laci');
+    ).resolves.toMatchObject({ type: 'cash', outlet_id: 'o1' });
   });
 
   it('keeps the type once used', async () => {

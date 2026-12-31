@@ -1,6 +1,13 @@
 <template>
   <Message
-    v-if="loadedOutletId && cashSessionRequired && !isOpen"
+    v-if="needsDrawer"
+    severity="warn"
+    icon="pi pi-info-circle"
+  >
+    Pilih laci kasir untuk membuat transaksi.
+  </Message>
+  <Message
+    v-else-if="loadedOutletId && cashSessionRequired && !isOpen"
     severity="warn"
     icon="pi pi-info-circle"
   >
@@ -14,5 +21,5 @@
 <script setup lang="ts">
 import { useCashSession } from '@/modules/cash-session/composables/useCashSession.ts';
 
-const { loadedOutletId, cashSessionRequired, isOpen } = useCashSession();
+const { loadedOutletId, cashSessionRequired, needsDrawer, isOpen } = useCashSession();
 </script>

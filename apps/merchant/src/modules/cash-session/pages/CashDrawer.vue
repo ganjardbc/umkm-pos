@@ -13,6 +13,8 @@
       </h1>
     </div>
 
+    <DrawerSelect v-if="!loading" class="w-full sm:w-64" />
+
     <UiLoading v-if="loading" message="Memuat kas laci..." />
 
     <UiCard v-else-if="loadError" class="py-10 text-center">
@@ -23,6 +25,16 @@
         </p>
         <Button label="Coba Lagi" icon="pi pi-refresh" size="small" @click="reload" />
       </div>
+    </UiCard>
+
+    <UiCard v-else-if="needsDrawer">
+      <UiEmptyState
+        class="py-8!"
+        icon="pi pi-inbox"
+        severity="info"
+        title="Pilih laci kasir"
+        description="Outlet ini punya lebih dari satu laci. Pilih laci yang dipakai perangkat ini."
+      />
     </UiCard>
 
     <UiCard v-else-if="!session">
@@ -157,6 +169,7 @@ import { UPDATE } from '@/modules/cash-session/services/rbac.ts';
 import { PREFIX_ROUTE_PATH } from '@/modules/cash-session/services/constants.ts';
 import { addWalletEntry } from '@/modules/cash-session/services/api.ts';
 import { formatCash } from '@/modules/cash-session/helpers/summary.ts';
+import DrawerSelect from '@/modules/cash-session/components/DrawerSelect.vue';
 import CashEntryDialog from '@/modules/cash-session/components/CashEntryDialog.vue';
 import CashEntryList from '@/modules/cash-session/components/CashEntryList.vue';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
@@ -166,7 +179,7 @@ import UiLoading from '@umkm-pos/ui/components/UiLoading.vue';
 const router = useRouter();
 const outlet = getOutlet();
 
-const { session, cashSessionRequired, loadError, load, refresh } = useCashSession();
+const { session, needsDrawer, cashSessionRequired, loadError, load, refresh } = useCashSession();
 
 const loading = ref(true);
 const showCashEntry = ref(false);

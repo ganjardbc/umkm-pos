@@ -284,6 +284,7 @@
     v-model:isOffline="paymentPayload.is_offline"
     v-model:cashAmount="paymentPayload.cash_received"
     :totalAmount="paymentPayload.total_amount"
+    pick-drawer
     @confirm="confirmPayment"
   />
 </template>
@@ -311,6 +312,7 @@ import UiLoading from '@umkm-pos/ui/components/UiLoading.vue';
 import UiEmptyState from '@umkm-pos/ui/components/UiEmptyState.vue';
 import UiFormGroup from '@umkm-pos/ui/components/UiFormGroup.vue';
 import ReceiptModal from '@/modules/transaction/components/ReceiptModal.vue';
+import { useCashSession } from '@/modules/cash-session/composables/useCashSession.ts';
 import PaymentModal from '@/modules/transaction/components/PaymentModal.vue';
 import { READ, PRINT, CREATE, UPDATE_STATUS } from '@/modules/transaction/services/rbac.ts';
 import { getOrderStatusLabel } from '@/modules/transaction/services/status-labels.ts';
@@ -544,6 +546,7 @@ const openPrintReceipt = (transaction: any) => {
 };
 
 // Payment Modal
+const { drawerId } = useCashSession();
 const showPaymentModal = ref(false);
 const paymentTarget = ref<any>(null);
 const paymentPayload = ref({
@@ -570,6 +573,7 @@ const confirmPayment = async () => {
     const payload: any = {
       payment_method: paymentPayload.value.payment_method,
       is_offline: paymentPayload.value.is_offline,
+      cash_wallet_id: drawerId.value || undefined,
     };
     if (payload.payment_method === 'cash') {
       payload.cash_received = Number(paymentPayload.value.cash_received);

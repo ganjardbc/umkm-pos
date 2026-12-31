@@ -7,6 +7,8 @@
           Kasir
         </h1>
 
+        <DrawerSelect size="small" />
+
         <div
           v-if="session"
           class="hidden sm:inline-flex items-center gap-2 rounded-full border border-gray-200/90 bg-white px-3 py-1 text-xs shadow-2xs dark:border-white/10 dark:bg-dark-secondary min-w-0 max-w-full"
@@ -132,6 +134,7 @@ import { UPDATE } from '@/modules/cash-session/services/rbac.ts';
 import { addWalletEntry, closeCashSession, getUnpaidCount } from '@/modules/cash-session/services/api.ts';
 import { formatCash } from '@/modules/cash-session/services/cash.ts';
 import CashEntryDialog from '@/modules/cash-session/components/CashEntryDialog.vue';
+import DrawerSelect from '@/modules/cash-session/components/DrawerSelect.vue';
 import CashDialog from '@/modules/cash-session/components/CashDialog.vue';
 import { formatTime } from '@umkm-pos/ui/helpers/utils';
 import { showToast } from '@umkm-pos/ui/helpers/toast';

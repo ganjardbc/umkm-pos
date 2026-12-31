@@ -95,7 +95,7 @@
           </div>
 
           <div class="min-w-0 flex-1">
-            <div class="text-xs font-semibold text-gray-500 dark:text-gray-400">Kas Laci</div>
+            <div class="text-xs font-semibold text-gray-500 dark:text-gray-400 truncate">{{ drawerTitle }}</div>
             <div
               class="text-base font-extrabold truncate"
               :class="
@@ -115,7 +115,7 @@
             class="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-white shrink-0"
             :class="drawer?.open === false ? 'bg-amber-600' : 'bg-primary'"
           >
-            {{ drawer?.open === false ? 'Buka' : 'Kelola' }}
+            {{ needsDrawer ? 'Pilih' : drawer?.open === false ? 'Buka' : 'Kelola' }}
             <i class="pi pi-chevron-right text-[10px]!" />
           </span>
         </div>
@@ -282,10 +282,7 @@ import { PREFIX_ROUTE_PATH as PRP_USER } from '@/modules/user/services/constants
 import { getListTransaction } from '@/modules/transaction/services/api.ts';
 import { CREATE as TRANSACTION_CREATE } from '@/modules/cashier/services/rbac.ts';
 import { PREFIX_ROUTE_PATH as PRP_CASHIER } from '@/modules/cashier/services/constants.ts';
-import {
-  getActiveCashSession,
-  openCashSession,
-} from '@/modules/cash-session/services/api.ts';
+import { useCashSession } from '@/modules/cash-session/composables/useCashSession.ts';
 import { CREATE as CASH_SESSION_CREATE, READ as CASH_SESSION_READ } from '@/modules/cash-session/services/rbac.ts';
 import { PREFIX_ROUTE_NAME as CASH_SESSION_ROUTE_NAME, PREFIX_ROUTE_PATH as PRP_CASH_SESSION } from '@/modules/cash-session/services/constants.ts';
 import { formatCash } from '@/modules/cash-session/helpers/summary.ts';
@@ -323,6 +320,18 @@ const today = ref<{ sales: number; transactions: number; lowStock: number } | nu
 const lowStockCount = computed(() => today.value?.lowStock ?? 0);
 
 // Cash drawer snapshot
+const {
+  session,
+  cashSessionRequired,
+  suggestedOpening,
+  previousUncounted,
+  loadError: drawerError,
+  drawers,
+  drawerId,
+  needsDrawer,
+  load: loadCashSession,
+  open: openCashSession,
+} = useCashSession();
 const cashSessionOff = ref(false);
 const drawer = ref<{
   open: boolean;
@@ -333,8 +342,14 @@ const drawer = ref<{
 
 const showCashDrawer = computed(() => canCashSession.value && !cashSessionOff.value);
 
+const drawerTitle = computed(() => {
+  const chosen = drawers.value.length > 1 && drawers.value.find((d) => d.id === drawerId.value);
+  return chosen ? `Kas Laci · ${chosen.name}` : 'Kas Laci';
+});
+
 const drawerHeadline = computed(() => {
   if (!drawer.value) return 'Rp—';
+  if (needsDrawer.value) return 'Pilih Laci Kasir';
   if (!drawer.value.open) return 'Kasir Belum Dibuka';
   if (drawer.value.expectedCash != null) return formatCash(drawer.value.expectedCash);
   return 'Kasir Sedang Buka';
@@ -384,12 +399,10 @@ const hasRightColumn = computed(() => showCashDrawer.value || showQuickActions.v
 
 // Open-drawer modal directly from Kas Laci card when closed
 const showOpenDialog = ref(false);
-const suggestedOpening = ref<number | null>(null);
-const previousUncounted = ref(false);
 
 const onTapCashDrawer = async () => {
   if (drawer.value?.open === false) {
-    if (canOpenSession.value && outlet?.id) {
+    if (canOpenSession.value && outlet?.id && !needsDrawer.value) {
       showOpenDialog.value = true;
     } else {
       router.push(PRP_CASH_SESSION);
@@ -400,8 +413,7 @@ const onTapCashDrawer = async () => {
 };
 
 const onOpenSession = async (openingCash: number) => {
-  const response = await openCashSession({ outlet_id: outlet.id, opening_cash: openingCash });
-  const opened = response?.data?.data;
+  const opened = await openCashSession(outlet.id, openingCash);
   if (opened?.id) {
     showToast({
       type: 'success',
@@ -440,23 +452,18 @@ const loadCashiers = async () => {
 
 const loadDrawer = async () => {
   if (!canCashSession.value || !outlet?.id) return;
-  try {
-    const data = (await getActiveCashSession(outlet.id))?.data?.data;
-    cashSessionOff.value = !data.cash_session_required;
-    suggestedOpening.value = data.suggested_opening_cash;
-    previousUncounted.value = data.previous_uncounted;
-    const session = data.session;
-    drawer.value = cashSessionOff.value
-      ? null
-      : {
-          open: Boolean(session),
-          expectedCash: session?.expected_cash_live ?? null,
-          cashIn: Number(session?.total_cash_in ?? 0),
-          cashOut: Number(session?.total_cash_out ?? 0),
-        };
-  } catch {
-    // Keep silent on dashboard snapshot failure
-  }
+  await loadCashSession(outlet.id);
+  // Keep silent on dashboard snapshot failure
+  if (drawerError.value) return;
+  cashSessionOff.value = !cashSessionRequired.value;
+  drawer.value = cashSessionOff.value
+    ? null
+    : {
+        open: Boolean(session.value),
+        expectedCash: session.value?.expected_cash_live ?? null,
+        cashIn: Number(session.value?.total_cash_in ?? 0),
+        cashOut: Number(session.value?.total_cash_out ?? 0),
+      };
 };
 
 const loadOnboardingCounts = async () => {

@@ -76,10 +76,13 @@ const qrisPayload = cart.buildCheckoutPayload({
   isOffline: false,
   deviceId: 'dev-1',
   clientRef: 'ref-qris',
+  cashWalletId: 'drawer-2',
   cashReceived: 0,
   changeAmount: 0,
   items: sampleItems,
 });
+// Every paid sale names its drawer; an unpaid order gets one when it is paid.
+assert.equal(qrisPayload.cash_wallet_id, 'drawer-2');
 assert.equal(qrisPayload.cash_received, undefined);
 assert.equal(qrisPayload.change_amount, undefined);
 assert.equal(qrisPayload.is_offline, false);
@@ -91,12 +94,14 @@ const heldPayload = cart.buildCheckoutPayload({
   isOffline: true,
   deviceId: 'dev-1',
   clientRef: 'ref-held',
+  cashWalletId: 'drawer-2',
   discountType: 'percent',
   discountValue: 10,
   discountAmount: 5500,
   items: sampleItems,
 });
 assert.equal(heldPayload.pay_now, false);
+assert.equal(heldPayload.cash_wallet_id, undefined);
 assert.equal(heldPayload.is_offline, true);
 assert.equal('discount_type' in heldPayload, false);
 assert.equal(heldPayload.cash_received, undefined);

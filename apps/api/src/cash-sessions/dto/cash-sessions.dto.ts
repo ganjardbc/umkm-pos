@@ -65,6 +65,11 @@ export class QueryCashSessionsDto extends PaginationDto {
   @IsUUID()
   user_id?: string;
 
+  @ApiPropertyOptional({ description: 'Only sessions of this drawer' })
+  @IsOptional()
+  @IsUUID()
+  wallet_id?: string;
+
   @ApiPropertyOptional({ description: 'Search by opener name' })
   @IsOptional()
   @IsString()

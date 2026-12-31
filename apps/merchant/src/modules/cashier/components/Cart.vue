@@ -498,7 +498,7 @@ const getDeviceId = (): string => {
   }
 };
 
-const { canSell, refresh: refreshCashSession } = useCashSession();
+const { canSell, drawerId, refresh: refreshCashSession } = useCashSession();
 
 // Receipt shown right after a successful payment
 const isCanPrint = computed(() => isHasPermission(PRINT));
@@ -711,6 +711,7 @@ const onCheckout = async () => {
         clientRef: uuid(),
         tableId: transactionForm.value.table_id || undefined,
         customerId: customer.value?.id,
+        cashWalletId: drawerId.value,
         cashReceived: isCashPayment.value ? cashPaidAmount.value : undefined,
         changeAmount: isCashPayment.value ? cashChangeAmount.value : undefined,
         discountType: discountType.value || undefined,

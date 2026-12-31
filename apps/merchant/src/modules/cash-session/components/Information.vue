@@ -26,6 +26,10 @@
               <i class="pi pi-shop text-[11px]!" />
               <span>{{ currentSession.outlet?.name || '-' }}</span>
             </span>
+            <span v-if="currentSession.wallet" class="inline-flex items-center gap-1">
+              <i class="pi pi-wallet text-[11px]!" />
+              <span>{{ currentSession.wallet.name }}</span>
+            </span>
             <span class="inline-flex items-center gap-1">
               <i class="pi pi-calendar text-[11px]!" />
               <span>{{ currentSession.opened_at ? formatDate(currentSession.opened_at) : '-' }}</span>

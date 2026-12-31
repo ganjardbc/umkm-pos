@@ -1,6 +1,6 @@
 # Tahap 3: Kas & Rekening (API dan web merchant)
 
-Status: 3a selesai, belum dirilis. 3b selesai, belum dirilis. 3c sudah dirancang, belum dikerjakan. Tanggal: 2026-12-31.
+Status: 3a selesai, belum dirilis. 3b selesai, belum dirilis. 3c selesai kecuali pemeriksaan akhir (tugas 17). Tanggal: 2026-12-31.
 Induk: [cash-wallet-plan.md](cash-wallet-plan.md). Mobile tidak termasuk.
 
 ## 1. Tujuan
@@ -164,7 +164,7 @@ Sesi kasir, catatan uang, tutup otomatis, laporan harian, refund tunai ke laci p
 3. Tunai: uang masuk ke laci yang dipilih. Bila outlet mewajibkan buka kasir, laci itu harus sedang dibuka.
 4. Non-tunai: uang tetap masuk ke wallet sesuai pengaturan metode bayar. Transaksi dicatat pada sesi laci yang dipilih bila sedang dibuka, supaya laporan per sesi benar.
 5. Pesanan bayar nanti: cukup ada satu laci yang dibuka di outlet (hanya bila buka kasir diwajibkan). Sesi dan laci ditentukan saat pembayaran.
-6. Laci untuk `cash` di pengaturan metode bayar menjadi **laci utama**: pilihan awal perangkat yang belum memilih. Laci utama tidak bisa dinonaktifkan sebelum dipindah.
+6. Laci untuk `cash` di pengaturan metode bayar menjadi **laci utama**: yang dijelaskan API status bila perangkat tidak menyebut laci. Web tidak memakainya diam-diam; perangkat yang belum memilih diminta memilih dulu. Laci utama tidak bisa dinonaktifkan sebelum dipindah.
 7. Kasir boleh memakai laci mana pun di outletnya. Satu laci tetap hanya punya satu sesi terbuka.
 
 ### API
@@ -215,8 +215,8 @@ Kategori diuji 2026-12-31 di browser tanpa tampilan pada salinan database lokal:
 ### 3c
 - [x] 13. Rancangan rinci banyak laci.
 - [x] 14. API: laci pada jualan dan bayar, status per laci.
-- [ ] 15. API: izinkan lebih dari satu laci.
-- [ ] 16. Web: pilih laci di kasir, Buka/Tutup Kasir, kas laci, dashboard.
+- [x] 15. API: izinkan lebih dari satu laci.
+- [x] 16. Web: pilih laci di kasir, Buka/Tutup Kasir, kas laci, dashboard.
 - [ ] 17. Uji di browser: dua laci berjalan bersamaan, dan satu laci tidak berubah.
 
 ## 9. Selesai bila (3a dan 3b)

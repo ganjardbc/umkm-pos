@@ -1,5 +1,7 @@
 <template>
   <div class="space-y-4">
+    <DrawerSelect v-if="loadedOutletId === outletId" class="w-full sm:w-64" @changed="fetchLastSession" />
+
     <!-- Loading -->
     <UiCard v-if="loadedOutletId !== outletId">
       <UiLoading message="Memuat..." />
@@ -14,6 +16,16 @@
         </p>
         <Button label="Coba Lagi" icon="pi pi-refresh" size="small" @click="fetchStatus" />
       </div>
+    </UiCard>
+
+    <UiCard v-else-if="needsDrawer">
+      <UiEmptyState
+        class="py-8!"
+        icon="pi pi-inbox"
+        severity="info"
+        title="Pilih laci kasir"
+        description="Outlet ini punya lebih dari satu laci. Pilih laci yang dipakai perangkat ini."
+      />
     </UiCard>
 
     <!-- Session Open -->
@@ -164,6 +176,7 @@
 <script setup lang="ts">
 import { onMounted, onBeforeUnmount, watch, ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
+import DrawerSelect from '@/modules/cash-session/components/DrawerSelect.vue';
 import CashDialog from '@/modules/cash-session/components/CashDialog.vue';
 import CashEntryDialog from '@/modules/cash-session/components/CashEntryDialog.vue';
 import LastSessionCard, { type LastSessionData } from '@/modules/cash-session/components/LastSessionCard.vue';
@@ -202,6 +215,8 @@ const {
   suggestedOpening,
   previousUncounted,
   loadError,
+  drawerId,
+  needsDrawer,
   load,
   open,
 } = useCashSession();
@@ -226,17 +241,31 @@ const closedHint = computed(() => {
   return 'Buka kasir untuk mulai menerima transaksi.';
 });
 
+// Needed only while the drawer is closed.
 const fetchLastSession = async () => {
+  // "Setor / Ambil Uang" writes to this session's drawer: never keep one of another drawer.
+  if (lastSession.value !== 'none' && lastSession.value?.wallet.id !== drawerId.value) lastSession.value = undefined;
+  if (loadError.value || session.value || needsDrawer.value || !cashSessionRequired.value) return;
+  const drawer = drawerId.value;
   try {
-    const res = await getListCashSession({ outlet_id: props.outletId, status: 'closed', page: 1, limit: 1 });
+    const res = await getListCashSession({
+      outlet_id: props.outletId,
+      wallet_id: drawer,
+      status: 'closed',
+      page: 1,
+      limit: 1,
+    });
+    if (drawer !== drawerId.value) return;
     const latest = res?.data?.data?.data?.[0];
     if (!latest?.id) {
       lastSession.value = 'none';
       return;
     }
     const detail = await getDetailCashSession(latest.id);
+    if (drawer !== drawerId.value) return;
     lastSession.value = detail?.data?.data || latest;
   } catch {
+    if (drawer !== drawerId.value) return;
     lastSession.value = undefined;
   }
 };
@@ -244,7 +273,7 @@ const fetchLastSession = async () => {
 const fetchStatus = async () => {
   nowMs.value = Date.now();
   await load(props.outletId);
-  if (!loadError.value && !session.value && cashSessionRequired.value) await fetchLastSession();
+  await fetchLastSession();
 };
 
 const showMoveMoney = ref(false);

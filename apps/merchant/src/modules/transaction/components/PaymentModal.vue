@@ -39,6 +39,10 @@
         </div>
       </div>
 
+      <UiFormGroup v-if="pickDrawer && drawers.length > 1" label="Laci Kasir" variant="vertical">
+        <DrawerSelect fluid />
+      </UiFormGroup>
+
       <!-- Metode Pembayaran: icon tiles -->
       <div class="space-y-2">
         <div class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
@@ -305,6 +309,8 @@
 import { computed, ref, watch } from 'vue';
 import { getCurrency } from '@umkm-pos/ui/helpers/utils';
 import UiFormGroup from '@umkm-pos/ui/components/UiFormGroup.vue';
+import { useCashSession } from '@/modules/cash-session/composables/useCashSession.ts';
+import DrawerSelect from '@/modules/cash-session/components/DrawerSelect.vue';
 import CustomerFormDialog from '@/modules/customers/components/CustomerFormDialog.vue';
 import { getListCustomers } from '@/modules/customers/services/api.ts';
 import { calcDiscountAmount, type DiscountType } from '@/modules/transaction/utils/discount.ts';
@@ -324,7 +330,11 @@ const props = defineProps<{
   allowDiscount?: boolean;
   allowCustomer?: boolean;
   canCreateCustomer?: boolean;
+  // Off on the cashier screen, which already shows the drawer.
+  pickDrawer?: boolean;
 }>();
+
+const { drawers } = useCashSession();
 
 const emit = defineEmits<{
   confirm: [];

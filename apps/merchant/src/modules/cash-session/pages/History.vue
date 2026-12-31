@@ -98,6 +98,10 @@
                 <span class="shrink-0">{{ formatRangeTime(item.opened_at, item.closed_at) }}</span>
                 <span class="text-gray-300 dark:text-white/20">·</span>
                 <span class="truncate">{{ item.opened_by?.name || '-' }}</span>
+                <template v-if="drawers.length > 1">
+                  <span class="text-gray-300 dark:text-white/20">·</span>
+                  <span class="truncate">{{ item.wallet?.name }}</span>
+                </template>
               </div>
             </div>
           </div>
@@ -187,6 +191,7 @@ import {
 import { showToast } from '@umkm-pos/ui/helpers/toast';
 import { getOutlet, isHasPermission } from '@/helpers/auth.ts';
 import { READ } from '@/modules/cash-session/services/rbac.ts';
+import { useCashSession } from '@/modules/cash-session/composables/useCashSession.ts';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 import UiSearch from '@umkm-pos/ui/components/UiSearch.vue';
 import UiPagination from '@umkm-pos/ui/components/UiPagination.vue';
@@ -194,6 +199,7 @@ import UiLoading from '@umkm-pos/ui/components/UiLoading.vue';
 import UiEmptyState from '@umkm-pos/ui/components/UiEmptyState.vue';
 
 const outlet = getOutlet();
+const { drawers } = useCashSession();
 const router = useRouter();
 
 // RBAC

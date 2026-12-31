@@ -4,7 +4,6 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
 import { PrismaService } from '../database/prisma.service';
 import { WalletsService } from './wallets.service';
 import {
@@ -34,20 +33,15 @@ export class WalletManageService {
       throw new BadRequestException('A cash drawer needs an outlet');
     }
 
-    return this.prisma.$transaction(async (tx) => {
-      if (dto.type === 'cash') {
-        await this.assertNoOtherDrawer(tx, dto.outlet_id!);
-      }
-      return tx.wallets.create({
-        data: {
-          merchant_id: merchantId,
-          outlet_id: dto.outlet_id ?? null,
-          name,
-          type: dto.type,
-          created_by: userId,
-          updated_by: userId,
-        },
-      });
+    return this.prisma.wallets.create({
+      data: {
+        merchant_id: merchantId,
+        outlet_id: dto.outlet_id ?? null,
+        name,
+        type: dto.type,
+        created_by: userId,
+        updated_by: userId,
+      },
     });
   }
 
@@ -108,10 +102,6 @@ export class WalletManageService {
         if ((await this.wallets.balance(tx, walletId)) !== 0) {
           throw new BadRequestException('Saldo wallet harus nol');
         }
-      }
-      // A new or returning drawer must be the outlet's only one.
-      if (type === 'cash' && active && (retyped || !wallet.is_active)) {
-        await this.assertNoOtherDrawer(tx, wallet.outlet_id!);
       }
 
       return tx.wallets.update({
@@ -214,20 +204,6 @@ export class WalletManageService {
     if (!outlet) throw new NotFoundException('Outlet not found');
     if (scope !== 'all' && !scope.includes(outletId)) {
       throw new ForbiddenException('You do not have access to this outlet');
-    }
-  }
-
-  // shortcut: one drawer per outlet until sales can name a drawer (stage 3c).
-  private async assertNoOtherDrawer(
-    tx: Prisma.TransactionClient,
-    outletId: string,
-  ) {
-    await tx.$queryRaw`SELECT id FROM outlets WHERE id = ${outletId} FOR UPDATE`;
-    const drawers = await tx.wallets.count({
-      where: { outlet_id: outletId, type: 'cash', is_active: true },
-    });
-    if (drawers) {
-      throw new BadRequestException('Outlet ini sudah punya laci kasir');
     }
   }
 }

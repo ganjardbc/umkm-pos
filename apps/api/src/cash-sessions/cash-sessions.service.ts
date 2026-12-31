@@ -417,6 +417,7 @@ export class CashSessionsService {
         },
       }),
       ...(query.user_id && { opened_by: query.user_id }),
+      ...(query.wallet_id && { wallet_id: query.wallet_id }),
       ...(query.search && { opener: { name: { contains: query.search } } }),
     };
     const limit = query.limit || 10;

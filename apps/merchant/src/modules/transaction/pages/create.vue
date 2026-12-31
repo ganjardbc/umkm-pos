@@ -20,6 +20,8 @@
         </h1>
       </div>
 
+      <DrawerSelect class="w-full sm:w-64" />
+
       <!-- Cashier closed warning -->
       <CashierClosedNotice />
 
@@ -44,6 +46,7 @@ import { getOutlet } from '@/helpers/auth.ts';
 import { useAuthStore } from '@/modules/auth/stores/index.ts';
 import { useCashSession } from '@/modules/cash-session/composables/useCashSession.ts';
 import { useCashierStore } from '@/modules/cashier/stores';
+import DrawerSelect from '@/modules/cash-session/components/DrawerSelect.vue';
 import CashierClosedNotice from '@/modules/transaction/components/CashierClosedNotice.vue';
 import CashierCart from '@/modules/cashier/components/Cart.vue';
 import CashierProduct from '@/modules/cashier/components/Product.vue';

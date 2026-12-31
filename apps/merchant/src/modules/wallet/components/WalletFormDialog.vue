@@ -11,12 +11,16 @@
         <InputText v-model="name" maxlength="100" fluid :disabled="submitting" placeholder="Contoh: BCA Toko" />
       </UiFormGroup>
       <UiFormGroup label="Jenis" variant="vertical">
-        <Select v-model="type" :options="typeOptions" option-label="label" option-value="value" fluid :disabled="submitting" />
+        <Select v-model="type" :options="WALLET_TYPES" option-label="label" option-value="value" fluid :disabled="submitting" />
       </UiFormGroup>
       <label v-if="!wallet && isOwner && type !== 'cash'" class="flex items-center gap-2 text-sm">
         <Checkbox v-model="shared" binary :disabled="submitting" />
         <span>Dipakai bersama semua outlet</span>
       </label>
+      <Message v-if="!wallet && type === 'cash'" severity="warn" size="small">
+        Bila outlet punya lebih dari satu laci, setiap perangkat harus memilih lacinya sebelum berjualan.
+        Aplikasi mobile belum bisa memilih laci, jadi tidak bisa menerima pembayaran di outlet ini.
+      </Message>
       <Message v-if="errorMessage" severity="error" size="small">{{ errorMessage }}</Message>
     </div>
 
@@ -30,22 +34,19 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { ref, watch } from 'vue';
 import { getErrorMessage } from '@umkm-pos/ui/helpers/utils';
 import { showToast } from '@umkm-pos/ui/helpers/toast';
 import { getRole } from '@/helpers/auth.ts';
 import { createWallet, updateWallet, type Wallet } from '@/modules/wallet/services/api.ts';
 import { WALLET_TYPES } from '@/modules/wallet/services/categories.ts';
 
-const props = defineProps<{ wallet: Wallet | null; outletId: string; hasDrawer: boolean }>();
+const props = defineProps<{ wallet: Wallet | null; outletId: string }>();
 const emit = defineEmits<{ (e: 'saved'): void }>();
 const visible = defineModel<boolean>('visible', { default: false });
 
-// The API enforces both rules; hiding the choices just avoids a sure refusal.
+// The API enforces this too; hiding the choice just avoids a sure refusal.
 const isOwner = getRole()?.name === 'owner';
-const typeOptions = computed(() =>
-  WALLET_TYPES.filter((t) => t.value !== 'cash' || !props.hasDrawer || props.wallet?.type === 'cash'),
-);
 
 const name = ref('');
 const type = ref<Wallet['type']>('bank');

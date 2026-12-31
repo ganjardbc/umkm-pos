@@ -1,7 +1,20 @@
 <template>
   <div class="open-session">
+    <!-- Several drawers and this device has not picked one -->
+    <UiCard v-if="needsDrawer" class="w-full max-w-md p-6! sm:p-7! gap-5!">
+      <div class="space-y-1.5">
+        <h1 class="text-xl font-extrabold text-gray-900 dark:text-gray-50">
+          Pilih Laci Kasir
+        </h1>
+        <p class="text-sm text-gray-500 dark:text-gray-400">
+          Outlet ini punya lebih dari satu laci. Pilih laci yang dipakai perangkat ini; pilihannya akan diingat.
+        </p>
+      </div>
+      <DrawerSelect class="w-full" />
+    </UiCard>
+
     <!-- Session is closed, user has no permission to open -->
-    <UiCard v-if="!canOpenSession" class="w-full max-w-md p-6! sm:p-7! gap-5! items-center text-center">
+    <UiCard v-else-if="!canOpenSession" class="w-full max-w-md p-6! sm:p-7! gap-5! items-center text-center">
       <div class="w-16 h-16 flex items-center justify-center rounded-2xl bg-amber-50 dark:bg-amber-950/40 ring-1 ring-amber-200/70 dark:ring-amber-900/50">
         <i class="pi pi-lock text-2xl! text-amber-600 dark:text-amber-400" />
       </div>
@@ -14,6 +27,8 @@
           Kasir belum dibuka, dan akun Anda tidak memiliki akses untuk membukanya. Hubungi pemilik outlet.
         </p>
       </div>
+
+      <DrawerSelect class="w-full" />
 
       <Button
         label="Muat Ulang"
@@ -49,6 +64,8 @@
         </div>
       </div>
 
+      <DrawerSelect class="w-full" />
+
       <div
         v-if="lastClosingCash !== null"
         class="w-full rounded-xl bg-gray-50 dark:bg-dark border border-gray-200/80 dark:border-white/10 px-4 py-3 flex items-center justify-between gap-2"
@@ -83,13 +100,14 @@ import { useCashSession } from '@/modules/cash-session/composables/useCashSessio
 import { CREATE } from '@/modules/cash-session/services/rbac.ts';
 import { showToast } from '@umkm-pos/ui/helpers/toast';
 import { getCurrency } from '@umkm-pos/ui/helpers/utils';
+import DrawerSelect from '@/modules/cash-session/components/DrawerSelect.vue';
 import CashDialog from '@/modules/cash-session/components/CashDialog.vue';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 
 const outlet = getOutlet();
 const canOpenSession = computed(() => isHasPermission(CREATE));
 const showDialog = ref(false);
-const { lastClosingCash, suggestedOpening, previousUncounted, open, refresh } = useCashSession();
+const { needsDrawer, lastClosingCash, suggestedOpening, previousUncounted, open, refresh } = useCashSession();
 
 const onOpenSession = async (openingCash: number) => {
   const session = await open(outlet.id, openingCash);

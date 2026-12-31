@@ -38,6 +38,7 @@ export interface PendingCheckoutPayload {
   client_ref: string;
   table_id?: string;
   customer_id?: string;
+  cash_wallet_id?: string;
   cash_received?: number;
   change_amount?: number;
   discount_type?: string;
@@ -102,6 +103,7 @@ export const buildCheckoutPayload = (input: {
   clientRef: string;
   tableId?: string;
   customerId?: string;
+  cashWalletId?: string;
   cashReceived?: number;
   changeAmount?: number;
   discountType?: string;
@@ -122,6 +124,8 @@ export const buildCheckoutPayload = (input: {
     client_ref: input.clientRef,
     table_id: input.tableId || undefined,
     customer_id: input.customerId || undefined,
+    // An unpaid order gets its drawer when it is paid.
+    cash_wallet_id: held ? undefined : input.cashWalletId || undefined,
     cash_received: cash ? input.cashReceived : undefined,
     change_amount: cash ? input.changeAmount : undefined,
     ...(hasDiscount && {

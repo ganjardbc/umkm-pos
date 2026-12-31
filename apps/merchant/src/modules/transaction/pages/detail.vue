@@ -284,6 +284,7 @@
     v-model:is-offline="paymentForm.is_offline"
     v-model:cash-amount="paymentForm.cash_amount"
     :total-amount="Number(transactionDetail?.total_amount || 0)"
+    pick-drawer
     @confirm="onPayTransaction"
   />
 </template>
@@ -315,6 +316,7 @@ import OrderStatusStepper from '@/modules/transaction/components/OrderStatusStep
 import ReceiptModal from '@/modules/transaction/components/ReceiptModal.vue';
 import { withCashierHint } from '@/modules/cash-session/services/constants.ts';
 import CancelReasonModal from '@/modules/transaction/components/CancelReasonModal.vue';
+import { useCashSession } from '@/modules/cash-session/composables/useCashSession.ts';
 import PaymentModal from '@/modules/transaction/components/PaymentModal.vue';
 
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
@@ -458,6 +460,7 @@ const onAdvanceStatus = () => {
 };
 
 // Pay (independent of order status)
+const { drawerId } = useCashSession();
 const showPaymentModal = ref(false);
 const paymentForm = ref({
   payment_method: 'cash',
@@ -481,6 +484,7 @@ const onPayTransaction = async () => {
     const payload: any = {
       payment_method: paymentForm.value.payment_method,
       is_offline: paymentForm.value.is_offline,
+      cash_wallet_id: drawerId.value || undefined,
       cash_received: paymentForm.value.payment_method === 'cash' ? paymentForm.value.cash_amount : undefined,
       change_amount: paymentForm.value.payment_method === 'cash'
         ? Math.max(0, paymentForm.value.cash_amount - Number(transactionDetail.value?.total_amount || 0))

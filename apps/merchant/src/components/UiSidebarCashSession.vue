@@ -47,7 +47,7 @@ defineProps<{
 
 const emit = defineEmits<{ navigate: [] }>();
 
-const { session, isOpen } = useCashSession();
+const { session, needsDrawer, isOpen } = useCashSession();
 
 const startedLabel = computed(() => {
   if (!session.value) return '';
@@ -62,6 +62,7 @@ const startedLabel = computed(() => {
 
 const subtitle = computed(() => {
   if (isOpen.value) return startedLabel.value || 'Sedang berlangsung';
+  if (needsDrawer.value) return 'Pilih laci kasir';
   return 'Ketuk untuk buka kasir';
 });
 
