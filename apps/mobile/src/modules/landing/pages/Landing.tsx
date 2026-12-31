@@ -42,6 +42,8 @@ type Tile = {
   tint: string;
   bg: string;
   route: string;
+  /** Cut the label on one line instead of wrapping it. */
+  truncate?: boolean;
 };
 
 function greeting(hour: number) {
@@ -173,7 +175,7 @@ export default function Home() {
     {
       title: 'Keuangan',
       items: [
-        { show: can(WALLET_READ), label: 'Kas & Bank', icon: 'wallet', tint: TINT.green.fg, bg: TINT.green.bg, route: '/wallets' },
+        { show: can(WALLET_READ), label: 'Kas & Rekening', truncate: true, icon: 'wallet', tint: TINT.green.fg, bg: TINT.green.bg, route: '/wallets' },
         { show: can(PURCHASE_READ), label: 'Pembelian', icon: 'shoppingBag', tint: TINT.amber.fg, bg: TINT.amber.bg, route: '/purchases' },
       ],
     },
@@ -477,7 +479,7 @@ export default function Home() {
                   <View style={[styles.tileIcon, { backgroundColor: item.bg }]}>
                     <Icon name={item.icon} size={20} color={item.tint} />
                   </View>
-                  <Text numberOfLines={2} style={styles.tileLabel}>{item.label}</Text>
+                  <Text numberOfLines={item.truncate ? 1 : 2} style={styles.tileLabel}>{item.label}</Text>
                 </Pressable>
               ))}
             </View>
