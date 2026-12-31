@@ -269,10 +269,15 @@ jobs:
           username: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_SSH_KEY }}
           port: ${{ secrets.DEPLOY_PORT || 22 }}
+          command_timeout: 30m
           script: |
             set -e
             echo "=== SSH Session Started ==="
             cd ${{ secrets.DEPLOY_PATH || '$HOME/devbox/workspace/umkm-pos' }}
+
+            # Deploy jobs share one checkout on the VPS: run them one at a time.
+            exec 9>/tmp/umkm-pos-deploy.lock
+            flock 9
 
             echo "[INFO] Fetching latest changes from Git..."
             git fetch --all
@@ -302,10 +307,15 @@ jobs:
           username: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_SSH_KEY }}
           port: ${{ secrets.DEPLOY_PORT || 22 }}
+          command_timeout: 30m
           script: |
             set -e
             echo "=== SSH Session Started ==="
             cd ${{ secrets.DEPLOY_PATH || '$HOME/devbox/workspace/umkm-pos' }}
+
+            # Deploy jobs share one checkout on the VPS: run them one at a time.
+            exec 9>/tmp/umkm-pos-deploy.lock
+            flock 9
 
             echo "[INFO] Fetching latest changes from Git..."
             git fetch --all
@@ -339,10 +349,15 @@ jobs:
           username: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_SSH_KEY }}
           port: ${{ secrets.DEPLOY_PORT || 22 }}
+          command_timeout: 30m
           script: |
             set -e
             echo "=== SSH Session Started ==="
             cd ${{ secrets.DEPLOY_PATH || '$HOME/devbox/workspace/umkm-pos' }}
+
+            # Deploy jobs share one checkout on the VPS: run them one at a time.
+            exec 9>/tmp/umkm-pos-deploy.lock
+            flock 9
 
             echo "[INFO] Fetching latest changes from Git..."
             git fetch --all
@@ -373,10 +388,15 @@ jobs:
           username: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_SSH_KEY }}
           port: ${{ secrets.DEPLOY_PORT || 22 }}
+          command_timeout: 30m
           script: |
             set -e
             echo "=== SSH Session Started ==="
             cd ${{ secrets.DEPLOY_PATH || '$HOME/devbox/workspace/umkm-pos' }}
+
+            # Deploy jobs share one checkout on the VPS: run them one at a time.
+            exec 9>/tmp/umkm-pos-deploy.lock
+            flock 9
 
             echo "[INFO] Fetching latest changes from Git..."
             git fetch --all

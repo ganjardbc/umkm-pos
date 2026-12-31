@@ -54,8 +54,9 @@ services:
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:-}
         VITE_WEB_BASE_URL: ${MERCHANT_WEB_URL:-}
     container_name: umkm-pos-landing
-    expose:
-      - "80"
+    ports:
+      # Loopback only: the host nginx terminates TLS (infra/nginx/host).
+      - "127.0.0.1:3101:80"
     networks:
       - devbox_devnet
     restart: always
@@ -68,8 +69,9 @@ services:
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:-}
         VITE_WEB_BASE_URL: ${LANDING_WEB_URL:-}
     container_name: umkm-pos-merchant
-    expose:
-      - "80"
+    ports:
+      # Loopback only: the host nginx terminates TLS (infra/nginx/host).
+      - "127.0.0.1:3102:80"
     networks:
       - devbox_devnet
     restart: always
@@ -82,8 +84,9 @@ services:
         VITE_API_BASE_URL: ${VITE_API_BASE_URL:-}
         VITE_WEB_BASE_URL: ${LANDING_WEB_URL:-}
     container_name: umkm-pos-admin
-    expose:
-      - "80"
+    ports:
+      # Loopback only: the host nginx terminates TLS (infra/nginx/host).
+      - "127.0.0.1:3103:80"
     networks:
       - devbox_devnet
     restart: always
