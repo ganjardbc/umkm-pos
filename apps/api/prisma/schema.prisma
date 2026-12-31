@@ -725,6 +725,7 @@ model purchase_items {
   product_name_snapshot String    @db.VarChar(150)
   qty                   Int
   subtotal              Decimal   @db.Decimal(14, 2)
+  stock_before          Int
   cost_before           Decimal   @db.Decimal(14, 2)
   cost_after            Decimal   @db.Decimal(14, 2)
   purchases             purchases @relation(fields: [purchase_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "purchase_items_ibfk_purchase")

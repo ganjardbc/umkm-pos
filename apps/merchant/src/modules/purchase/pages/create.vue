@@ -225,7 +225,7 @@ import {
 import {
   createPurchase,
   getCostBasis,
-  getSuppliers,
+  getActiveSuppliers,
   getUnlinkedSpending,
   type Spending,
   type Supplier,
@@ -392,19 +392,10 @@ const save = async () => {
   }
 };
 
-// The supplier endpoint caps a page at 100, so walk every page.
-const loadSuppliers = async () => {
-  const all: Supplier[] = [];
-  for (let page = 1; ; page++) {
-    const { data, meta } = await getSuppliers({ page, limit: 100, is_active: true });
-    all.push(...data);
-    if (page >= meta.totalPages) break;
-  }
-  suppliers.value = all;
-};
-
 onMounted(() => {
-  loadSuppliers().catch((error) => fail(error, 'Supplier gagal dimuat'));
+  getActiveSuppliers()
+    .then((result) => (suppliers.value = result))
+    .catch((error) => fail(error, 'Supplier gagal dimuat'));
   if (canPay) {
     getWalletBalances(outlet.id)
       .then((result) => (wallets.value = result))

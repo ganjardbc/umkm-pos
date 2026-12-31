@@ -19,6 +19,7 @@ import {
   PurchasePaymentDto,
   PurchasesQueryDto,
   UnlinkedSpendingQueryDto,
+  UpdatePurchaseDto,
 } from './dto/purchase.dto';
 
 // Stock, cost and debt are read after waiting for their lock, so they must not
@@ -210,6 +211,7 @@ export class PurchasesService {
         product_name: item.product_name_snapshot,
         qty: item.qty,
         subtotal: Number(item.subtotal),
+        stock_before: item.stock_before,
         cost_before: Number(item.cost_before),
         cost_after: Number(item.cost_after),
       })),
@@ -373,13 +375,7 @@ export class PurchasesService {
     });
     if (!outlet) throw new NotFoundException('Outlet not found');
     if (dto.supplier_id) {
-      const supplier = await this.prisma.suppliers.findFirst({
-        where: { id: dto.supplier_id, merchant_id: merchantId },
-      });
-      if (!supplier) throw new NotFoundException('Supplier not found');
-      if (!supplier.is_active) {
-        throw new BadRequestException('Supplier sudah nonaktif');
-      }
+      await this.assertSupplier(dto.supplier_id, merchantId);
     }
     const ids = dto.items.map((item) => item.product_id);
     const products = await this.prisma.products.findMany({
@@ -517,6 +513,149 @@ export class PurchasesService {
     const debt = round2(Number(purchase.total) - paid);
     if (amount > debt) {
       throw new BadRequestException(`Pembayaran melebihi sisa utang (${debt})`);
+    }
+  }
+
+  /** Corrects what was typed wrong; the goods and payments stay as they are. */
+  async update(
+    id: string,
+    merchantId: string,
+    userId: string,
+    dto: UpdatePurchaseDto,
+  ) {
+    const costKept = await this.prisma.$transaction(async (tx) => {
+      const purchase = await this.lockPurchase(tx, id, merchantId);
+      if (purchase.cancelled_at) {
+        throw new BadRequestException('Pembelian sudah dibatalkan');
+      }
+      if (dto.due_on && dto.due_on < dayOf(purchase.purchased_on)!) {
+        throw new BadRequestException('due_on cannot be before purchased_on');
+      }
+      if (dto.supplier_id && dto.supplier_id !== purchase.supplier_id) {
+        await this.assertSupplier(dto.supplier_id, merchantId);
+      }
+
+      const items = await tx.purchase_items.findMany({
+        where: { purchase_id: id },
+      });
+      const prices = new Map(dto.items?.map((i) => [i.id, i.subtotal]));
+      const changed = items.flatMap((item) => {
+        const subtotal = prices.get(item.id);
+        prices.delete(item.id);
+        return subtotal === undefined || subtotal === Number(item.subtotal)
+          ? []
+          : [{ ...item, subtotal }];
+      });
+      if (prices.size) throw new NotFoundException('Purchase item not found');
+      const newPrice = new Map(changed.map((i) => [i.id, i.subtotal]));
+      const total = round2(
+        items.reduce(
+          (a, i) => a + (newPrice.get(i.id) ?? Number(i.subtotal)),
+          0,
+        ),
+      );
+      if (total <= 0 || total > MAX_TOTAL) {
+        throw new BadRequestException('Total pembelian tidak valid');
+      }
+      const payments = await this.standingPayments(tx, id);
+      const paid = round2(payments.reduce((a, e) => a + Number(e.amount), 0));
+      if (changed.length && total < paid) {
+        throw new BadRequestException(
+          `Total baru di bawah yang sudah dibayar (${paid}). Koreksi pembayarannya dulu.`,
+        );
+      }
+      const supplierId =
+        dto.supplier_id === undefined ? purchase.supplier_id : dto.supplier_id;
+      // A corrected payment may already have left a debt without supplier.
+      if (
+        !supplierId &&
+        paid < total &&
+        (purchase.supplier_id || total > Number(purchase.total))
+      ) {
+        throw new BadRequestException(
+          'Pilih supplier untuk pembelian yang belum lunas',
+        );
+      }
+
+      const kept = await this.reprice(tx, changed, userId);
+      await tx.purchases.update({
+        where: { id },
+        data: {
+          supplier_id: supplierId,
+          total,
+          ...(dto.due_on !== undefined && {
+            due_on: dto.due_on && new Date(dto.due_on),
+          }),
+          ...(dto.invoice_no !== undefined && {
+            invoice_no: dto.invoice_no?.trim() || null,
+          }),
+          ...(dto.note !== undefined && { note: dto.note?.trim() || null }),
+          updated_by: userId,
+          updated_at: new Date(),
+        },
+      });
+      return kept;
+    }, TX);
+    return { ...(await this.findOne(id, merchantId)), cost_kept: costKept };
+  }
+
+  /** New line prices; the cost follows where nothing else changed it since. */
+  private async reprice(
+    tx: Prisma.TransactionClient,
+    items: {
+      id: string;
+      product_id: string | null;
+      qty: number;
+      subtotal: number;
+      stock_before: number;
+      cost_before: unknown;
+      cost_after: unknown;
+    }[],
+    userId: string,
+  ) {
+    const ids = items.flatMap((item) => item.product_id ?? []);
+    if (ids.length) await lockProducts(tx, ids, 'UPDATE');
+    const products = await tx.products.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, name: true, cost: true },
+    });
+    const productById = new Map(products.map((p) => [p.id, p]));
+
+    const costKept: string[] = [];
+    for (const item of items) {
+      const cost = averageCost(
+        item.stock_before,
+        Number(item.cost_before),
+        item.qty,
+        item.subtotal,
+      );
+      const product = productById.get(item.product_id ?? '');
+      const follows = Number(product?.cost) === Number(item.cost_after);
+      if (product && !follows) costKept.push(product.name);
+      await tx.purchase_items.update({
+        where: { id: item.id },
+        data: {
+          subtotal: item.subtotal,
+          ...(follows && { cost_after: cost }),
+        },
+      });
+      if (product && follows) {
+        await tx.products.update({
+          where: { id: product.id },
+          data: { cost, updated_by: userId, updated_at: new Date() },
+        });
+      }
+    }
+    return costKept;
+  }
+
+  private async assertSupplier(id: string, merchantId: string) {
+    const supplier = await this.prisma.suppliers.findFirst({
+      where: { id, merchant_id: merchantId },
+    });
+    if (!supplier) throw new NotFoundException('Supplier not found');
+    if (!supplier.is_active) {
+      throw new BadRequestException('Supplier sudah nonaktif');
     }
   }
 
@@ -772,9 +911,10 @@ export class PurchasesService {
     )) {
       const product = productById.get(item.product_id);
       if (!product) throw new NotFoundException('Product not found');
+      const stockBefore = stockById.get(item.product_id) ?? 0;
       const costBefore = Number(product.cost);
       const costAfter = averageCost(
-        stockById.get(item.product_id) ?? 0,
+        stockBefore,
         costBefore,
         item.qty,
         item.subtotal,
@@ -786,6 +926,7 @@ export class PurchasesService {
           product_name_snapshot: product.name,
           qty: item.qty,
           subtotal: item.subtotal,
+          stock_before: stockBefore,
           cost_before: costBefore,
           cost_after: costAfter,
         },

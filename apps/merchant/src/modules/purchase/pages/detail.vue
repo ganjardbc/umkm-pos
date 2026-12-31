@@ -17,8 +17,8 @@
 
     <template v-else-if="purchase">
       <Message v-if="costKept.length" severity="warn" :closable="false">
-        Harga modal {{ costKept.join(', ') }} sudah berubah sejak pembelian ini, jadi tidak dikembalikan. Periksa di
-        halaman produk.
+        Harga modal {{ costKept.join(', ') }} sudah berubah sejak pembelian ini, jadi dibiarkan. Periksa di halaman
+        produk.
       </Message>
 
       <UiCard>
@@ -40,6 +40,14 @@
           </div>
           <div v-if="purchase.status !== 'cancelled'" class="flex gap-2 shrink-0">
             <Button v-if="canPay && purchase.debt > 0" label="Bayar" class="flex-1" @click="showPay = true" />
+            <Button
+              v-if="canManage"
+              label="Ubah"
+              severity="secondary"
+              variant="outlined"
+              class="flex-1"
+              @click="showEdit = true"
+            />
             <Button
               v-if="canManage"
               label="Batalkan"
@@ -122,7 +130,8 @@
         :entries="unlinked"
         @saved="onChanged"
       />
-      <CancelDialog v-model:visible="showCancel" :purchase="purchase" @cancelled="onCancelled" />
+      <EditDialog v-model:visible="showEdit" :purchase="purchase" @saved="onCorrected" />
+      <CancelDialog v-model:visible="showCancel" :purchase="purchase" @cancelled="onCorrected" />
     </template>
   </div>
 </template>
@@ -143,6 +152,7 @@ import { CREATE, MANAGE } from '@/modules/purchase/services/rbac.ts';
 import { statusTag } from '@/modules/purchase/services/status.ts';
 import PayDialog from '@/modules/purchase/components/PayDialog.vue';
 import LinkSpendingDialog from '@/modules/purchase/components/LinkSpendingDialog.vue';
+import EditDialog from '@/modules/purchase/components/EditDialog.vue';
 import CancelDialog from '@/modules/purchase/components/CancelDialog.vue';
 
 const route = useRoute();
@@ -156,6 +166,7 @@ const purchase = ref<PurchaseDetail | null>(null);
 const costKept = ref<string[]>([]);
 const showPay = ref(false);
 const showCancel = ref(false);
+const showEdit = ref(false);
 const showLink = ref(false);
 
 // Spending since the purchase that may have paid it, e.g. a cashier paying the supplier from the drawer.
@@ -189,8 +200,8 @@ const onChanged = (changed: PurchaseDetail) => {
   loadUnlinked();
 };
 
-const onCancelled = (cancelled: PurchaseDetail, kept: string[]) => {
-  purchase.value = cancelled;
+const onCorrected = (corrected: PurchaseDetail, kept: string[]) => {
+  onChanged(corrected);
   costKept.value = kept;
 };
 

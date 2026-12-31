@@ -1,6 +1,6 @@
 # Tahap 4: Pembelian ke supplier (API dan web merchant)
 
-Status: 4a selesai, 4b sedang dikerjakan (tugas 9 selesai), belum dirilis. Tanggal: 2026-12-31.
+Status: 4a selesai, 4b sedang dikerjakan (tugas 9–10 selesai), belum dirilis. Tanggal: 2026-12-31.
 Induk: [cash-wallet-plan.md](cash-wallet-plan.md). Mobile tidak termasuk.
 
 ## 1. Tujuan
@@ -47,7 +47,7 @@ purchases
 purchase_items
   id, purchase_id, product_id, product_name_snapshot
   qty, subtotal
-  cost_before, cost_after
+  stock_before, cost_before, cost_after
 
 purchase_payments
   purchase_id, wallet_entry_id (unik)
@@ -96,6 +96,13 @@ Memakai **rata-rata tertimbang**.
 | Belum dibayar | Belum ada pembayaran |
 | Lewat jatuh tempo | Masih ada sisa dan `due_on` sebelum hari ini (WIB) |
 | Dibatalkan | `cancelled_at` terisi |
+
+### Mengubah
+- Yang bisa diubah: supplier, nomor nota, catatan, jatuh tempo, dan jumlah yang dibayar per barang. Jumlah barang dan tanggal tidak bisa; batalkan lalu catat ulang.
+- Harga modal dihitung ulang dari `stock_before` dan `cost_before`, hanya bila modal produk masih sama dengan `cost_after`. Bila sudah berubah, modal dibiarkan dan pengguna diberi tahu.
+- Penjualan yang sudah terjadi tetap memakai modal saat dijual.
+- Total baru tidak boleh di bawah yang sudah dibayar. Pembelian yang masih berutang tetap harus punya supplier.
+- Riwayat perubahan tidak disimpan; hanya siapa dan kapan terakhir mengubah.
 
 ### Membatalkan
 - Semua pembayaran dikoreksi dengan aturan koreksi Tahap 3, termasuk catatan penyeimbang bila saldo sudah dihitung.
@@ -180,7 +187,7 @@ Menu baru **Inventori → Pembelian**.
 
 ### 4b
 - [x] 9. Hubungkan catatan `belanja_stok` yang sudah ada.
-- [ ] 10. Ubah data pembelian (supplier, nomor nota, jatuh tempo, harga).
+- [x] 10. Ubah data pembelian (supplier, nomor nota, jatuh tempo, harga).
 - [ ] 11. Belanja bahan baku.
 
 ### 4c

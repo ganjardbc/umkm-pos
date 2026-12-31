@@ -127,6 +127,80 @@ describe('purchases', () => {
     });
   });
 
+  describe('update', () => {
+    const run = async (dto: object, cost = 5750) => {
+      const tx = {
+        $queryRaw: jest.fn(),
+        purchases: {
+          findFirst: jest.fn().mockResolvedValue({
+            supplier_id: 's1',
+            total: '180000',
+            purchased_on: new Date('2026-01-02'),
+            cancelled_at: null,
+          }),
+          update: jest.fn(),
+        },
+        wallet_entries: {
+          findMany: jest.fn().mockResolvedValue([{ amount: '100000' }]),
+        },
+        purchase_items: {
+          findMany: jest.fn().mockResolvedValue([
+            {
+              id: 'i1',
+              product_id: 'p1',
+              qty: 30,
+              subtotal: '180000',
+              stock_before: 10,
+              cost_before: '5000',
+              cost_after: '5750',
+            },
+          ]),
+          update: jest.fn(),
+        },
+        products: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([{ id: 'p1', name: 'Kopi', cost }]),
+          update: jest.fn(),
+        },
+      };
+      const service = new PurchasesService(
+        {
+          $transaction: (work: (t: unknown) => unknown) => work(tx),
+        } as never,
+        {} as never,
+        {} as never,
+        {} as never,
+      );
+      jest.spyOn(service, 'findOne').mockResolvedValue({} as never);
+      const result = await service.update('b1', 'm1', 'u1', dto);
+      return { tx, result };
+    };
+    const price = (subtotal: number) => ({ items: [{ id: 'i1', subtotal }] });
+
+    it('recalculates total and cost from the stock at the time', async () => {
+      const { tx, result } = await run(price(150000));
+      expect(tx.products.update.mock.calls[0][0].data.cost).toBe(5000);
+      expect(tx.purchases.update.mock.calls[0][0].data.total).toBe(150000);
+      expect(result.cost_kept).toEqual([]);
+    });
+
+    it('leaves a cost that changed since, and one whose price did not', async () => {
+      const other = await run(price(150000), 6000);
+      expect(other.tx.products.update).not.toHaveBeenCalled();
+      expect(other.result.cost_kept).toEqual(['Kopi']);
+      const same = await run({ ...price(180000), note: 'x' }, 6000);
+      expect(same.tx.purchase_items.update).not.toHaveBeenCalled();
+      expect(same.result.cost_kept).toEqual([]);
+    });
+
+    it('refuses a total below what was paid, or a debt without supplier', async () => {
+      await expect(run(price(99999))).rejects.toThrow('sudah dibayar');
+      await expect(run({ supplier_id: null })).rejects.toThrow('supplier');
+      await expect(run({ due_on: '2026-01-01' })).rejects.toThrow('due_on');
+    });
+  });
+
   describe('cancel', () => {
     const run = async (stock: number, cost: number) => {
       const tx = {

@@ -52,6 +52,16 @@ export const getSuppliers = async (params: {
   is_active?: boolean;
 }): Promise<Paged<Supplier>> => (await api.get(SUPPLIERS, { params })).data.data;
 
+// A page is capped at 100, so walk every page.
+export const getActiveSuppliers = async (): Promise<Supplier[]> => {
+  const all: Supplier[] = [];
+  for (let page = 1; ; page++) {
+    const { data, meta } = await getSuppliers({ page, limit: 100, is_active: true });
+    all.push(...data);
+    if (page >= meta.totalPages) return all;
+  }
+};
+
 export const createSupplier = async (data: SupplierInput): Promise<Supplier> =>
   (await api.post(SUPPLIERS, data)).data.data;
 
@@ -99,6 +109,7 @@ export interface PurchaseDetail extends Omit<PurchaseRow, 'item_count' | 'suppli
     product_name: string;
     qty: number;
     subtotal: number;
+    stock_before: number;
     cost_before: number;
     cost_after: number;
   }[];
@@ -121,6 +132,19 @@ export const createPurchase = async (data: PurchaseInput): Promise<PaidPurchase>
 
 export const payPurchase = async (id: string, data: PaymentInput & { client_ref: string }): Promise<PaidPurchase> =>
   (await api.post(`${PURCHASES}/${id}/payments`, data)).data.data;
+
+export interface PurchaseUpdate {
+  supplier_id?: string | null;
+  due_on?: string | null;
+  invoice_no?: string | null;
+  note?: string | null;
+  items?: { id: string; subtotal: number }[];
+}
+
+export const updatePurchase = async (
+  id: string,
+  data: PurchaseUpdate,
+): Promise<PurchaseDetail & { cost_kept: string[] }> => (await api.patch(`${PURCHASES}/${id}`, data)).data.data;
 
 // cost_kept: products whose cost changed since, so it was not put back.
 export const cancelPurchase = async (id: string, reason: string): Promise<PurchaseDetail & { cost_kept: string[] }> =>

@@ -232,6 +232,7 @@ GET    /purchases/unlinked-spending?outlet_id&date_from&date_to? — belanja_sto
 GET    /purchases/:id                                   — barang dan pembayaran (purchase.read)
 POST   /purchases                                       — {outlet_id, purchased_on, items:[{product_id, qty, subtotal}], client_ref, supplier_id?, due_on?, invoice_no?, note?, payment?:{wallet_id, amount, occurred_at?}, entry_ids?}
                                                           menambah stok, mengubah harga modal, mencatat uang keluar (purchase.create; membayar juga wallet.create)
+PATCH  /purchases/:id                                   — {supplier_id?, due_on?, invoice_no?, note?, items?:[{id, subtotal}]}: hanya yang dikirim berubah, null mengosongkan; jumlah barang tidak bisa diubah; cost_kept seperti pembatalan (purchase.manage)
 POST   /purchases/:id/payments                          — {wallet_id, amount, client_ref, occurred_at?}: bayar utang, paling banyak sebesar sisanya (purchase.create dan wallet.create)
 POST   /purchases/:id/link-spending                     — {entry_ids}: catatan belanja_stok yang sudah ada dihitung sebagai pembayaran, tanpa uang keluar lagi (purchase.create)
 POST   /purchases/:id/cancel                            — {reason}: stok, modal, dan pembayaran dikembalikan; cost_kept berisi produk yang modalnya tidak dikembalikan (purchase.manage; bila sudah dibayar juga wallet.manage)

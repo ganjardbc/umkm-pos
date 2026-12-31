@@ -7,6 +7,7 @@ assert.equal(nextCost({ ...line, basis: { cost: 5000, stock: 10 } }), 5750);
 assert.equal(nextCost({ ...line, basis: { cost: 5000, stock: 0 } }), 6000);
 assert.equal(nextCost({ ...line, basis: { cost: 0, stock: 10 } }), 6000);
 assert.equal(nextCost({ ...line, qty: null, basis: { cost: 1, stock: 1 } }), null);
+assert.equal(nextCost({ qty: 30, subtotal: 150000, basis: { cost: 5000, stock: 10 } }), 5000);
 assert.equal(totalOf([{ subtotal: 0.1 }, { subtotal: 0.2 }, { subtotal: null }]), 0.3);
 
 const draft: Draft = { mode: 'full', supplierId: null, items: [line], walletId: 'w', partialAmount: null, linked: 0 };

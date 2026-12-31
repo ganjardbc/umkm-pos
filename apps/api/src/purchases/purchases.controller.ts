@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Param,
+  Patch,
   Post,
   Query,
   UseGuards,
@@ -21,6 +22,7 @@ import {
   PurchaseCostQueryDto,
   PurchasesQueryDto,
   UnlinkedSpendingQueryDto,
+  UpdatePurchaseDto,
 } from './dto/purchase.dto';
 
 @ApiTags('Purchases')
@@ -83,6 +85,18 @@ export class PurchasesController {
     @CurrentUser('id') userId: string,
   ) {
     return this.purchases.create(merchantId, userId, dto);
+  }
+
+  @Patch(':id')
+  @RequirePermission('purchase.manage')
+  @ApiOperation({ summary: 'Correct the supplier, notes or prices' })
+  update(
+    @Param('id') id: string,
+    @Body() dto: UpdatePurchaseDto,
+    @CurrentUser('merchant_id') merchantId: string,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.purchases.update(id, merchantId, userId, dto);
   }
 
   // Also needs wallet.create, which the service checks.

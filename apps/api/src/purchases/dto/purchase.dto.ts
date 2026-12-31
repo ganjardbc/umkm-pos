@@ -75,6 +75,48 @@ export class LinkSpendingDto {
   entry_ids: string[];
 }
 
+export class PurchasePriceDto {
+  @IsString()
+  @MaxLength(36)
+  id: string;
+
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(MAX_AMOUNT)
+  subtotal: number;
+}
+
+/** Only what is sent changes; null clears. Quantities need a cancel instead. */
+export class UpdatePurchaseDto {
+  @IsOptional()
+  @IsString()
+  @MaxLength(36)
+  supplier_id?: string | null;
+
+  @IsOptional()
+  @Matches(DATE_ONLY)
+  @IsDateString()
+  due_on?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(60)
+  invoice_no?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  note?: string | null;
+
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(100)
+  @ArrayUnique((item: PurchasePriceDto) => item?.id)
+  @ValidateNested({ each: true })
+  @Type(() => PurchasePriceDto)
+  items?: PurchasePriceDto[];
+}
+
 export class CancelPurchaseDto {
   @IsString()
   @IsNotEmpty()
