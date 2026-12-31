@@ -12,6 +12,7 @@ import { useFocusEffect } from '../../../helpers/useFocusEffect';
 import { common } from '../../../styles/common';
 import { colors, font, radius, tags } from '../../../styles/theme';
 import { CATEGORY_READ, PRODUCT_READ, SELL } from '../../cashier/services/rbac';
+import { CashiersCard } from '../../dashboard/components/CashiersCard';
 import { DASHBOARD_READ, STOCK_READ } from '../../dashboard/services/rbac';
 import { READ as MERCHANT_READ } from '../../merchants/services/rbac';
 import { READ as OUTLET_READ } from '../../outlet/services/rbac';
@@ -172,7 +173,7 @@ export default function Home() {
     {
       title: 'Keuangan',
       items: [
-        { show: can(WALLET_READ), label: 'Kas & Rekening', icon: 'wallet', tint: TINT.green.fg, bg: TINT.green.bg, route: '/wallets' },
+        { show: can(WALLET_READ), label: 'Kas & Bank', icon: 'wallet', tint: TINT.green.fg, bg: TINT.green.bg, route: '/wallets' },
         { show: can(PURCHASE_READ), label: 'Pembelian', icon: 'shoppingBag', tint: TINT.amber.fg, bg: TINT.amber.bg, route: '/purchases' },
       ],
     },
@@ -446,6 +447,8 @@ export default function Home() {
           </View>
         );
       })()}
+
+      <CashiersCard />
 
       {/* Grouped Icon-Grid Menu */}
       {groups.map((group) => {
