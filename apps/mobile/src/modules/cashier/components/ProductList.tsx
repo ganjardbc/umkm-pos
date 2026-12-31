@@ -1,7 +1,10 @@
+import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { FlatList, Text, View } from 'react-native';
 
 import { usePaginatedList } from '../../../helpers/usePaginatedList';
+import { Button } from '../../../components/Button';
+import { CASH_SESSION_READ } from '../../cash-session/services/rbac';
 import { ErrorText } from '../../../components/ErrorText';
 import { SearchInput } from '../../../components/SearchInput';
 import { Loading } from '../../../components/Loading';
@@ -69,7 +72,12 @@ export function ProductList() {
         // An element, not a component, so the search box keeps focus across renders.
         ListHeaderComponent={
           <View style={{ gap: 12 }}>
-            <PageTitle title="Kasir" />
+            <View style={common.between}>
+              <PageTitle title="Kasir" />
+              {outlet?.permissions.includes(CASH_SESSION_READ) && (
+                <Button small title="Laci" icon="wallet" variant="outline" onPress={() => router.push('/cash-session')} />
+              )}
+            </View>
             <SearchInput
               label="Cari produk"
               onChangeText={setSearch}

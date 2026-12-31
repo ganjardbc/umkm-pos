@@ -11,13 +11,14 @@ import { rupiah } from '../../../helpers/format';
 import { useFocusEffect } from '../../../helpers/useFocusEffect';
 import { common } from '../../../styles/common';
 import { colors, font, radius, tags } from '../../../styles/theme';
-import { CATEGORY_READ, PRODUCT_READ, SELL, SHIFT_OPEN } from '../../cashier/services/rbac';
+import { CATEGORY_READ, PRODUCT_READ, SELL } from '../../cashier/services/rbac';
 import { DASHBOARD_READ, STOCK_READ } from '../../dashboard/services/rbac';
 import { READ as MERCHANT_READ } from '../../merchants/services/rbac';
 import { READ as OUTLET_READ } from '../../outlet/services/rbac';
 import { EXPORT as REPORT_EXPORT, READ as REPORT_READ } from '../../reports/services/rbac';
-import { OpenShiftSheet } from '../../shift/components/OpenShiftSheet';
-import { SHIFT_READ } from '../../shift/services/rbac';
+import { OpenSessionSheet } from '../../cash-session/components/OpenSessionSheet';
+import { loadDrawer } from '../../cash-session/services/api';
+import { CASH_SESSION_CREATE, CASH_SESSION_READ } from '../../cash-session/services/rbac';
 import { CUSTOMER_READ } from '../../transaction/services/rbac';
 import { READ as USER_READ } from '../../user/services/rbac';
 import { PRODUCT_CREATE, USER_CREATE } from '../services/rbac';
@@ -66,7 +67,7 @@ export default function Home() {
   const [today, setToday] = useState<Today | null>(null);
   const [drawer, setDrawer] = useState<DrawerSnap | null>(null);
   // The outlet sells without opening a cashier, so there is no drawer to offer.
-  const [shiftOff, setShiftOff] = useState(false);
+  const [sessionOff, setSessionOff] = useState(false);
   const [openSheet, setOpenSheet] = useState(false);
   // How many of each exist. Missing: not loaded, or this role cannot read it.
   const [counts, setCounts] = useState<{ products?: number; users?: number; sales?: number }>({});
@@ -74,14 +75,14 @@ export default function Home() {
 
   const can = (code: string) => !!outlet?.permissions.includes(code);
   const canDashboard = can(DASHBOARD_READ);
-  const canShift = can(SHIFT_READ);
-  const canOpenShift = can(SHIFT_OPEN);
+  const canDrawer = can(CASH_SESSION_READ);
+  const canOpenDrawer = can(CASH_SESSION_CREATE);
 
   // Clear previous outlet's figures immediately when switching outlets.
   useEffect(() => {
     setToday(null);
     setDrawer(null);
-    setShiftOff(false);
+    setSessionOff(false);
     setCounts({});
     setOpenSheet(false);
   }, [outlet?.id]);
@@ -124,31 +125,19 @@ export default function Home() {
         can(SELL) ? count('/transactions') : undefined,
       ]).then(([products, users, sales]) => active && setCounts({ products, users, sales }));
 
-      if (canShift) {
-        // Unreadable setting counts as required, as on the Kasir screen.
-        request<{ shift_required: boolean }>(`/shifts/outlet/${outlet.id}/setting`)
-          .then((s) => active && setShiftOff(s.shift_required === false))
-          .catch(() => {});
-        request<{ data: { id: string }[] }>(`/shifts?outlet_id=${outlet.id}&status=open&limit=1`)
-          .then(async (res) => {
-            const id = res.data[0]?.id;
-            if (!id) {
-              if (active) setDrawer({ open: false, expectedCash: null, openingCash: 0, cashIn: 0, cashOut: 0 });
-              return;
-            }
-            const detail = await request<{
-              opening_cash?: string | number | null;
-              expected_cash_live?: string | number | null;
-              total_cash_in?: string | number | null;
-              total_cash_out?: string | number | null;
-            }>(`/shifts/${id}`);
+      if (canDrawer) {
+        loadDrawer(request, outlet.id)
+          .then((d) => {
             if (!active) return;
-            setDrawer({
-              open: true,
-              expectedCash: detail.expected_cash_live != null ? Number(detail.expected_cash_live) : null,
-              openingCash: Number(detail.opening_cash ?? 0),
-              cashIn: Number(detail.total_cash_in ?? 0),
-              cashOut: Number(detail.total_cash_out ?? 0),
+            setSessionOff(!d.required);
+            // Several drawers and none picked: no figure to show yet; Kas Laci asks which.
+            const s = d.session;
+            setDrawer(d.needsDrawer ? null : {
+              open: !!s,
+              expectedCash: s?.expected_cash_live != null ? Number(s.expected_cash_live) : null,
+              openingCash: Number(s?.opening_cash ?? 0),
+              cashIn: Number(s?.total_cash_in ?? 0),
+              cashOut: Number(s?.total_cash_out ?? 0),
             });
           })
           .catch(() => {});
@@ -159,7 +148,7 @@ export default function Home() {
       return () => {
         active = false;
       };
-    }, [outlet?.id, canDashboard, canShift, reloadTick]),
+    }, [outlet?.id, canDashboard, canDrawer, reloadTick]),
   );
 
   if (!session || !outlet) return null;
@@ -198,7 +187,7 @@ export default function Home() {
       items: [
         { show: can(REPORT_READ), label: 'Penjualan', icon: 'chartLine', tint: TINT.purple.fg, bg: TINT.purple.bg, route: '/reports/sales' },
         { show: can(REPORT_READ), label: 'Outlet', icon: 'chartBar', tint: TINT.green.fg, bg: TINT.green.bg, route: '/reports/outlets' },
-        { show: can(SHIFT_READ), label: 'Shift Harian', icon: 'clock', tint: TINT.amber.fg, bg: TINT.amber.bg, route: '/reports/shift-daily' },
+        { show: canDrawer, label: 'Kasir Harian', icon: 'clock', tint: TINT.amber.fg, bg: TINT.amber.bg, route: '/reports/cash-daily' },
         { show: can(REPORT_EXPORT), label: 'Export', icon: 'download', tint: TINT.blue.fg, bg: TINT.blue.bg, route: '/reports/exports' },
       ],
     },
@@ -343,7 +332,7 @@ export default function Home() {
         </Card>
       )}
       {/* Compact Kas Laci Banner */}
-      {canShift && !shiftOff && (() => {
+      {canDrawer && !sessionOff && (() => {
         // Amber while the cashier is closed (it needs action), calm otherwise.
         const tone = drawer?.open === false ? DRAWER.closed : DRAWER.open;
         return (
@@ -352,10 +341,10 @@ export default function Home() {
           accessibilityLabel="Buka Kas Laci"
           onPress={() => {
             if (drawer?.open === false) {
-              if (canOpenShift) setOpenSheet(true);
-              else router.navigate('/shift');
+              if (canOpenDrawer) setOpenSheet(true);
+              else router.push('/cash-session');
             } else {
-              router.push('/shift/cash');
+              router.push('/cash-session/cash');
             }
           }}
           style={({ pressed }) => [styles.drawerBanner, { backgroundColor: tone.bg, borderColor: tone.border }, pressed && { opacity: 0.85 }]}
@@ -372,7 +361,7 @@ export default function Home() {
                   ? 'Kasir Belum Dibuka'
                   : drawer.expectedCash != null
                     ? rupiah(drawer.expectedCash)
-                    : 'Shift Sedang Buka'}
+                    : 'Kasir Sedang Buka'}
             </Text>
             {drawer?.open && (
               <Text style={styles.drawerSub} numberOfLines={1}>
@@ -392,8 +381,8 @@ export default function Home() {
       {(() => {
         const showCashier = canDashboard && can(SELL) && can(PRODUCT_READ);
         const showAddProduct = can(PRODUCT_CREATE);
-        const showShift = !showAddProduct && can(SHIFT_READ);
-        if (!showCashier && !showAddProduct && !showShift) return null;
+        const showDrawer = !showAddProduct && canDrawer;
+        if (!showCashier && !showAddProduct && !showDrawer) return null;
         return (
           <View style={styles.quickRow}>
             {showCashier && (
@@ -425,17 +414,17 @@ export default function Home() {
                   <Text style={styles.quickSub} numberOfLines={1}>Input item baru</Text>
                 </View>
               </Pressable>
-            ) : showShift ? (
+            ) : showDrawer ? (
               <Pressable
                 accessibilityRole="button"
-                onPress={() => router.navigate('/shift')}
+                onPress={() => router.push('/cash-session')}
                 style={({ pressed }) => [styles.quickCard, pressed && styles.quickPressed]}
               >
                 <View style={[styles.quickIcon, { backgroundColor: TINT.amber.bg }]}>
                   <Icon name="clock" size={17} color={TINT.amber.fg} />
                 </View>
                 <View style={{ flex: 1, gap: 1 }}>
-                  <Text style={styles.quickTitle} numberOfLines={1}>Shift Kasir</Text>
+                  <Text style={styles.quickTitle} numberOfLines={1}>Buka/Tutup Kasir</Text>
                   <Text style={styles.quickSub} numberOfLines={1}>Kelola kas aktif</Text>
                 </View>
               </Pressable>
@@ -472,7 +461,7 @@ export default function Home() {
       })}
 
       {openSheet && (
-        <OpenShiftSheet
+        <OpenSessionSheet
           onClose={() => setOpenSheet(false)}
           onDone={() => {
             setOpenSheet(false);

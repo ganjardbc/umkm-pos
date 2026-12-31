@@ -22,11 +22,11 @@ const EMPTY: Stored = { lines: [], discount: null, pending: null };
 
 type Cart = Stored & {
   ready: boolean;
-  shift: { id?: string; canSell: boolean };
+  drawer: { walletId?: string; canSell: boolean };
   lastSale: Sale | null;
   /** Set when the server recorded a different total than the cart showed. */
   expectedTotal: number | null;
-  setShift(shift: { id?: string; canSell: boolean }): void;
+  setDrawer(drawer: { walletId?: string; canSell: boolean }): void;
   add(product: cart.Product, options?: cart.Option[]): void;
   changeQty(key: string, qty: number): void;
   setNote(key: string, note: string): void;
@@ -62,14 +62,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
   // Per user and outlet: stock and prices must not follow a switch to another outlet.
   const key = session && outlet ? `APP_CART:${session.userId}:${outlet.id}` : null;
   const [state, setState] = useState<Stored & { key: string | null }>({ ...EMPTY, key: null });
-  const [shift, setShift] = useState<{ id?: string; canSell: boolean }>({ canSell: false });
+  const [drawer, setDrawer] = useState<{ walletId?: string; canSell: boolean }>({ canSell: false });
   const [lastSale, setLastSale] = useState<Sale | null>(null);
   const [expectedTotal, setExpectedTotal] = useState<number | null>(null);
   const busy = useRef(false);
 
   useEffect(() => {
     if (!key) return;
-    setShift({ canSell: false });
+    setDrawer({ canSell: false });
     AsyncStorage.getItem(key)
       .then((raw) => setState({ ...(raw ? (JSON.parse(raw) as Stored) : EMPTY), key }))
       .catch(() => setState({ ...EMPTY, key }));
@@ -99,7 +99,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         current.pending ??
         cart.checkoutPayload({
           outletId: outlet.id,
-          shiftId: shift.id,
+          walletId: drawer.walletId,
           deviceId: await deviceId(),
           clientRef: cart.uuid(),
           lines: current.lines,
@@ -156,10 +156,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
       value={{
         ...current,
         ready,
-        shift,
+        drawer,
         lastSale,
         expectedTotal,
-        setShift,
+        setDrawer,
         add: (product, options) => edit({ lines: cart.addLine(current.lines, product, options) }),
         changeQty: (lineKey, qty) => edit({ lines: cart.setQty(current.lines, lineKey, qty) }),
         setNote: (lineKey, note) => edit({ lines: cart.setNote(current.lines, lineKey, note) }),

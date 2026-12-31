@@ -19,11 +19,12 @@ import { outletBody, outletError, type OutletValues } from '../helpers/form';
 type Detail = Partial<Record<'location' | 'guest_session_secret' | 'auto_close_time', string | null>> & {
   name: string;
   is_active: boolean;
-  shift_required?: boolean;
+  cash_session_required?: boolean;
+  order_tracking_enabled?: boolean;
   cash_out_daily_limit?: string | number | null;
 };
 
-const EMPTY: OutletValues = { name: '', location: '', guest_session_secret: '', is_active: true, shift_required: true, cash_out_daily_limit: null, auto_close_time: '' };
+const EMPTY: OutletValues = { name: '', location: '', guest_session_secret: '', is_active: true, cash_session_required: true, order_tracking_enabled: true, cash_out_daily_limit: null, auto_close_time: '' };
 
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
@@ -46,7 +47,8 @@ export default function OutletForm() {
           location: o.location ?? '',
           guest_session_secret: o.guest_session_secret ?? '',
           is_active: o.is_active,
-          shift_required: o.shift_required !== false,
+          cash_session_required: o.cash_session_required !== false,
+          order_tracking_enabled: o.order_tracking_enabled !== false,
           cash_out_daily_limit: o.cash_out_daily_limit == null ? null : Number(o.cash_out_daily_limit),
           auto_close_time: o.auto_close_time ?? '',
         }),
@@ -107,7 +109,8 @@ export default function OutletForm() {
             />
             <Field label="Tutup kasir otomatis (HH:mm, kosong = mati)" keyboardType="numbers-and-punctuation" maxLength={5} placeholder="mis. 23:00" value={values.auto_close_time} onChangeText={(auto_close_time) => set({ auto_close_time })} />
             <SwitchCard title="Outlet aktif" description="Outlet nonaktif tidak bisa dipakai berjualan." value={values.is_active} onValueChange={(is_active) => set({ is_active })} />
-            <SwitchCard title="Wajibkan buka/tutup kasir" description="Bila dimatikan, kasir langsung berjualan dan kas tidak dicatat." value={values.shift_required} onValueChange={(shift_required) => set({ shift_required })} />
+            <SwitchCard title="Wajibkan buka/tutup kasir" description="Bila dimatikan, kasir langsung berjualan dan uang laci tidak dihitung per sesi." value={values.cash_session_required} onValueChange={(cash_session_required) => set({ cash_session_required })} />
+            <SwitchCard title="Lacak proses pesanan" description="Matikan untuk toko yang barangnya langsung dibawa pembeli. Pesanan yang dibayar langsung selesai." value={values.order_tracking_enabled} onValueChange={(order_tracking_enabled) => set({ order_tracking_enabled })} />
             {!!error && <ErrorText assertive>{error}</ErrorText>}
           </>
         )}

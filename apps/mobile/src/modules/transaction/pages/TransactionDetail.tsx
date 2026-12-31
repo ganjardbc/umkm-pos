@@ -24,10 +24,12 @@ import { PaymentForm } from '../../cashier/components/PaymentForm';
 import { type PaymentMethod } from '../../cashier/helpers/cart';
 import { SELL } from '../../cashier/services/rbac';
 import { useCart } from '../../cashier/stores/cart-context';
+import { DrawerSelect } from '../../cash-session/components/DrawerSelect';
+import { useDrawer } from '../../cash-session/hooks/useDrawer';
 import { CancelForm } from '../components/CancelForm';
 import { OrderStatusStepper } from '../components/OrderStatusStepper';
 import { ReceiptActions } from '../components/ReceiptActions';
-import { canAddItems, canPay, nextStatus, orderStatusSeverity } from '../helpers/order';
+import { canAddItems, canPay, isTracked, nextStatus, orderStatusSeverity } from '../helpers/order';
 import { CANCEL, PRINT, UPDATE_STATUS } from '../services/rbac';
 import { STATUS } from '../services/status-labels';
 import { PAYMENT_LABELS, type Sale } from '../utils/receipt';
@@ -37,6 +39,7 @@ type Detail = Sale & {
   is_cancelled?: boolean;
   cancel_reason?: string | null;
   order_status?: string;
+  outlets?: { order_tracking_enabled?: boolean } | null;
   cashier?: { name?: string } | null;
   store_tables?: { name: string } | null;
   customer_name_snapshot?: string | null;
@@ -60,6 +63,7 @@ export default function TransactionDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session, outlet, request } = useAuth();
   const { lines, pending, addTo, setAddTo } = useCart();
+  const { drawer, error: drawerError, choose } = useDrawer();
   const [sale, setSale] = useState<Detail | null>(null);
   const [error, setError] = useState('');
   const [actionError, setActionError] = useState('');
@@ -139,17 +143,14 @@ export default function TransactionDetail() {
 
   const payNow = () =>
     act(async () => {
-      // Cash has to land in the open shift when the outlet uses shifts; the API checks it.
-      const shiftId = await request<{ data: { id: string }[] }>(`/shifts?outlet_id=${outlet.id}&status=open&limit=1`)
-        .then((page) => page.data[0]?.id)
-        .catch(() => undefined);
       const received = toNumber(cash);
       await request(`/transactions/${sale.id}/pay`, {
         method: 'PATCH',
         body: {
           payment_method: method,
           is_offline: isOffline,
-          shift_id: shiftId,
+          // The API picks the open session; with several drawers it needs to know which.
+          ...(drawer?.drawerId && { cash_wallet_id: drawer.drawerId }),
           ...(method === 'cash' && { cash_received: received, change_amount: money(received - total) }),
         },
       });
@@ -256,7 +257,7 @@ export default function TransactionDetail() {
           />
         )}
 
-        {!sale.is_cancelled && (
+        {!sale.is_cancelled && isTracked(sale) && (
           <OrderStatusStepper
             status={sale.order_status}
             action={allowAdvance ? { label: next.label, disabled: busy, onPress: advance } : undefined}
@@ -334,6 +335,9 @@ export default function TransactionDetail() {
           </Card>
         </View>
 
+        {/* Without tracking there is no stepper to hold the button. */}
+        {!isTracked(sale) && allowAdvance && <Button title={next.label} disabled={busy} onPress={advance} />}
+
         {/* Destructive Cancel Action safely in scroll body */}
         {!sale.is_cancelled && can(CANCEL) && (
           <View style={styles.dangerSection}>
@@ -363,13 +367,14 @@ export default function TransactionDetail() {
               <Button title="Batal" variant="secondary" disabled={busy} onPress={() => setPanel(null)} style={styles.flexBtn} />
               <Button
                 title={busy ? 'Memproses...' : 'Konfirmasi Bayar'}
-                disabled={busy || (method === 'cash' && toNumber(cash) < total)}
+                disabled={busy || (!drawer && !drawerError) || !!drawer?.needsDrawer || (method === 'cash' && toNumber(cash) < total)}
                 onPress={payNow}
                 style={styles.flexBtn}
               />
             </View>
           }
         >
+          {drawer && <DrawerSelect drawer={drawer} onChange={choose} />}
           <PaymentForm
             method={method}
             setMethod={setMethod}
@@ -389,6 +394,7 @@ export default function TransactionDetail() {
       {panel === 'cancel' && !sale.is_cancelled && (
         <CancelForm
           code={code}
+          paymentMethod={sale.payment_method}
           busy={busy}
           onClose={() => setPanel(null)}
           onSubmit={(body) => act(() => request(`/transactions/${sale.id}/cancel`, { method: 'POST', body }))}

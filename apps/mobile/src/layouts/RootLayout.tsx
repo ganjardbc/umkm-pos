@@ -96,11 +96,12 @@ function Screens() {
         <Stack.Screen name="dashboard" options={{ title: 'Dashboard' }} />
         <Stack.Screen name="reports/sales" options={{ title: 'Penjualan' }} />
         <Stack.Screen name="reports/outlets" options={{ title: 'Outlet' }} />
-        <Stack.Screen name="reports/shift-daily" options={{ title: 'Shift Harian' }} />
+        <Stack.Screen name="reports/cash-daily" options={{ title: 'Kasir Harian' }} />
         <Stack.Screen name="reports/exports" options={{ title: 'Export' }} />
-        <Stack.Screen name="shift/cash" options={{ title: 'Kas Laci' }} />
-        <Stack.Screen name="shift/history" options={{ title: 'Riwayat' }} />
-        <Stack.Screen name="shift/[id]" options={{ title: 'Detail' }} />
+        <Stack.Screen name="cash-session/index" options={{ title: 'Kasir' }} />
+        <Stack.Screen name="cash-session/cash" options={{ title: 'Kas Laci' }} />
+        <Stack.Screen name="cash-session/history" options={{ title: 'Riwayat' }} />
+        <Stack.Screen name="cash-session/[id]" options={{ title: 'Detail' }} />
         <Stack.Screen name="profile/edit" options={{ title: 'Ubah' }} />
         <Stack.Screen name="profile/password" options={{ title: 'Kata Sandi' }} />
         <Stack.Screen name="profile/pin" options={{ title: 'PIN' }} />

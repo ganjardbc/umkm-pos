@@ -19,6 +19,7 @@ export type TransactionRow = Sale & {
   is_cancelled?: boolean;
   is_offline?: boolean;
   order_status?: string;
+  outlets?: { order_tracking_enabled?: boolean } | null;
   order_source?: string;
   customer_name_snapshot?: string | null;
   users?: { name?: string } | null;

@@ -52,15 +52,22 @@ assert.equal(rupiah('1377000.00'), 'Rp1.377.000');
 assert.equal(rupiah(-1500.5), '-Rp1.500,50');
 console.log('cart ok');
 
-// Unpaid order: no discount and no cash, table and customer travel with it.
+// Unpaid order: discount allowed, no cash and no drawer; table and customer travel with it.
 const order = cart.checkoutPayload({
   outletId: 'o', deviceId: 'd', clientRef: 'r', method: 'pending', cashReceived: 0, isOffline: true,
   lines: [{ key: 'p', productId: 'p', name: 'Kopi', unitPrice: 10000, qty: 2, stock: 5, options: [] }],
-  discount: { type: 'amount', value: 1000 }, tableId: 't', customerId: 'c',
+  discount: { type: 'amount', value: 1000 }, tableId: 't', customerId: 'c', walletId: 'w',
 });
 assert.equal(order.pay_now, false);
 assert.equal(order.is_offline, true);
-assert.equal('discount_type' in order, false);
+assert.deepEqual([order.discount_type, order.discount_value], ['amount', 1000]);
+assert.equal('cash_wallet_id' in order, false);
+assert.equal('shift_id' in order, false);
+// A paid order names this device's drawer, whatever the method; a retry resends this same object.
+const drawerSale = cart.checkoutPayload({ ...base, method: 'qris', cashReceived: 0, walletId: 'w' });
+assert.equal(drawerSale.cash_wallet_id, 'w');
+assert.equal('shift_id' in drawerSale, false);
+assert.equal('cash_wallet_id' in cash, false);
 assert.equal(order.cash_received, undefined);
 assert.deepEqual([order.table_id, order.customer_id], ['t', 'c']);
 

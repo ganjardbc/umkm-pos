@@ -3,7 +3,7 @@ import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 import { colors } from '../styles/theme';
 
-export type TabIconName = 'home' | 'cashier' | 'transactions' | 'shift' | 'account';
+export type TabIconName = 'home' | 'cashier' | 'transactions' | 'account';
 
 /** Crisp rounded 20×20 SVG icons for the bottom tab bar: filled when focused, clean outline when unfocused. */
 export function TabIcon({
@@ -81,27 +81,6 @@ export function TabIcon({
             stroke={inner}
             strokeWidth={1.9}
             strokeLinecap="round"
-          />
-        </Svg>
-      );
-
-    case 'shift':
-      return (
-        <Svg width={20} height={20} viewBox="0 0 24 24" fill="none">
-          <Circle
-            cx={12}
-            cy={12}
-            r={9}
-            fill={focused ? tint : 'none'}
-            stroke={tint}
-            strokeWidth={1.9}
-          />
-          <Path
-            d="M12 7.5V12l3 2"
-            stroke={inner}
-            strokeWidth={1.9}
-            strokeLinecap="round"
-            strokeLinejoin="round"
           />
         </Svg>
       );

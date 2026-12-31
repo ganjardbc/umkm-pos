@@ -17,6 +17,7 @@ import { useFocusEffect } from '../../../helpers/useFocusEffect';
 import { usePaginatedList } from '../../../helpers/usePaginatedList';
 import { common } from '../../../styles/common';
 import { colors, font, radius } from '../../../styles/theme';
+import { isTracked } from '../helpers/order';
 import { TransactionCard, type TransactionRow } from '../components/TransactionCard';
 import {
   EMPTY_TRANSACTION_FILTERS,
@@ -56,8 +57,12 @@ export default function Transactions() {
   const [tables, setTables] = useState<TableOption[]>([]);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
+  // The list carries the outlet's setting; kept so an empty result does not bring the chips back.
+  const [tracked, setTracked] = useState(true);
 
   useEffect(() => {
+    setTracked(true);
+    setOrderStatus('');
     if (!outlet?.id || !outlet.permissions.includes(TABLE_READ)) {
       setTables([]);
       return;
@@ -91,6 +96,7 @@ export default function Transactions() {
       .filter(Boolean)
       .join('&');
     const { data } = await request<{ data: TransactionRow[] }>(`/transactions?${query}`);
+    if (data[0]) setTracked(isTracked(data[0]));
     return { rows: data, more: data.length === PAGE_SIZE };
   });
 
@@ -201,7 +207,7 @@ export default function Transactions() {
                 {hasAdvanced && <View style={styles.filterDot} />}
               </Pressable>
             </View>
-            {tab === 'active' && (
+            {tab === 'active' && tracked && (
               <FilterChips items={ORDER_FILTERS} selected={orderStatus} onSelect={setOrderStatus} />
             )}
             {hasAdvanced && (
