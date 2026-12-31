@@ -109,6 +109,7 @@ export interface LastSessionData extends ClosedSessionSummary {
   id: string;
   closed_at?: string | null;
   closed_by_system?: boolean;
+  wallet: { id: string };
   opened_by?: { name?: string } | null;
   total_transactions?: number;
 }

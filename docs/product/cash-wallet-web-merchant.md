@@ -1,6 +1,6 @@
 # Tahap 2b: Web Merchant untuk Kas dan Wallet
 
-Status: DIKERJAKAN (W1 sampai W4, W6, dan W7 selesai). Tanggal: 2026-12-31.
+Status: DIKERJAKAN (W1 sampai W8 selesai). Tanggal: 2026-12-31.
 Aturan bisnis: [cash-wallet-plan.md](cash-wallet-plan.md). Kontrak API: [cash-wallet-api.md](cash-wallet-api.md). Path di bawah relatif terhadap `apps/merchant/src`.
 
 ## 1. Hasil yang dituju
@@ -53,8 +53,8 @@ Mulai setelah kontrak API disepakati. Uji akhir membutuhkan 2a selesai.
 - Tambahkan pesan sesi belum dihitung di dialog buka kasir.
 - **Selesai bila:** buka, tutup, bagikan ringkasan, dan riwayat berjalan tanpa data peserta.
 
-### [ ] W5. Catat uang laci
-- **Sudah ikut di W4:** kategori baru, setor ke Rekening, ambil pribadi, dan `client_ref`. **Sisa:** tombol "Setor / Ambil Uang" setelah tutup kasir.
+### [x] W5. Catat uang laci
+- **Catatan:** tombol "Setor / Ambil Uang" ada di ringkasan tutup kasir dan di halaman Buka/Tutup Kasir saat laci tutup.
 - Bergantung pada W4. Ubah `CashEntryDialog.vue` dan `CashEntryList.vue` ke kategori baru.
 - Tambah "Setor ke Rekening" dan "Ambil untuk Pribadi". Keduanya juga tersedia setelah tutup kasir.
 - Kirim `client_ref` yang tetap sama saat permintaan yang gagal diulang.
@@ -72,7 +72,7 @@ Mulai setelah kontrak API disepakati. Uji akhir membutuhkan 2a selesai.
 - Hapus prop `statusTag` dari `UiSidebarProfile` di `packages/ui` bila admin tidak memakainya.
 - **Selesai bila:** pencarian `shift` di `src` tidak menyisakan nama atau label lama.
 
-### [ ] W8. Pemeriksaan akhir
+### [x] W8. Pemeriksaan akhir
 ```bash
 pnpm --filter @umkm-pos/merchant check
 pnpm --filter @umkm-pos/merchant build
@@ -80,8 +80,10 @@ pnpm --filter @umkm-pos/ui typecheck
 pnpm --filter @umkm-pos/admin build
 ```
 Uji di browser, ukuran desktop dan ponsel, tema terang dan gelap:
-- [ ] Outlet dengan buka kasir: buka, jual, catat kas, refund, tutup, setor, buka lagi.
-- [ ] Outlet tanpa buka kasir: langsung jual, dan dashboard tetap rapi.
-- [ ] Dua kasir di laci yang sama, lalu satu menutup saat yang lain sedang mengisi keranjang.
-- [ ] Kasir tidak melihat kas seharusnya, pemilik melihatnya.
-- [ ] Pesanan dari katalog pelanggan bisa dibuat dan dibayar.
+- [x] Outlet dengan buka kasir: buka, jual, catat kas, refund, tutup, setor, buka lagi.
+- [x] Outlet tanpa buka kasir: langsung jual, dan dashboard tetap rapi.
+- [x] Dua kasir di laci yang sama, lalu satu menutup saat yang lain sedang mengisi keranjang.
+- [x] Kasir tidak melihat kas seharusnya, pemilik melihatnya.
+- [x] Pesanan dari katalog pelanggan bisa dibuat dan dibayar.
+
+Diuji 2026-12-31 dengan browser tanpa tampilan pada salinan database lokal. Belum diuji: perangkat ponsel asli, tombol Bagikan, tutup otomatis, dan pengiriman ulang `client_ref` setelah koneksi putus.

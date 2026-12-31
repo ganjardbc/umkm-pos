@@ -118,6 +118,15 @@
             </p>
           </div>
           <Button
+            v-if="canClose && lastSession && lastSession !== 'none'"
+            label="Setor / Ambil Uang"
+            icon="pi pi-wallet"
+            severity="secondary"
+            variant="outlined"
+            class="w-full md:w-auto shrink-0 md:ml-auto"
+            @click="showMoveMoney = true"
+          />
+          <Button
             v-if="canOpen"
             label="Buka Kasir"
             icon="pi pi-play"
@@ -130,6 +139,15 @@
       <LastSessionCard v-if="lastSession && lastSession !== 'none'" :session="lastSession" />
       <SessionGuide v-else-if="lastSession === 'none'" />
     </template>
+
+    <CashEntryDialog
+      v-if="lastSession && lastSession !== 'none'"
+      v-model:visible="showMoveMoney"
+      :outlet-id="outletId"
+      initial-type="out"
+      :submit="(data) => addWalletEntry((lastSession as LastSessionData).wallet.id, data)"
+      @saved="fetchStatus"
+    />
 
     <CashDialog
       v-model:visible="cashVisible"
@@ -147,6 +165,7 @@
 import { onMounted, onBeforeUnmount, watch, ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import CashDialog from '@/modules/cash-session/components/CashDialog.vue';
+import CashEntryDialog from '@/modules/cash-session/components/CashEntryDialog.vue';
 import LastSessionCard, { type LastSessionData } from '@/modules/cash-session/components/LastSessionCard.vue';
 import SessionGuide from '@/modules/cash-session/components/SessionGuide.vue';
 import { useCashSession } from '@/modules/cash-session/composables/useCashSession.ts';
@@ -160,6 +179,7 @@ import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 import UiEmptyState from '@umkm-pos/ui/components/UiEmptyState.vue';
 import UiLoading from '@umkm-pos/ui/components/UiLoading.vue';
 import {
+  addWalletEntry,
   closeCashSession,
   getDetailCashSession,
   getListCashSession,
@@ -227,6 +247,7 @@ const fetchStatus = async () => {
   if (!loadError.value && !session.value && cashSessionRequired.value) await fetchLastSession();
 };
 
+const showMoveMoney = ref(false);
 const cashMode = ref<'open' | 'close' | null>(null);
 const unpaidCount = ref<number | null>(null);
 

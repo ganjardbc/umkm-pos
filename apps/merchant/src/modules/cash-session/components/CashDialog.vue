@@ -259,6 +259,16 @@
     <template #footer>
       <div v-if="summary" class="grid grid-cols-2 gap-2.5 w-full">
         <Button
+          v-if="canMoveMoney"
+          label="Setor / Ambil Uang"
+          icon="pi pi-wallet"
+          severity="secondary"
+          variant="outlined"
+          class="col-span-2"
+          fluid
+          @click="showMoveMoney = true"
+        />
+        <Button
           label="Bagikan"
           icon="pi pi-share-alt"
           severity="secondary"
@@ -303,6 +313,16 @@
         />
       </div>
     </template>
+
+    <!-- Inside this dialog: the screen behind may be replaced once the summary closes. -->
+    <CashEntryDialog
+      v-if="summary"
+      v-model:visible="showMoveMoney"
+      :outlet-id="summary.outlet_id"
+      initial-type="out"
+      :submit="(data) => addWalletEntry(summary.wallet.id, data)"
+      @saved="onMoneyMoved"
+    />
   </Dialog>
 </template>
 
@@ -317,7 +337,10 @@ import {
   differenceSeverity,
   formatCash,
 } from '@/modules/cash-session/helpers/summary.ts';
-import { getOutlet } from '@/helpers/auth.ts';
+import { getOutlet, isHasPermission } from '@/helpers/auth.ts';
+import CashEntryDialog from '@/modules/cash-session/components/CashEntryDialog.vue';
+import { addWalletEntry } from '@/modules/cash-session/services/api.ts';
+import { UPDATE } from '@/modules/cash-session/services/rbac.ts';
 import { showToast } from '@umkm-pos/ui/helpers/toast';
 
 const props = defineProps<{
@@ -356,6 +379,9 @@ const amount = ref<number | null>(null);
 const submitting = ref(false);
 const errorMessage = ref('');
 const summary = ref<any>(null);
+const showMoveMoney = ref(false);
+const canMoveMoney = computed(() => isHasPermission(UPDATE));
+const onMoneyMoved = () => showToast({ type: 'success', title: 'Sukses', message: 'Uang laci dicatat' });
 
 watch(visible, (v) => {
   if (v) {
@@ -368,6 +394,7 @@ watch(visible, (v) => {
     summary.value = null;
     counts.value = {};
     showCounter.value = false;
+    showMoveMoney.value = false;
   }
 });
 
