@@ -1,6 +1,6 @@
 # Tahap 3: Kas & Rekening (API dan web merchant)
 
-Status: 3a selesai, belum dirilis. 3b selesai, belum dirilis. 3c belum dikerjakan. Tanggal: 2026-12-31.
+Status: 3a selesai, belum dirilis. 3b selesai, belum dirilis. 3c sudah dirancang, belum dikerjakan. Tanggal: 2026-12-31.
 Induk: [cash-wallet-plan.md](cash-wallet-plan.md). Mobile tidak termasuk.
 
 ## 1. Tujuan
@@ -144,14 +144,51 @@ Modul baru `modules/wallet`, menu "Kas & Rekening", hanya tampil bila punya `wal
 Dialog kas laci milik kasir ikut menampilkan kategori buatan sendiri pada 3b. Semua layar harus rapi di ponsel dan tema gelap.
 
 ## 7. Lebih dari satu laci (3c)
-Belum dirinci. Yang pasti terdampak:
 
-- jualan dan bayar pesanan harus mengirim laci yang dipakai, dan server memeriksa kepemilikannya;
-- `claimDrawer` dan status kasir saat ini hanya membaca laci tujuan metode `cash`;
-- refund tunai harus memilih laci yang sesinya terbuka;
-- layar kasir perlu memilih laci dan mengingatnya per perangkat.
+Untuk outlet dengan dua meja kasir atau lebih, masing-masing dengan laci dan hitungan uang sendiri. Outlet dengan satu laci tidak melihat perubahan apa pun.
 
-Rancangan 3c ditulis setelah 3a dipakai.
+### Yang sudah siap
+Sesi kasir, catatan uang, tutup otomatis, laporan harian, refund tunai ke laci pilihan, dan hitungan "laci buka" di dashboard sudah bekerja per laci. Tidak perlu migrasi database.
+
+### Yang masih menganggap satu laci
+| Tempat | Sekarang |
+|---|---|
+| Kelola wallet | Menolak laci kedua |
+| Jualan dan bayar pesanan | Memakai sesi laci tujuan metode `cash`; uang tunai selalu masuk ke laci itu |
+| Status kasir (`GET /cash-sessions/outlet/:id/active`) | Hanya laci tersebut |
+| Layar kasir dan dashboard web | Satu status, tanpa pilihan laci |
+
+### Aturan
+1. Perangkat memilih laci dan mengirimnya sebagai `cash_wallet_id` saat membuat transaksi dan membayar pesanan, untuk **semua** metode bayar. Server memeriksa laci itu tunai, aktif, dan milik outlet tersebut.
+2. `cash_wallet_id` boleh kosong hanya bila outlet punya satu laci aktif. Bila lebih dari satu dan kosong, ditolak dengan "Pilih laci kasir". Tanpa aturan ini uang bisa tercatat di laci yang salah tanpa ketahuan.
+3. Tunai: uang masuk ke laci yang dipilih. Bila outlet mewajibkan buka kasir, laci itu harus sedang dibuka.
+4. Non-tunai: uang tetap masuk ke wallet sesuai pengaturan metode bayar. Transaksi dicatat pada sesi laci yang dipilih bila sedang dibuka, supaya laporan per sesi benar.
+5. Pesanan bayar nanti: cukup ada satu laci yang dibuka di outlet (hanya bila buka kasir diwajibkan). Sesi dan laci ditentukan saat pembayaran.
+6. Laci untuk `cash` di pengaturan metode bayar menjadi **laci utama**: pilihan awal perangkat yang belum memilih. Laci utama tidak bisa dinonaktifkan sebelum dipindah.
+7. Kasir boleh memakai laci mana pun di outletnya. Satu laci tetap hanya punya satu sesi terbuka.
+
+### API
+| Endpoint | Perubahan |
+|---|---|
+| `POST /transactions`, bayar pesanan | Menerima `cash_wallet_id` |
+| `GET /cash-sessions/outlet/:id/active` | Menerima `wallet_id`; balasan menyertakan daftar laci (`id`, nama, terbuka atau tidak, dibuka oleh), tanpa saldo |
+| `POST /cash-sessions` | Sudah menerima `wallet_id` |
+| `POST /wallets` | Aturan satu laci dihapus |
+
+### Web
+- Pilihan laci tampil di layar kasir, halaman Buka/Tutup Kasir, dan kas laci, **hanya** bila ada lebih dari satu laci.
+- Pilihan diingat per perangkat dan per outlet. Bila laci yang diingat sudah nonaktif, diminta memilih lagi.
+- Nama laci aktif selalu terlihat di layar kasir, supaya kasir tidak salah laci.
+- Dashboard menampilkan jumlah laci yang buka; kartu kas mengikuti laci perangkat itu.
+
+### Dampak
+- **Aplikasi mobile** (ditahan) tidak mengirim `cash_wallet_id`, jadi tidak bisa berjualan di outlet yang menambah laci kedua sampai diperbarui. Outlet dengan satu laci tidak terpengaruh.
+- Jalur jualan dan bayar adalah jalur uang utama; setiap aturan di atas wajib punya tes, termasuk perilaku satu laci yang tidak boleh berubah.
+
+### Belum diputuskan
+1. Batas kas keluar harian: per laci (seperti sekarang, jadi dua laci berarti dua jatah) atau dijumlah per outlet? Usulan: **per laci**, tanpa perubahan.
+2. Aturan 2: ditolak, atau diam-diam memakai laci utama? Usulan: **ditolak**.
+3. Bolehkah satu orang membuka dua laci sekaligus? Usulan: **boleh**, warung kecil sering dipegang satu orang.
 
 ## 8. Tugas
 
@@ -176,7 +213,11 @@ Diuji 2026-12-31 di browser tanpa tampilan pada salinan database lokal: semua sk
 Kategori diuji 2026-12-31 di browser tanpa tampilan pada salinan database lokal: tambah, nama ganda ditolak, dipakai di form catat dan kas laci, nonaktif, kasir tidak bisa menambah. Koreksi dan arus kas diuji dengan cara yang sama: koreksi biasa dan pindah dana, unduhan Excel, lebar ponsel, kasir tertutup. Belum diuji: akun manajer di layar-layar ini, tema gelap, ponsel asli.
 
 ### 3c
-- [ ] 13. Rancangan rinci banyak laci.
+- [x] 13. Rancangan rinci banyak laci.
+- [ ] 14. API: laci pada jualan dan bayar, status per laci.
+- [ ] 15. API: izinkan lebih dari satu laci.
+- [ ] 16. Web: pilih laci di kasir, Buka/Tutup Kasir, kas laci, dashboard.
+- [ ] 17. Uji di browser: dua laci berjalan bersamaan, dan satu laci tidak berubah.
 
 ## 9. Selesai bila (3a dan 3b)
 | Skenario | Hasil |
