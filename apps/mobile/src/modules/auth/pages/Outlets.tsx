@@ -15,12 +15,13 @@ export default function Outlets() {
   const insets = useSafeAreaInsets();
   const [chosen, setChosen] = useState(outlet?.id);
   const picked = useRef('');
-  // Back to whichever tab opened the switcher.
+  // Closing without a change goes back to whichever tab opened the switcher.
   const leave = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   // Navigate only once the choice is committed: until then the guard on '/' is still closed.
   useEffect(() => {
-    if (picked.current && outlet?.id === picked.current) leave();
+    // A different outlet starts over at home: the page behind may show the old outlet's records.
+    if (picked.current && outlet?.id === picked.current) router.dismissTo('/');
   }, [outlet?.id]);
 
   const confirm = async () => {
