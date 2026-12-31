@@ -11,14 +11,23 @@
             {{ formatCash(payables.total_overdue) }} lewat jatuh tempo
           </div>
         </div>
-        <Button
-          label="Supplier"
-          icon="pi pi-truck"
-          severity="secondary"
-          variant="outlined"
-          class="shrink-0"
-          @click="router.push({ name: `${PREFIX_ROUTE_NAME}-suppliers` })"
-        />
+        <div class="flex flex-wrap gap-2 shrink-0">
+          <Button
+            v-if="canCreate"
+            label="Catat"
+            icon="pi pi-plus"
+            class="flex-1"
+            @click="router.push({ name: `${PREFIX_ROUTE_NAME}-create` })"
+          />
+          <Button
+            label="Supplier"
+            icon="pi pi-truck"
+            severity="secondary"
+            variant="outlined"
+            class="flex-1"
+            @click="router.push({ name: `${PREFIX_ROUTE_NAME}-suppliers` })"
+          />
+        </div>
       </div>
     </UiCard>
 
@@ -47,36 +56,41 @@
         <li
           v-for="item in purchases"
           :key="item.id"
-          class="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0"
+          class="py-3 first:pt-0 last:pb-0"
         >
-          <div class="min-w-0 space-y-0.5">
-            <div class="text-sm font-bold text-gray-900 dark:text-gray-50 truncate">
-              {{ item.supplier?.name || 'Tanpa supplier' }}
+          <RouterLink
+            :to="{ name: `${PREFIX_ROUTE_NAME}-detail`, params: { id: item.id } }"
+            class="flex items-start justify-between gap-3 transition-opacity hover:opacity-80"
+          >
+            <div class="min-w-0 space-y-0.5">
+              <div class="text-sm font-bold text-gray-900 dark:text-gray-50 truncate">
+                {{ item.supplier?.name || 'Tanpa supplier' }}
+              </div>
+              <div class="text-xs text-gray-500 dark:text-gray-400 truncate">
+                {{ formatDate(item.purchased_on) }} · {{ item.item_count }} barang<template v-if="item.invoice_no">
+                  · {{ item.invoice_no }}</template>
+              </div>
+              <div
+                v-if="item.debt > 0 && item.due_on"
+                class="text-xs"
+                :class="item.is_overdue ? 'font-medium text-red-600 dark:text-red-400' : 'text-gray-500 dark:text-gray-400'"
+              >
+                Jatuh tempo {{ formatDate(item.due_on) }}
+              </div>
             </div>
-            <div class="text-xs text-gray-500 dark:text-gray-400 truncate">
-              {{ formatDate(item.purchased_on) }} · {{ item.item_count }} barang<template v-if="item.invoice_no">
-                · {{ item.invoice_no }}</template>
+            <div class="shrink-0 text-right space-y-1">
+              <div
+                class="text-sm font-bold tabular-nums"
+                :class="item.status === 'cancelled' ? 'line-through text-gray-400' : 'text-gray-900 dark:text-gray-50'"
+              >
+                {{ formatCash(item.total) }}
+              </div>
+              <div v-if="item.status === 'partial'" class="text-xs tabular-nums text-gray-500 dark:text-gray-400">
+                Sisa {{ formatCash(item.debt) }}
+              </div>
+              <Tag v-bind="statusTag(item)" />
             </div>
-            <div
-              v-if="item.debt > 0 && item.due_on"
-              class="text-xs"
-              :class="item.is_overdue ? 'font-medium text-red-600 dark:text-red-400' : 'text-gray-500 dark:text-gray-400'"
-            >
-              Jatuh tempo {{ formatDate(item.due_on) }}
-            </div>
-          </div>
-          <div class="shrink-0 text-right space-y-1">
-            <div
-              class="text-sm font-bold tabular-nums"
-              :class="item.status === 'cancelled' ? 'line-through text-gray-400' : 'text-gray-900 dark:text-gray-50'"
-            >
-              {{ formatCash(item.total) }}
-            </div>
-            <div v-if="item.status === 'partial'" class="text-xs tabular-nums text-gray-500 dark:text-gray-400">
-              Sisa {{ formatCash(item.debt) }}
-            </div>
-            <Tag v-bind="statusTag(item)" />
-          </div>
+          </RouterLink>
         </li>
       </ul>
     </UiCard>
@@ -94,14 +108,16 @@ import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 import UiLoading from '@umkm-pos/ui/components/UiLoading.vue';
 import UiEmptyState from '@umkm-pos/ui/components/UiEmptyState.vue';
 import UiPagination from '@umkm-pos/ui/components/UiPagination.vue';
-import { getOutlet } from '@/helpers/auth.ts';
+import { getOutlet, isHasPermission } from '@/helpers/auth.ts';
 import { formatCash } from '@/modules/cash-session/helpers/summary.ts';
 import { getPayables, getPurchases, type Payables, type PurchaseRow } from '@/modules/purchase/services/api.ts';
 import { PREFIX_ROUTE_NAME } from '@/modules/purchase/services/constants.ts';
+import { CREATE } from '@/modules/purchase/services/rbac.ts';
 import { statusTag } from '@/modules/purchase/services/status.ts';
 
 const router = useRouter();
 const outlet = getOutlet();
+const canCreate = isHasPermission(CREATE);
 
 const loading = ref(true);
 const tab = ref<'all' | 'open'>('all');

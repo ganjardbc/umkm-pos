@@ -1,6 +1,6 @@
 # Tahap 4: Pembelian ke supplier (API dan web merchant)
 
-Status: 4a sedang dikerjakan (tugas 1–6 selesai). Tanggal: 2026-12-31.
+Status: 4a sedang dikerjakan (tugas 1–7 selesai). Tanggal: 2026-12-31.
 Induk: [cash-wallet-plan.md](cash-wallet-plan.md). Mobile tidak termasuk.
 
 ## 1. Tujuan
@@ -171,7 +171,7 @@ Menu baru **Inventori → Pembelian**.
 - [x] 4. API catat, daftar, dan rincian pembelian: stok, harga modal, dan pembayaran.
 - [x] 5. API bayar utang dan pembatalan.
 - [x] 6. Web: supplier dan daftar pembelian.
-- [ ] 7. Web: catat pembelian, rincian, bayar, batalkan.
+- [x] 7. Web: catat pembelian, rincian, bayar, batalkan.
 - [ ] 8. Pemeriksaan akhir di browser.
 
 ### 4b

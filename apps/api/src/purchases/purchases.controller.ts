@@ -17,7 +17,9 @@ import {
   CancelPurchaseDto,
   CreatePurchaseDto,
   PayPurchaseDto,
+  PurchaseCostQueryDto,
   PurchasesQueryDto,
+  UnlinkedSpendingQueryDto,
 } from './dto/purchase.dto';
 
 @ApiTags('Purchases')
@@ -37,6 +39,32 @@ export class PurchasesController {
     @Query() query: PurchasesQueryDto,
   ) {
     return this.purchases.findAll(merchantId, userId, query);
+  }
+
+  @Get('cost')
+  @RequirePermission('purchase.create')
+  @ApiOperation({ summary: 'What the average cost of a product rests on' })
+  costBasis(
+    @CurrentUser('merchant_id') merchantId: string,
+    @Query() query: PurchaseCostQueryDto,
+  ) {
+    return this.purchases.costBasis(merchantId, query.product_id);
+  }
+
+  @Get('unlinked-spending')
+  @RequirePermission('purchase.create')
+  @ApiOperation({ summary: 'Stock spending of a day without a purchase' })
+  unlinkedSpending(
+    @CurrentUser('merchant_id') merchantId: string,
+    @CurrentUser('id') userId: string,
+    @Query() query: UnlinkedSpendingQueryDto,
+  ) {
+    return this.purchases.unlinkedSpending(
+      merchantId,
+      userId,
+      query.outlet_id,
+      query.date,
+    );
   }
 
   @Get(':id')

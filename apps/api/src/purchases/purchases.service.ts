@@ -8,7 +8,7 @@ import {
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../database/prisma.service';
 import { PaginationDto } from '../common/dto/pagination.dto';
-import { businessDayKey } from '../common/utils/business-day';
+import { businessDayKey, businessDayRange } from '../common/utils/business-day';
 import { lockProducts } from '../common/utils/lock-products';
 import { StockService } from '../stock/stock.service';
 import { EntryReversalService } from '../wallets/entry-reversal.service';
@@ -212,6 +212,65 @@ export class PurchasesService {
       })),
       payments,
     };
+  }
+
+  /** Current cost and the stock it averages over: that of every outlet. */
+  async costBasis(merchantId: string, productId: string) {
+    const product = await this.prisma.products.findFirst({
+      where: { id: productId, merchant_id: merchantId },
+      select: { cost: true },
+    });
+    if (!product) throw new NotFoundException('Product not found');
+    const stock = await this.prisma.outlet_product_inventory.aggregate({
+      where: { product_id: productId },
+      _sum: { stock_qty: true },
+    });
+    return { cost: Number(product.cost), stock: stock._sum.stock_qty ?? 0 };
+  }
+
+  /**
+   * Money already recorded as spent on stock that day, outside any purchase, so
+   * the app can warn before the same shopping is paid for twice.
+   */
+  async unlinkedSpending(
+    merchantId: string,
+    userId: string,
+    outletId: string,
+    date: string,
+  ) {
+    const scope = await this.wallets.outletsWith(
+      'purchase.create',
+      merchantId,
+      userId,
+    );
+    if (scope !== 'all' && !scope.includes(outletId)) {
+      throw new ForbiddenException('You do not have access to this outlet');
+    }
+    const { from, to } = businessDayRange(date);
+    const entries = await this.prisma.wallet_entries.findMany({
+      where: {
+        merchant_id: merchantId,
+        category: 'belanja_stok',
+        occurred_at: { gte: from, lt: to },
+        reverses_entry_id: null,
+        reversed_by: { is: null },
+        purchase_payment: { is: null },
+        // Shared wallets carry no outlet; only an owner sees those.
+        OR: [
+          { outlet_id: outletId },
+          ...(scope === 'all' ? [{ outlet_id: null }] : []),
+        ],
+      },
+      include: { wallets: { select: { name: true } } },
+      orderBy: { occurred_at: 'asc' },
+    });
+    return entries.map((entry) => ({
+      id: entry.id,
+      wallet_name: entry.wallets.name,
+      amount: Number(entry.amount),
+      note: entry.note,
+      occurred_at: entry.occurred_at,
+    }));
   }
 
   /** Goods received: stock, cost and, when paid now, money change together. */

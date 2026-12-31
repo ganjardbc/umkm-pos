@@ -120,6 +120,24 @@ export class CreatePurchaseDto {
   client_ref: string;
 }
 
+export class PurchaseCostQueryDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(36)
+  product_id: string;
+}
+
+export class UnlinkedSpendingQueryDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(36)
+  outlet_id: string;
+
+  @Matches(DATE_ONLY)
+  @IsDateString()
+  date: string;
+}
+
 export class PurchasesQueryDto extends PaginationDto {
   @IsOptional()
   @IsString()

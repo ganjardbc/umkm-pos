@@ -1,4 +1,5 @@
 import api from '@/plugins/axios.ts';
+import type { CostBasis } from '@/modules/purchase/helpers/purchase.ts';
 
 export interface Supplier {
   id: string;
@@ -42,6 +43,7 @@ export interface Paged<T> {
 }
 
 const SUPPLIERS = '/api/v1/suppliers';
+const PURCHASES = '/api/v1/purchases';
 
 export const getSuppliers = async (params: {
   page: number;
@@ -64,4 +66,70 @@ export const getPurchases = async (params: {
   page: number;
   limit: number;
   status?: 'open';
-}): Promise<Paged<PurchaseRow>> => (await api.get('/api/v1/purchases', { params })).data.data;
+}): Promise<Paged<PurchaseRow>> => (await api.get(PURCHASES, { params })).data.data;
+
+export interface PaymentInput {
+  wallet_id: string;
+  amount: number;
+  occurred_at?: string;
+}
+
+export interface PurchaseInput {
+  outlet_id: string;
+  supplier_id?: string;
+  purchased_on: string;
+  due_on?: string;
+  invoice_no?: string;
+  note?: string;
+  items: { product_id: string; qty: number; subtotal: number }[];
+  payment?: PaymentInput;
+  client_ref: string;
+}
+
+export interface PurchaseDetail extends Omit<PurchaseRow, 'item_count' | 'supplier'> {
+  note: string | null;
+  supplier: { id: string; name: string; phone: string | null } | null;
+  outlet: { id: string; name: string };
+  cancelled_at: string | null;
+  cancel_reason: string | null;
+  items: {
+    id: string;
+    product_id: string | null;
+    product_name: string;
+    qty: number;
+    subtotal: number;
+    cost_before: number;
+    cost_after: number;
+  }[];
+  payments: {
+    entry_id: string;
+    wallet_name: string;
+    amount: number;
+    occurred_at: string;
+    is_reversed: boolean;
+  }[];
+}
+
+type PaidPurchase = PurchaseDetail & { wallet_negative: boolean };
+
+export const getPurchase = async (id: string): Promise<PurchaseDetail> =>
+  (await api.get(`${PURCHASES}/${id}`)).data.data;
+
+export const createPurchase = async (data: PurchaseInput): Promise<PaidPurchase> =>
+  (await api.post(PURCHASES, data)).data.data;
+
+export const payPurchase = async (id: string, data: PaymentInput & { client_ref: string }): Promise<PaidPurchase> =>
+  (await api.post(`${PURCHASES}/${id}/payments`, data)).data.data;
+
+// cost_kept: products whose cost changed since, so it was not put back.
+export const cancelPurchase = async (id: string, reason: string): Promise<PurchaseDetail & { cost_kept: string[] }> =>
+  (await api.post(`${PURCHASES}/${id}/cancel`, { reason })).data.data;
+
+export const getCostBasis = async (productId: string): Promise<CostBasis> =>
+  (await api.get(`${PURCHASES}/cost`, { params: { product_id: productId } })).data.data;
+
+export const getUnlinkedSpending = async (
+  outletId: string,
+  date: string,
+): Promise<{ id: string; wallet_name: string; amount: number; note: string | null }[]> =>
+  (await api.get(`${PURCHASES}/unlinked-spending`, { params: { outlet_id: outletId, date } })).data.data;

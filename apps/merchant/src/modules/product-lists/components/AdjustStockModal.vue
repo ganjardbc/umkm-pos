@@ -97,6 +97,11 @@
           placeholder="Pilih alasan"
           fluid
         />
+        <small v-if="canPurchase && $form.reason?.value === 'restock'" class="text-xs text-gray-400">
+          Barang yang dibeli sebaiknya dicatat di
+          <RouterLink :to="{ name: 'purchase-create' }" class="font-semibold underline">Pembelian</RouterLink>, supaya
+          harga modal dan uangnya ikut tercatat.
+        </small>
       </UiFormGroup>
 
       <div class="grid grid-cols-2 gap-2.5 w-full pt-2">
@@ -123,7 +128,8 @@ import { computed, ref, watch } from 'vue';
 import { z } from 'zod';
 import { zodResolver } from '@primevue/forms/resolvers/zod';
 import { showConfirm } from '@umkm-pos/ui/helpers/toast';
-import { getOutlet } from '@/helpers/auth.ts';
+import { getOutlet, isHasPermission } from '@/helpers/auth.ts';
+import { CREATE as PURCHASE_CREATE } from '@/modules/purchase/services/rbac.ts';
 import UiFormGroup from '@umkm-pos/ui/components/UiFormGroup.vue';
 import { ADJUST_REASONS } from '@/modules/product-lists/helpers/stock';
 
@@ -137,6 +143,7 @@ const visibility = defineModel<boolean>('visibility', {
   required: true,
 });
 
+const canPurchase = isHasPermission(PURCHASE_CREATE);
 const formKey = ref(0);
 const currentStock = computed(() => Number(props.product?.stock_qty ?? 0));
 
