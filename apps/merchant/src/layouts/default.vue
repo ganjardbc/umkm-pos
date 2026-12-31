@@ -34,7 +34,6 @@
           :login-path="PRP_AUTH"
           :profile-path="PRP_PROFILE"
           :is-collapsed="isCollapsed"
-          :badge-severity="shiftRequired ? (isUserInShift ? 'success' : 'danger') : null"
           :status-tag="shiftRequired ? {
             severity: isUserInShift ? 'success' : 'secondary',
             value: isUserInShift ? 'Bertugas' : 'Tidak Bertugas',

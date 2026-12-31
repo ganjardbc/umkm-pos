@@ -132,8 +132,6 @@ const props = withDefaults(
     /** Route of the app's own profile page; rendered as the first menu link. */
     profilePath: string;
     isCollapsed?: boolean;
-    /** When set, the avatar is wrapped in an OverlayBadge of this severity. */
-    badgeSeverity?: string | null;
     /** Optional status pill next to the user's name. */
     statusTag?: { severity: string; value: string } | null;
     /** Extra links rendered after "Profil". */
@@ -141,7 +139,6 @@ const props = withDefaults(
   }>(),
   {
     isCollapsed: false,
-    badgeSeverity: null,
     statusTag: null,
     links: () => [],
   },
