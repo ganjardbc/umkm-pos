@@ -124,7 +124,11 @@
         <div
           v-if="showQuickActions"
           class="grid gap-3 flex-1"
-          :class="quickActionCount > 1 ? 'grid-cols-2' : 'grid-cols-1'"
+          :class="[
+            quickActionCount > 1 ? 'grid-cols-2' : 'grid-cols-1',
+            // Without the cash drawer card, side-by-side buttons stretch to the hero's height.
+            { 'lg:grid-cols-1': !showCashDrawer },
+          ]"
         >
           <button
             v-if="showQuickCashier"
