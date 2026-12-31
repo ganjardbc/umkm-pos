@@ -43,6 +43,8 @@ export const createApiClient = ({
   loginPath,
   expiredMessage = 'Session has expired. Please log in again.',
 }: CreateApiClientOptions): AxiosInstance => {
+  // The refresh URL is concatenated by hand: a trailing slash would make it `//api`, a 404.
+  baseURL = baseURL.replace(/\/+$/, '');
   const api = axios.create({
     baseURL,
     headers: {

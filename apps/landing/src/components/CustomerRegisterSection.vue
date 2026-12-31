@@ -61,7 +61,7 @@ import { reactive, ref, watch } from 'vue'
 
 const props = defineProps<{ t: any }>()
 
-const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000'
+const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000').replace(/\/+$/, '')
 
 const form = reactive({
   name: '',
