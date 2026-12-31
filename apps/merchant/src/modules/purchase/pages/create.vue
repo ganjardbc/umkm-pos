@@ -1,199 +1,268 @@
 <template>
-  <div class="w-full space-y-4">
-    <div class="flex items-center gap-3 min-w-0">
+  <div class="mx-auto w-full space-y-4">
+    <div class="flex items-center gap-4">
       <Button
         severity="secondary"
         icon="pi pi-arrow-left"
         size="small"
         aria-label="Kembali"
-        @click="router.push({ name: PREFIX_ROUTE_NAME })"
+        @click="onCancel"
       />
-      <h1 class="text-2xl font-extrabold tracking-tight text-gray-900 dark:text-gray-50 truncate">Catat Pembelian</h1>
+      <h1 class="text-lg font-semibold">Catat Pembelian</h1>
     </div>
 
-    <UiCard>
-      <div class="grid gap-3 md:grid-cols-2">
-        <UiFormGroup label="Supplier" variant="vertical">
-          <div class="flex gap-2">
-            <Select
-              v-model="supplierId"
-              :options="suppliers"
-              option-label="name"
-              option-value="id"
-              filter
-              show-clear
-              fluid
-              :disabled="saving"
-              placeholder="Tanpa supplier"
-              empty-message="Belum ada supplier"
-              empty-filter-message="Supplier tidak ditemukan"
-              aria-label="Supplier"
-            />
-            <Button
-              icon="pi pi-plus"
-              severity="secondary"
-              variant="outlined"
-              aria-label="Supplier baru"
-              class="shrink-0"
-              :disabled="saving"
-              @click="showSupplier = true"
-            />
-          </div>
-        </UiFormGroup>
-        <UiFormGroup label="Tanggal" variant="vertical">
-          <DatePicker
-            v-model="date"
-            :max-date="new Date()"
-            date-format="dd M yy"
-            :show-on-focus="false"
-            :manual-input="false"
-            show-icon
-            fluid
-            :disabled="saving"
-          />
-        </UiFormGroup>
-        <UiFormGroup label="No. nota (opsional)" variant="vertical">
-          <InputText v-model="invoiceNo" maxlength="60" fluid :disabled="saving" />
-        </UiFormGroup>
-        <UiFormGroup label="Catatan (opsional)" variant="vertical">
-          <InputText v-model="note" maxlength="255" fluid :disabled="saving" />
-        </UiFormGroup>
-      </div>
-    </UiCard>
-
-    <UiCard>
-      <div class="space-y-1">
-        <h2 class="text-sm font-bold text-gray-900 dark:text-gray-50">Barang</h2>
-        <p class="text-xs text-gray-500 dark:text-gray-400">
-          Isi jumlah dalam satuan jual, lalu total yang dibayar. Contoh: 2 dus isi 24 seharga Rp120.000 diisi 48 dan
-          120.000.
-        </p>
-      </div>
-      <AutoComplete
-        v-model="query"
-        :suggestions="suggestions"
-        option-label="name"
-        placeholder="Cari produk untuk ditambahkan..."
-        empty-search-message="Produk tidak ditemukan"
-        fluid
-        :disabled="saving"
-        @complete="searchProducts"
-        @option-select="addProduct"
-      />
-      <ul v-if="items.length" class="divide-y divide-gray-100 dark:divide-gray-700">
-        <li v-for="item in items" :key="item.product_id" class="space-y-2 py-3 last:pb-0">
-          <div class="flex items-center gap-2">
-            <span class="min-w-0 flex-1 text-sm font-semibold text-gray-900 dark:text-gray-50 truncate">
-              {{ item.name }}
-            </span>
-            <Button
-              icon="pi pi-trash"
-              severity="danger"
-              variant="text"
-              size="small"
-              :aria-label="`Hapus ${item.name}`"
-              :disabled="saving"
-              @click="items = items.filter((i) => i !== item)"
-            />
-          </div>
-          <div class="grid grid-cols-[1fr_2fr] gap-2 sm:max-w-md">
-            <InputNumber
-              v-model="item.qty"
-              :min="0"
-              :max="1000000"
-              locale="id-ID"
-              fluid
-              placeholder="Jumlah"
-              :disabled="saving"
-              :aria-label="`Jumlah ${item.name}`"
-            />
-            <InputNumber
-              v-model="item.subtotal"
-              mode="currency"
-              currency="IDR"
-              locale="id-ID"
-              :min="0"
-              fluid
-              placeholder="Total dibayar"
-              :disabled="saving"
-              :aria-label="`Total dibayar ${item.name}`"
-            />
-          </div>
-          <div v-if="unitCost(item) !== null" class="text-xs text-gray-500 dark:text-gray-400">
-            {{ formatCash(unitCost(item)) }} per buah<template v-if="nextCost(item) !== null">
-              · modal
-              <template v-if="item.basis!.cost !== nextCost(item)">{{ formatCash(item.basis!.cost) }} → </template>
-              <span class="font-semibold text-gray-900 dark:text-gray-50">{{ formatCash(nextCost(item)) }}</span>
+    <div>
+      <div class="grid grid-cols-1 gap-4 lg:grid-cols-3 lg:items-start">
+        <!-- Main column -->
+        <div class="space-y-4 lg:col-span-2">
+          <UiCard>
+            <template #header>
+              <div>
+                <h2 class="text-base font-semibold">Informasi pembelian</h2>
+                <p class="text-xs text-gray-400">Supplier wajib dipilih kalau pembelian belum lunas.</p>
+              </div>
             </template>
-          </div>
-        </li>
-      </ul>
-    </UiCard>
 
-    <UiCard>
-      <div class="flex items-center justify-between gap-3">
-        <span class="text-sm text-gray-500 dark:text-gray-400">Total</span>
-        <span class="text-xl font-extrabold tabular-nums text-gray-900 dark:text-gray-50">{{ formatCash(total) }}</span>
-      </div>
-      <div v-if="unlinked.length" class="space-y-2">
-        <Message severity="warn" size="small" :closable="false">
-          Sudah ada belanja stok yang tercatat pada tanggal ini. Centang kalau itu untuk pembelian ini, supaya uangnya
-          tidak keluar dua kali.
-        </Message>
-        <SpendingPicker v-model="entryIds" :entries="unlinked" :disabled="saving" />
-        <div v-if="linked && rest > 0" class="flex items-center justify-between gap-3 text-sm">
-          <span class="text-gray-500 dark:text-gray-400">Sisa yang belum dibayar</span>
-          <span class="font-bold tabular-nums text-gray-900 dark:text-gray-50">{{ formatCash(rest) }}</span>
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <UiFormGroup label="Supplier" variant="vertical" :error="errors.supplier">
+                <div class="flex gap-2">
+                  <Select
+                    v-model="supplierId"
+                    :options="suppliers"
+                    option-label="name"
+                    option-value="id"
+                    filter
+                    show-clear
+                    fluid
+                    :disabled="saving"
+                    placeholder="Tanpa supplier"
+                    empty-message="Belum ada supplier"
+                    empty-filter-message="Supplier tidak ditemukan"
+                    aria-label="Supplier"
+                  />
+                  <Button
+                    icon="pi pi-plus"
+                    severity="secondary"
+                    variant="outlined"
+                    aria-label="Supplier baru"
+                    class="shrink-0"
+                    :disabled="saving"
+                    @click="showSupplier = true"
+                  />
+                </div>
+              </UiFormGroup>
+              <UiFormGroup label="Tanggal" variant="vertical">
+                <DatePicker
+                  v-model="date"
+                  :max-date="new Date()"
+                  date-format="dd M yy"
+                  :show-on-focus="false"
+                  :manual-input="false"
+                  show-icon
+                  fluid
+                  :disabled="saving"
+                />
+              </UiFormGroup>
+              <UiFormGroup variant="vertical">
+                <template #label>
+                  <span class="text-sm text-gray-500 font-semibold">
+                    No. nota <span class="text-xs font-normal text-gray-400">(opsional)</span>
+                  </span>
+                </template>
+                <InputText v-model="invoiceNo" maxlength="60" placeholder="Contoh: INV-0012" aria-label="No. nota" fluid :disabled="saving" />
+              </UiFormGroup>
+              <UiFormGroup variant="vertical">
+                <template #label>
+                  <span class="text-sm text-gray-500 font-semibold">
+                    Catatan <span class="text-xs font-normal text-gray-400">(opsional)</span>
+                  </span>
+                </template>
+                <InputText v-model="note" maxlength="255" placeholder="Contoh: dikirim sore" aria-label="Catatan" fluid :disabled="saving" />
+              </UiFormGroup>
+            </div>
+          </UiCard>
+
+          <UiCard>
+            <template #header>
+              <div>
+                <h2 class="text-base font-semibold">Barang</h2>
+                <p class="text-xs text-gray-400">Isi jumlah dalam satuan jual, lalu total yang dibayar. Contoh: 2 dus isi 24 seharga Rp120.000 diisi 48 dan 120.000.</p>
+              </div>
+            </template>
+
+            <UiFormGroup label="Produk" variant="vertical" :error="errors.items">
+              <AutoComplete
+                v-model="query"
+                :suggestions="suggestions"
+                option-label="name"
+                placeholder="Cari produk untuk ditambahkan..."
+                empty-search-message="Produk tidak ditemukan"
+                fluid
+                :disabled="saving"
+                @complete="searchProducts"
+                @option-select="addProduct"
+              />
+            </UiFormGroup>
+            <ul v-if="items.length" class="divide-y divide-gray-100 dark:divide-gray-700">
+              <li v-for="item in items" :key="item.product_id" class="space-y-2 py-3 last:pb-0">
+                <div class="flex items-center gap-2">
+                  <span class="min-w-0 flex-1 text-sm font-semibold text-gray-900 dark:text-gray-50 truncate">
+                    {{ item.name }}
+                  </span>
+                  <Button
+                    icon="pi pi-trash"
+                    severity="danger"
+                    variant="text"
+                    size="small"
+                    :aria-label="`Hapus ${item.name}`"
+                    :disabled="saving"
+                    @click="items = items.filter((i) => i !== item)"
+                  />
+                </div>
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <UiFormGroup
+                    label="Jumlah"
+                    variant="vertical"
+                    :error="submitted && !item.qty ? 'Jumlah wajib diisi.' : undefined"
+                  >
+                    <InputNumber
+                      v-model="item.qty"
+                      :min="0"
+                      :max="1000000"
+                      locale="id-ID"
+                      fluid
+                      placeholder="0"
+                      :disabled="saving"
+                      :aria-label="`Jumlah ${item.name}`"
+                    />
+                  </UiFormGroup>
+                  <UiFormGroup
+                    label="Total dibayar"
+                    variant="vertical"
+                    :error="submitted && item.subtotal === null ? 'Total dibayar wajib diisi.' : undefined"
+                  >
+                    <InputNumber
+                      v-model="item.subtotal"
+                      mode="currency"
+                      currency="IDR"
+                      locale="id-ID"
+                      :min="0"
+                      fluid
+                      placeholder="Rp 0"
+                      :disabled="saving"
+                      :aria-label="`Total dibayar ${item.name}`"
+                    />
+                  </UiFormGroup>
+                </div>
+                <div v-if="unitCost(item) !== null" class="text-xs text-gray-400">
+                  {{ formatCash(unitCost(item)) }} per buah<template v-if="nextCost(item) !== null">
+                    · modal
+                    <template v-if="item.basis!.cost !== nextCost(item)">{{ formatCash(item.basis!.cost) }} → </template>
+                    <span class="font-semibold text-gray-900 dark:text-gray-50">{{ formatCash(nextCost(item)) }}</span>
+                  </template>
+                </div>
+              </li>
+            </ul>
+          </UiCard>
+        </div>
+
+        <!-- Side column -->
+        <div class="space-y-4 lg:sticky lg:top-4">
+          <UiCard>
+            <template #header>
+              <div>
+                <h2 class="text-base font-semibold">Pembayaran</h2>
+                <p class="text-xs text-gray-400">Uangnya keluar dari laci atau rekening yang dipilih.</p>
+              </div>
+            </template>
+
+            <div class="flex items-center justify-between gap-3">
+              <span class="text-sm text-gray-500 dark:text-gray-400">Total</span>
+              <span class="text-xl font-extrabold tabular-nums text-gray-900 dark:text-gray-50">{{ formatCash(total) }}</span>
+            </div>
+            <div v-if="unlinked.length" class="space-y-2">
+              <Message severity="warn" size="small" :closable="false">
+                Sudah ada belanja stok yang tercatat pada tanggal ini. Centang kalau itu untuk pembelian ini, supaya uangnya
+                tidak keluar dua kali.
+              </Message>
+              <UiFormGroup variant="vertical" :error="errors.linked">
+                <template #label><span class="text-sm text-gray-500 font-semibold">Belanja tercatat</span></template>
+                <SpendingPicker v-model="entryIds" :entries="unlinked" :disabled="saving" />
+              </UiFormGroup>
+              <div v-if="linked && rest > 0" class="flex items-center justify-between gap-3 text-sm">
+                <span class="text-gray-500 dark:text-gray-400">Sisa yang belum dibayar</span>
+                <span class="font-bold tabular-nums text-gray-900 dark:text-gray-50">{{ formatCash(rest) }}</span>
+              </div>
+            </div>
+            <SelectButton
+              v-if="!settled"
+              v-model="mode"
+              :options="MODES"
+              option-label="label"
+              option-value="value"
+              :allow-empty="false"
+              :disabled="saving"
+              aria-label="Cara bayar"
+            />
+            <div v-if="!settled" class="space-y-4">
+              <UiFormGroup v-if="mode === 'partial'" label="Jumlah dibayar sekarang" variant="vertical" :error="errors.amount">
+                <InputNumber
+                  v-model="partialAmount"
+                  mode="currency"
+                  currency="IDR"
+                  locale="id-ID"
+                  :min="0"
+                  placeholder="Rp 0"
+                  fluid
+                  :disabled="saving"
+                  aria-label="Jumlah dibayar sekarang"
+                />
+              </UiFormGroup>
+              <PaymentFields
+                v-if="mode !== 'credit'"
+                v-model:wallet-id="walletId"
+                v-model:date="paidOn"
+                :wallets="wallets"
+                :amount="paying"
+                :error="errors.wallet"
+                :disabled="saving"
+              />
+              <UiFormGroup v-if="mode !== 'full'" variant="vertical">
+                <template #label>
+                  <span class="text-sm text-gray-500 font-semibold">
+                    Jatuh tempo <span class="text-xs font-normal text-gray-400">(opsional)</span>
+                  </span>
+                </template>
+                <DatePicker
+                  v-model="dueOn"
+                  :min-date="date"
+                  date-format="dd M yy"
+                  :show-on-focus="false"
+                  :manual-input="false"
+                  show-icon
+                  show-button-bar
+                  fluid
+                  :disabled="saving"
+                />
+              </UiFormGroup>
+            </div>
+          </UiCard>
         </div>
       </div>
-      <SelectButton
-        v-if="!settled"
-        v-model="mode"
-        :options="MODES"
-        option-label="label"
-        option-value="value"
-        :allow-empty="false"
-        :disabled="saving"
-        aria-label="Cara bayar"
-      />
-      <div v-if="!settled" class="grid gap-3 md:grid-cols-2">
-        <UiFormGroup v-if="mode === 'partial'" label="Jumlah dibayar sekarang" variant="vertical">
-          <InputNumber
-            v-model="partialAmount"
-            mode="currency"
-            currency="IDR"
-            locale="id-ID"
-            :min="0"
-            fluid
-            :disabled="saving"
-            aria-label="Jumlah dibayar sekarang"
-          />
-        </UiFormGroup>
-        <PaymentFields
-          v-if="mode !== 'credit'"
-          v-model:wallet-id="walletId"
-          v-model:date="paidOn"
-          :wallets="wallets"
-          :amount="paying"
+
+      <!-- Same action bar as the product form -->
+      <div class="sticky bottom-4 z-10 mt-4 flex justify-end gap-4 rounded-xl bg-white p-3 shadow-md dark:bg-dark-secondary dark:shadow-xl">
+        <Button
+          severity="secondary"
+          label="Batal"
+          size="medium"
+          class="w-full md:w-[128px]"
           :disabled="saving"
+          @click="onCancel"
         />
-        <UiFormGroup v-if="mode !== 'full'" label="Jatuh tempo (opsional)" variant="vertical">
-          <DatePicker
-            v-model="dueOn"
-            :min-date="date"
-            date-format="dd M yy"
-            :show-on-focus="false"
-            :manual-input="false"
-            show-icon
-            show-button-bar
-            fluid
-            :disabled="saving"
-          />
-        </UiFormGroup>
+        <Button label="Simpan" size="medium" class="w-full md:w-[128px]" :loading="saving" @click="save" />
       </div>
-      <Message v-if="errorMessage" severity="error" size="small">{{ errorMessage }}</Message>
-      <Button label="Simpan Pembelian" fluid :loading="saving" @click="save" />
-    </UiCard>
+    </div>
 
     <SupplierFormDialog v-model:visible="showSupplier" :supplier="null" @saved="onSupplierAdded" />
   </div>
@@ -265,7 +334,7 @@ const partialAmount = ref<number | null>(null);
 const paidOn = ref(new Date());
 const dueOn = ref<Date | null>(null);
 const saving = ref(false);
-const errorMessage = ref('');
+const submitted = ref(false); // Errors show from the first attempt to save, then follow the input.
 
 const total = computed(() => totalOf(items.value));
 // Shopping already recorded from Kas & Rekening or the drawer on the same day.
@@ -279,6 +348,21 @@ const settled = computed(() => linked.value > 0 && rest.value === 0);
 const paying = computed(() =>
   settled.value || mode.value === 'credit' ? 0 : mode.value === 'full' ? Math.max(rest.value, 0) : partialAmount.value ?? 0,
 );
+
+const errors = computed(() =>
+  submitted.value
+    ? missing({
+        mode: mode.value,
+        supplierId: supplierId.value,
+        items: items.value,
+        walletId: walletId.value,
+        partialAmount: partialAmount.value,
+        linked: linked.value,
+      })
+    : {},
+);
+
+const onCancel = () => router.push({ name: PREFIX_ROUTE_NAME });
 
 const fail = (error: unknown, fallback: string) =>
   showToast({ type: 'error', title: 'Gagal', message: getErrorMessage(error) || fallback });
@@ -345,23 +429,17 @@ watch(
   [supplierId, date, invoiceNo, note, items, mode, walletId, partialAmount, paidOn, dueOn, entryIds],
   () => {
     clientRef = uuid();
-    errorMessage.value = '';
   },
   { deep: true },
 );
 
 const save = async () => {
   if (saving.value) return;
-  const problem = missing({
-    mode: mode.value,
-    supplierId: supplierId.value,
-    items: items.value,
-    walletId: walletId.value,
-    partialAmount: partialAmount.value,
-    linked: linked.value,
-  });
-  errorMessage.value = problem ?? '';
-  if (problem) return;
+  submitted.value = true;
+  if (Object.keys(errors.value).length) {
+    showToast({ type: 'warn', title: 'Belum lengkap', message: 'Periksa kolom yang ditandai merah.' });
+    return;
+  }
   saving.value = true;
   try {
     const result = await createPurchase({
@@ -386,7 +464,7 @@ const save = async () => {
     });
     router.replace({ name: `${PREFIX_ROUTE_NAME}-detail`, params: { id: result.id } });
   } catch (error) {
-    errorMessage.value = getErrorMessage(error) || 'Pembelian gagal disimpan';
+    fail(error, 'Pembelian gagal disimpan');
   } finally {
     saving.value = false;
   }

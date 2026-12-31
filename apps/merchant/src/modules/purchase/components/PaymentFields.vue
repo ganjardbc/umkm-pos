@@ -1,5 +1,5 @@
 <template>
-  <UiFormGroup label="Dibayar dari" variant="vertical">
+  <UiFormGroup label="Dibayar dari" variant="vertical" :error="error">
     <Select
       v-model="walletId"
       :options="wallets"
@@ -34,7 +34,7 @@ import { computed } from 'vue';
 import UiFormGroup from '@umkm-pos/ui/components/UiFormGroup.vue';
 import type { Wallet } from '@/modules/wallet/services/api.ts';
 
-const props = defineProps<{ wallets: Wallet[]; amount: number; disabled?: boolean }>();
+const props = defineProps<{ wallets: Wallet[]; amount: number; disabled?: boolean; error?: string }>();
 const walletId = defineModel<string | null>('walletId', { required: true });
 const date = defineModel<Date>('date', { required: true });
 

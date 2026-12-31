@@ -42,21 +42,27 @@ export const restOf = (total: number, linked: number): number => round2(total - 
 export const totalOf = (items: Pick<DraftItem, 'subtotal'>[]): number =>
   round2(items.reduce((sum, item) => sum + (item.subtotal ?? 0), 0));
 
-/** What still has to be filled in, or null when the purchase can be saved. */
-export const missing = (draft: Draft): string | null => {
+export type DraftErrors = Partial<Record<'items' | 'lines' | 'linked' | 'supplier' | 'wallet' | 'amount', string>>;
+
+/** What still has to be filled in, per field; empty when the purchase can be saved. */
+export const missing = (draft: Draft): DraftErrors => {
+  const errors: DraftErrors = {};
   const total = totalOf(draft.items);
-  if (!draft.items.length) return 'Tambahkan barang yang dibeli.';
   const open = draft.items.find((item) => !item.qty || item.subtotal === null);
-  if (open) return `Isi jumlah dan harga ${open.name}.`;
-  if (total <= 0) return 'Total pembelian masih nol.';
+  if (!draft.items.length) errors.items = 'Tambahkan barang yang dibeli.';
+  else if (open) errors.lines = `Isi jumlah dan harga ${open.name}.`;
+  else if (total <= 0) errors.items = 'Total pembelian masih nol.';
+  // Until every line is filled in the total says nothing about the payment.
+  const known = !errors.items && !errors.lines;
   const rest = restOf(total, draft.linked);
-  if (rest < 0) return 'Belanja yang dicentang melebihi total pembelian.';
-  if (rest === 0) return null;
-  if (draft.mode !== 'full' && !draft.supplierId) return 'Pilih supplier untuk pembelian yang belum lunas.';
-  if (draft.mode !== 'credit' && !draft.walletId) return 'Pilih sumber uangnya.';
+  if (known && rest < 0) return { linked: 'Belanja yang dicentang melebihi total pembelian.' };
+  if (draft.linked > 0 && (!known || rest === 0)) return errors;
+  if (draft.mode !== 'full' && !draft.supplierId) errors.supplier = 'Pilih supplier untuk pembelian yang belum lunas.';
+  if (draft.mode !== 'credit' && !draft.walletId) errors.wallet = 'Pilih sumber uangnya.';
   if (draft.mode === 'partial') {
-    if (!draft.partialAmount) return 'Isi jumlah yang dibayar.';
-    if (draft.partialAmount >= rest) return 'Jumlah yang dibayar harus di bawah sisanya. Pilih Lunas bila dibayar semua.';
+    if (!draft.partialAmount) errors.amount = 'Isi jumlah yang dibayar.';
+    else if (known && draft.partialAmount >= rest)
+      errors.amount = 'Jumlah yang dibayar harus di bawah sisanya. Pilih Lunas bila dibayar semua.';
   }
-  return null;
+  return errors;
 };

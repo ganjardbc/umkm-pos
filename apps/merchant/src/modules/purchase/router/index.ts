@@ -23,7 +23,16 @@ export default [
     path: `${PREFIX_ROUTE_PATH}/create`,
     name: `${PREFIX_ROUTE_NAME}-create`,
     component: () => import('@/modules/purchase/pages/create.vue'),
-    meta: { title: 'Catat Pembelian', layout: 'default', permission: [CREATE], breadcrumbs: crumbs },
+    meta: {
+      title: 'Catat Pembelian',
+      layout: 'default',
+      permission: [CREATE],
+      breadcrumbs: [
+        crumbs[0],
+        { ...crumbs[1], isActive: false },
+        { label: 'Catat', route: `${PREFIX_ROUTE_PATH}/create`, isActive: true },
+      ],
+    },
   },
   {
     path: PATH_REPORT,
