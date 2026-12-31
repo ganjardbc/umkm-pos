@@ -17,6 +17,9 @@ import { PERMISSIONS as PRODUCT_PERMISSIONS } from '@/modules/product-lists/serv
 import { PREFIX_ROUTE_PATH as PRP_STOCK } from '@/modules/stock/services/constants';
 import { PERMISSIONS as STOCK_PERMISSIONS } from '@/modules/stock/services/rbac.ts';
 
+// Purchase
+import { PREFIX_ROUTE_PATH as PRP_PURCHASE } from '@/modules/purchase/services/constants';
+import { PERMISSIONS as PURCHASE_PERMISSIONS } from '@/modules/purchase/services/rbac.ts';
 
 // Transaction
 import { PREFIX_ROUTE_PATH as PRP_TRANSACTION } from '@/modules/transaction/services/constants';
@@ -113,6 +116,14 @@ export default [
     featureFlag: DEFAULT_FEATURE_FLAG,
     permissions: STOCK_PERMISSIONS,
     route: PRP_STOCK,
+  },
+  {
+    group: 'Inventori',
+    icon: 'pi pi-shopping-bag',
+    label: 'Pembelian',
+    featureFlag: DEFAULT_FEATURE_FLAG,
+    permissions: PURCHASE_PERMISSIONS,
+    route: PRP_PURCHASE,
   },
 
   // Manajemen

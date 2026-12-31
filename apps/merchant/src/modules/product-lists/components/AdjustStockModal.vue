@@ -125,6 +125,7 @@ import { zodResolver } from '@primevue/forms/resolvers/zod';
 import { showConfirm } from '@umkm-pos/ui/helpers/toast';
 import { getOutlet } from '@/helpers/auth.ts';
 import UiFormGroup from '@umkm-pos/ui/components/UiFormGroup.vue';
+import { ADJUST_REASONS } from '@/modules/product-lists/helpers/stock';
 
 const emits = defineEmits(['submit', 'cancel']);
 
@@ -139,15 +140,7 @@ const visibility = defineModel<boolean>('visibility', {
 const formKey = ref(0);
 const currentStock = computed(() => Number(props.product?.stock_qty ?? 0));
 
-const allReasonOptions = [
-  { label: 'Restock', value: 'restock' },
-  { label: 'Koreksi (+)', value: 'correction_plus' },
-  { label: 'Penyesuaian Stok Opname', value: 'opname_adjustment' },
-  { label: 'Rusak', value: 'damage' },
-  { label: 'Kedaluwarsa', value: 'expired' },
-  { label: 'Hilang / Penyusutan', value: 'shrinkage' },
-  { label: 'Koreksi (-)', value: 'correction_minus' },
-];
+const allReasonOptions = Object.entries(ADJUST_REASONS).map(([value, label]) => ({ label, value }));
 
 const adjustmentTypeOptions: { label: string; value: 'increase' | 'decrease'; icon: string }[] = [
   { label: 'Tambah Stok', value: 'increase', icon: 'pi-plus-circle' },
