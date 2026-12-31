@@ -203,6 +203,8 @@ Alasan kas yang lama dipetakan sebagai berikut:
 - Selesai bila: saldo laci sama dengan hitungan sesi untuk penjualan tunai, kas masuk/keluar, dan refund; dua sesi tidak bisa terbuka di laci yang sama; outlet tanpa buka kasir tetap mencatat uangnya; outlet lama bisa langsung menerima pembayaran setelah migrasi; pembukaan pertama tidak memengaruhi laba; setoran setelah tutup tidak menimbulkan selisih.
 
 ### Tahap 3: Kas & Rekening
+Rancangan rinci: [cash-wallet-stage3.md](cash-wallet-stage3.md).
+
 - Halaman daftar wallet beserta saldo, form saldo awal, pemasukan, pengeluaran, pindah dana, dan sesuaikan saldo.
 - Tambah dan ubah wallet, serta memilih laci bila outlet punya lebih dari satu.
 - Koreksi dengan catatan pembalik. Koreksi catatan lama tidak boleh mengubah saldo yang sudah dihitung.
