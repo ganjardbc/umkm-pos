@@ -125,7 +125,8 @@ Pengguna mengisi **saldo sebenarnya**, bukan selisihnya. Server menghitung selis
 - Dasar waktu `occurred_at`, hari WIB.
 - Keluaran: saldo awal periode, total masuk dan keluar per kategori, saldo akhir periode, per wallet.
 - `pindah_dana` tidak dijumlahkan sebagai pemasukan atau pengeluaran pada tampilan gabungan.
-- Koreksi mengurangi kategori asalnya, bukan tampil sebagai pemasukan baru.
+- Koreksi mengurangi kategori asalnya, bukan tampil sebagai pemasukan baru. Bila catatan asalnya di periode sebelumnya, kategori itu bisa bernilai minus.
+- Pada gabungan, `transfer_net` hanya tidak nol bila sisi lain pindah dana di luar wallet yang ditampilkan.
 
 ## 6. Web merchant
 Modul baru `modules/wallet`, menu "Kas & Rekening", hanya tampil bila punya `wallet.read`.
@@ -169,7 +170,7 @@ Diuji 2026-12-31 di browser tanpa tampilan pada salinan database lokal: semua sk
 ### 3b
 - [x] 9. Migrasi dan API kategori.
 - [x] 10. API koreksi.
-- [ ] 11. API arus kas dan unduhan.
+- [x] 11. API arus kas dan unduhan.
 - [ ] 12. Web: kategori, koreksi, laporan. Bagian kategori selesai; koreksi dan laporan belum.
 
 Kategori diuji 2026-12-31 di browser tanpa tampilan pada salinan database lokal: tambah, nama ganda ditolak, dipakai di form catat dan kas laci, nonaktif, kasir tidak bisa menambah.

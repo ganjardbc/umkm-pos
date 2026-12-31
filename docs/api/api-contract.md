@@ -219,6 +219,8 @@ POST   /entry-categories                                — {name, direction, ba
 PATCH  /entry-categories/:id                            — {name?, base_category?, is_active?}; base_category terkunci setelah dipakai
                                                           movements dan entries menerima category_id sebagai pengganti category
 POST   /wallet-entries/:id/reverse                      — {note?}: koreksi dengan catatan pembalik; pindah dana dibalik keduanya (wallet.manage)
+GET    /reports/cash-flow                               — ?date_from&date_to&outlet_id&wallet_id: saldo awal, masuk/keluar per kategori, saldo akhir (wallet.read)
+GET    /reports/export/cash-flow                        — sama, berkas Excel (report.export, dibatasi wallet yang boleh dibaca)
 ```
 
 Izinnya `cash_session.create`, `.read`, `.update`, dan `.view_expected`. Bentuk permintaan, kategori, dan aturannya ada di [cash-wallet-api.md](../product/cash-wallet-api.md) dan [cash-wallet-plan.md](../product/cash-wallet-plan.md).
