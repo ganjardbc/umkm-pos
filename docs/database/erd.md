@@ -17,9 +17,8 @@ merchants
 
 outlets
   id, merchant_id, slug, name, location, is_active, guest_session_secret
-  shift_required (BOOLEAN / TINYINT(1), NOT NULL, default true)
+  cash_session_required (BOOLEAN / TINYINT(1), NOT NULL, default true)
     — true: kasir wajib dibuka sebelum transaksi; false: buka/tutup kasir tidak dipakai
-    — migrasi: apps/api/prisma/migrations/add_outlets_shift_required.sql
   → cash_sessions (1:N)
   → wallets (1:N)
   → outlet_payment_wallets (1:N)
@@ -80,7 +79,6 @@ user_roles
 transactions
   id, outlet_id, user_id, cashier_id
   cash_session_id (nullable) — sesi tempat uang tunai diterima
-  shift_id, paid_shift_id — tidak lagi ditulis; dihapus di migrasi pembersihan
   payment_method, total_amount, cash_received, change_amount
   order_source (pos | customer), order_status
   customer_session_id, table_id
@@ -118,8 +116,6 @@ cash_sessions
 cash_session_audit_logs
   id, cash_session_id, action, user_id, action_details (JSON)
 ```
-
-Tabel lama `shifts`, `shift_participants`, `shift_cash_entries`, dan `shift_audit_logs` masih ada di database tanpa dipakai kode, sampai migrasi pembersihan.
 
 ---
 

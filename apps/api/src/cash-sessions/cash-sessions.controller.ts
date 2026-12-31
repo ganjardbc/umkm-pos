@@ -22,7 +22,6 @@ import { RequirePermission } from '../common/decorators/require-permission.decor
 import { OutletFrom } from '../common/decorators/outlet-from.decorator';
 import { PermissionGuard } from '../common/guards/permission.guard';
 
-// shortcut: shift.* becomes cash_session.* when the codes are renamed (A8).
 @ApiTags('Cash Sessions')
 @ApiBearerAuth()
 @Controller('cash-sessions')
@@ -32,7 +31,7 @@ export class CashSessionsController {
   constructor(private readonly service: CashSessionsService) {}
 
   @Get('outlet/:outlet_id/active')
-  @RequirePermission('shift.read')
+  @RequirePermission('cash_session.read')
   @ApiOperation({ summary: 'Drawer status of an outlet' })
   getActive(
     @Param('outlet_id') outletId: string,
@@ -43,7 +42,7 @@ export class CashSessionsController {
   }
 
   @Get('outlet/:outlet_id/daily-report')
-  @RequirePermission('shift.read')
+  @RequirePermission('cash_session.read')
   @ApiOperation({ summary: 'Sessions of one business day' })
   getDailyReport(
     @Param('outlet_id') outletId: string,
@@ -54,7 +53,7 @@ export class CashSessionsController {
   }
 
   @Get()
-  @RequirePermission('shift.read')
+  @RequirePermission('cash_session.read')
   @ApiOperation({ summary: 'Session history of an outlet' })
   findAll(
     @Query() query: QueryCashSessionsDto,
@@ -64,7 +63,7 @@ export class CashSessionsController {
   }
 
   @Post()
-  @RequirePermission('shift.create')
+  @RequirePermission('cash_session.create')
   @ApiOperation({ summary: 'Open the drawer' })
   open(
     @Body() dto: OpenCashSessionDto,
@@ -81,7 +80,7 @@ export class CashSessionsController {
   }
 
   @Get(':id')
-  @RequirePermission('shift.read')
+  @RequirePermission('cash_session.read')
   @ApiOperation({ summary: 'Session detail' })
   findOne(
     @Param('id') id: string,
@@ -92,7 +91,7 @@ export class CashSessionsController {
   }
 
   @Patch(':id/close')
-  @RequirePermission('shift.update')
+  @RequirePermission('cash_session.update')
   @ApiOperation({ summary: 'Close the drawer with the counted cash' })
   close(
     @Param('id') id: string,
@@ -104,7 +103,7 @@ export class CashSessionsController {
   }
 
   @Get(':id/audit-log')
-  @RequirePermission('shift.read')
+  @RequirePermission('cash_session.read')
   @ApiOperation({ summary: 'Audit trail of a session' })
   getAuditLog(
     @Param('id') id: string,

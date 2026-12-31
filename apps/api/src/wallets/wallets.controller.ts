@@ -25,8 +25,7 @@ export class WalletsController {
   constructor(private readonly walletsService: WalletsService) {}
 
   @Get()
-  // shortcut: shift.read becomes cash_session.read when the codes are renamed (A8).
-  @RequirePermission('shift.read', 'transaction.cancel')
+  @RequirePermission('cash_session.read', 'transaction.cancel')
   @ApiOperation({ summary: 'List wallets usable at an outlet (no balances)' })
   findAll(
     @Query() query: FindWalletsDto,
@@ -36,8 +35,7 @@ export class WalletsController {
   }
 
   @Post(':id/entries')
-  // shortcut: shift.update becomes cash_session.update in A8.
-  @RequirePermission('shift.update')
+  @RequirePermission('cash_session.update')
   @ApiOperation({ summary: 'Record cash put into or taken out of a drawer' })
   recordCashEntry(
     @Param('id') id: string,

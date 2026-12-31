@@ -11,7 +11,7 @@ const session = {
 const make = () => {
   const db = {
     outlets: {
-      findFirst: jest.fn().mockResolvedValue({ shift_required: true }),
+      findFirst: jest.fn().mockResolvedValue({ cash_session_required: true }),
     },
     outlet_payment_wallets: {
       findFirst: jest.fn().mockResolvedValue({ wallet_id: 'w1' }),
@@ -88,7 +88,7 @@ describe('CashSessionsService', () => {
 
   it('refuses to open when the outlet has drawer sessions off', async () => {
     const { service, db } = make();
-    db.outlets.findFirst.mockResolvedValue({ shift_required: false });
+    db.outlets.findFirst.mockResolvedValue({ cash_session_required: false });
     await expect(service.open('o1', 0, 'm1', 'u1')).rejects.toThrow(
       BadRequestException,
     );

@@ -36,7 +36,7 @@ export class CashSessionsAutoCloseService
 
   async run(now = new Date()) {
     const outlets = await this.prisma.outlets.findMany({
-      where: { auto_close_time: { not: null }, shift_required: true },
+      where: { auto_close_time: { not: null }, cash_session_required: true },
       select: { id: true, merchant_id: true, auto_close_time: true },
     });
     for (const outlet of outlets) {

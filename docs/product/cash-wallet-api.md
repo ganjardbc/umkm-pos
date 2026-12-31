@@ -1,6 +1,6 @@
 # Tahap 2a: API untuk Kas dan Wallet
 
-Status: SEDANG DIKERJAKAN di branch `feat/cash-wallet` (A1 sampai A7 selesai). Tanggal: 2026-12-31.
+Status: SEDANG DIKERJAKAN di branch `feat/cash-wallet` (A1 sampai A8 selesai). Tanggal: 2026-12-31.
 Aturan bisnis ada di [cash-wallet-plan.md](cash-wallet-plan.md). Dokumen ini hanya mengatur cara mengerjakannya. Lanjutannya: [web merchant (2b)](cash-wallet-web-merchant.md) dan [mobile (2c)](cash-wallet-mobile.md).
 
 ## 1. Hasil yang dituju
@@ -122,12 +122,11 @@ Kerjakan berurutan kecuali disebutkan lain.
 - Dokumentasi API, ERD, dan CLAUDE.md diperbarui.
 - Sisa nama `shift` di `apps/api/src` disengaja sampai A8: `shift_required`, kode izin `shift.*`, dan `/catalog/shift-status`.
 
-### [ ] A8. Migrasi pembersihan
-- Dikerjakan setelah tidak ada kode yang memakai nama lama.
-- Ganti nama `outlets.shift_required` menjadi `cash_session_required` tanpa kehilangan nilainya. Sampai langkah ini, kode baru membaca kolom lama.
-- Ganti **kode** izin `shift.*` menjadi `cash_session.*` pada baris yang sama, agar izin tiap peran tidak hilang. Sampai langkah ini `GET /wallets` memakai `shift.read`.
-- Hapus `shifts`, `shift_participants`, `shift_cash_entries`, `shift_audit_logs`, serta `transactions.shift_id` dan `transactions.paid_shift_id`.
-- **Selesai bila:** migrasi berhasil di salinan database berisi data, dan izin tiap peran setara dengan sebelumnya.
+### [x] A8. Migrasi pembersihan
+- Migrasi `20261231010000_cash_session_cleanup` menghapus empat tabel shift lama serta `transactions.shift_id` dan `paid_shift_id`. **Riwayat shift lama hilang.**
+- `outlets.shift_required` menjadi `cash_session_required`, dan kode izin `shift.*` menjadi `cash_session.*` pada baris yang sama.
+- Diuji di salinan database lokal: 196 pemberian izin, nilai setelan outlet, dan jumlah transaksi sama sebelum dan sesudah.
+- Nama rute `/catalog/shift-status` tetap.
 
 ### [ ] A9. Pemeriksaan akhir
 ```bash

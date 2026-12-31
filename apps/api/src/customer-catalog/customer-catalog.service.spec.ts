@@ -58,7 +58,7 @@ describe('CustomerCatalogService', () => {
   it('shift off + active outlet: order is created without a shift', async () => {
     mockPrisma.outlets.findFirst.mockResolvedValue({
       id: 'outlet-1',
-      shift_required: false,
+      cash_session_required: false,
     });
 
     await service.createOrder('token', dto);
@@ -84,7 +84,7 @@ describe('CustomerCatalogService', () => {
   it('shift on + no open shift: order is rejected as before', async () => {
     mockPrisma.outlets.findFirst.mockResolvedValue({
       id: 'outlet-1',
-      shift_required: true,
+      cash_session_required: true,
     });
     mockPrisma.cash_sessions.findFirst.mockResolvedValue(null);
 
@@ -97,7 +97,7 @@ describe('CustomerCatalogService', () => {
   it('shift on + open drawer: order is created', async () => {
     mockPrisma.outlets.findFirst.mockResolvedValue({
       id: 'outlet-1',
-      shift_required: true,
+      cash_session_required: true,
     });
     mockPrisma.cash_sessions.findFirst.mockResolvedValue({ id: 'session-1' });
 
@@ -106,15 +106,15 @@ describe('CustomerCatalogService', () => {
     expect(mockTransactions.createCatalogOrder).toHaveBeenCalled();
   });
 
-  it('getShiftStatus includes shift_required', async () => {
+  it('getShiftStatus includes cash_session_required', async () => {
     mockPrisma.outlets.findFirst.mockResolvedValue({
       id: 'outlet-1',
-      shift_required: false,
+      cash_session_required: false,
     });
     mockPrisma.cash_sessions.findFirst.mockResolvedValue(null);
 
     await expect(service.getShiftStatus('outlet-1')).resolves.toEqual({
-      shift_required: false,
+      cash_session_required: false,
       is_open: false,
       status: 'closed',
     });
@@ -124,7 +124,7 @@ describe('CustomerCatalogService', () => {
     mockPrisma.outlets.findFirst.mockResolvedValue({
       id: 'outlet-1',
       merchant_id: 'merchant-1',
-      shift_required: false,
+      cash_session_required: false,
     });
     const groups = [
       {

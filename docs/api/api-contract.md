@@ -80,9 +80,9 @@ PATCH  /outlets/:id          — Update outlet
 DELETE /outlets/:id          — Delete outlet
 ```
 
-`shift_required` (boolean, opsional, default `true`) — setelan buka/tutup kasir per outlet. Diterima di body `POST /outlets` dan `PATCH /outlets/:id` (lewat `CreateOutletDto`), dan ikut pada respons outlet (`GET /outlets`, `GET /outlets/:id`) sebagai kolom `outlets.shift_required`.
+`cash_session_required` (boolean, opsional, default `true`) — setelan buka/tutup kasir per outlet. Diterima di body `POST /outlets` dan `PATCH /outlets/:id` (lewat `CreateOutletDto`), dan ikut pada respons outlet (`GET /outlets`, `GET /outlets/:id`) sebagai kolom `outlets.cash_session_required`.
 
-Mengubah `shift_required` menjadi `false` lewat `PATCH /outlets/:id` ditolak 400 (`Tutup kasir yang masih terbuka sebelum mematikan buka/tutup kasir`) bila outlet masih punya sesi kasir terbuka. Nama kolom akan menjadi `cash_session_required`.
+Mengubah `cash_session_required` menjadi `false` lewat `PATCH /outlets/:id` ditolak 400 (`Tutup kasir yang masih terbuka sebelum mematikan buka/tutup kasir`) bila outlet masih punya sesi kasir terbuka.
 
 ---
 
@@ -169,7 +169,7 @@ cash_received, change_amount — opsional, khusus tunai
 is_offline     — opsional
 ```
 
-`shift_id` tidak lagi diterima (400). Metode bayar harus punya wallet tujuan di outlet. Bila `outlets.shift_required = true`, `POST /transactions` (termasuk bayar-nanti) dan pembayaran tunai ditolak 400 (`Kasir belum dibuka`) selama laci tutup. Pembayaran dicatat sebagai `penjualan` di wallet, dalam transaksi database yang sama.
+`shift_id` tidak lagi diterima (400). Metode bayar harus punya wallet tujuan di outlet. Bila `outlets.cash_session_required = true`, `POST /transactions` (termasuk bayar-nanti) dan pembayaran tunai ditolak 400 (`Kasir belum dibuka`) selama laci tutup. Pembayaran dicatat sebagai `penjualan` di wallet, dalam transaksi database yang sama.
 
 `POST /transactions/:id/cancel` menerima `refund_wallet_id` opsional (default: wallet penerima pembayaran). Penjualan yang sudah dibayar dicatat sebagai `refund`. Refund tunai saat laci tutup ditolak 400 bila outlet mewajibkan buka kasir. Pembatalan bersamaan ditolak 409.
 
@@ -209,7 +209,7 @@ GET    /wallets?outlet_id=                            — daftar wallet, tanpa s
 POST   /wallets/:id/entries                           — uang keluar-masuk laci
 ```
 
-Izin sementara memakai kode `shift.*` sampai diganti menjadi `cash_session.*`. Bentuk permintaan, kategori, dan aturannya ada di [cash-wallet-api.md](../product/cash-wallet-api.md) dan [cash-wallet-plan.md](../product/cash-wallet-plan.md).
+Izinnya `cash_session.create`, `.read`, `.update`, dan `.view_expected`. Bentuk permintaan, kategori, dan aturannya ada di [cash-wallet-api.md](../product/cash-wallet-api.md) dan [cash-wallet-plan.md](../product/cash-wallet-plan.md).
 
 ---
 
@@ -286,9 +286,9 @@ GET    /catalog/shift-status?outlet_id=   — publik
 POST   /catalog/orders                    — publik, header x-customer-session-token
 ```
 
-`GET /catalog/shift-status` mengembalikan `{ shift_required, is_open, status }`.
+`GET /catalog/shift-status` mengembalikan `{ cash_session_required, is_open, status }`.
 
-`POST /catalog/orders` (outlet harus aktif, 404 bila tidak): bila `shift_required = true`, butuh sesi kasir terbuka, tanpa itu ditolak 400 (`Kasir outlet belum dibuka`).
+`POST /catalog/orders` (outlet harus aktif, 404 bila tidak): bila `cash_session_required = true`, butuh sesi kasir terbuka, tanpa itu ditolak 400 (`Kasir outlet belum dibuka`).
 
 TODO: daftar rute `/public/...` di atas tidak cocok dengan rute `catalog/*` dan `customer-sessions/start` pada controller; tidak diubah karena di luar lingkup tiket ini.
 

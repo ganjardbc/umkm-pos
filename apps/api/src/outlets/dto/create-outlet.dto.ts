@@ -71,7 +71,7 @@ export class CreateOutletDto {
   })
   @IsOptional()
   @IsBoolean()
-  shift_required?: boolean;
+  cash_session_required?: boolean;
 
   @ApiPropertyOptional({
     example: 500000,

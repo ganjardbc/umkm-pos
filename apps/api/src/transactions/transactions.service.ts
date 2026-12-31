@@ -1086,9 +1086,8 @@ export class TransactionsService {
       const outlet = await tx.outlets.findFirst({
         where: { id: transaction.outlet_id, merchant_id: merchantId },
       });
-      // shortcut: reads shift_required until the column is renamed (A8).
       if (
-        outlet?.shift_required &&
+        outlet?.cash_session_required &&
         !(await this.walletsService.lockOpenSession(tx, wallet.id))
       ) {
         throw new BadRequestException('Kasir belum dibuka');
@@ -1240,11 +1239,10 @@ export class TransactionsService {
    */
   private async claimDrawer(
     tx: Prisma.TransactionClient,
-    outlet: { id: string; shift_required: boolean },
+    outlet: { id: string; cash_session_required: boolean },
     needed: boolean,
   ) {
-    // shortcut: reads shift_required until the column is renamed (A8).
-    if (!outlet.shift_required) return null;
+    if (!outlet.cash_session_required) return null;
     const mapping = await tx.outlet_payment_wallets.findFirst({
       where: { outlet_id: outlet.id, payment_method: 'cash' },
     });

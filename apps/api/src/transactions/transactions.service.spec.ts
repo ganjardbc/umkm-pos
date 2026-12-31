@@ -768,7 +768,9 @@ describe('TransactionsService', () => {
             ),
           },
           outlets: {
-            findFirst: jest.fn().mockResolvedValue({ shift_required: true }),
+            findFirst: jest
+              .fn()
+              .mockResolvedValue({ cash_session_required: true }),
           },
           transactions: {
             updateMany: jest.fn().mockResolvedValue({ count: claimed }),
@@ -986,7 +988,7 @@ describe('TransactionsService', () => {
       mockPrisma.outlets.findFirst.mockResolvedValue({
         id: 'outlet-1',
         merchant_id: merchantId,
-        shift_required: required,
+        cash_session_required: required,
       });
       mockPrisma.products.findMany.mockResolvedValue([
         {

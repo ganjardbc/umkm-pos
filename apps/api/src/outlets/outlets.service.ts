@@ -156,7 +156,7 @@ export class OutletsService {
         },
       });
 
-    if (dto.shift_required !== false) return run(this.prisma);
+    if (dto.cash_session_required !== false) return run(this.prisma);
 
     // Turning the drawer off: update + open-session check in one tx so a throw rolls back
     return this.prisma.$transaction(async (tx) => {

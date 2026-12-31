@@ -113,7 +113,7 @@ export class CustomerCatalogService {
     const session = await this.findOpenSession(outletId);
 
     return {
-      shift_required: outlet.shift_required,
+      cash_session_required: outlet.cash_session_required,
       is_open: Boolean(session),
       status: session ? 'open' : 'closed',
     };
@@ -216,12 +216,12 @@ export class CustomerCatalogService {
       throw new UnauthorizedException('Session does not match outlet');
     }
 
-    // resolveOutlet rejects inactive outlets and supplies shift_required
+    // resolveOutlet rejects inactive outlets and supplies cash_session_required
     const outlet = await this.resolveOutlet(dto.outlet_id);
-    const shift = outlet.shift_required
+    const shift = outlet.cash_session_required
       ? await this.findOpenSession(dto.outlet_id)
       : null;
-    if (outlet.shift_required && !shift) {
+    if (outlet.cash_session_required && !shift) {
       throw new BadRequestException('Kasir outlet belum dibuka');
     }
 

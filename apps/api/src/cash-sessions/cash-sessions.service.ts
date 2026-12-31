@@ -12,7 +12,7 @@ import { businessDayRange } from '../common/utils/business-day';
 import { QueryCashSessionsDto } from './dto/cash-sessions.dto';
 
 // shortcut: becomes cash_session.view_expected when the codes are renamed (A8).
-const PERMISSION_VIEW_EXPECTED = 'shift.view_expected';
+const PERMISSION_VIEW_EXPECTED = 'cash_session.view_expected';
 
 const USER = { select: { id: true, name: true, username: true } };
 const SESSION_INCLUDE = {
@@ -101,8 +101,7 @@ export class CashSessionsService {
     walletId?: string,
   ) {
     const outlet = await this.getOutlet(outletId, merchantId);
-    // shortcut: reads shift_required until the column is renamed (A8).
-    if (!outlet.shift_required) {
+    if (!outlet.cash_session_required) {
       throw new BadRequestException(
         'Pengaturan buka/tutup kasir outlet ini sedang mati',
       );
@@ -318,13 +317,13 @@ export class CashSessionsService {
   async getActive(outletId: string, merchantId: string, viewerId: string) {
     const outlet = await this.getOutlet(outletId, merchantId);
     const result = {
-      cash_session_required: outlet.shift_required,
+      cash_session_required: outlet.cash_session_required,
       session: null as Awaited<ReturnType<typeof this.findOne>> | null,
       last_closing_cash: null as number | null,
       suggested_opening_cash: null as number | null,
       previous_uncounted: false,
     };
-    if (!outlet.shift_required) return result;
+    if (!outlet.cash_session_required) return result;
 
     const drawerId = await this.getDrawerId(outletId, merchantId);
     const open = await this.prisma.cash_sessions.findFirst({
