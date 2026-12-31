@@ -78,7 +78,7 @@
       </div>
 
       <!-- Cash Payment Section (with web numeric keypad) -->
-      <div v-if="isPaymentMethodCash" class="w-full grid md:grid-cols-[1fr_240px] gap-4">
+      <div v-if="isPaymentMethodCash" class="w-full grid gap-4" :class="{ 'md:grid-cols-[1fr_240px]': showKeypad }">
         <div class="flex-1 space-y-3">
           <div class="space-y-2">
             <div class="flex items-center justify-between">
@@ -121,6 +121,15 @@
                 @click="addBill(bill.amount)"
               />
             </div>
+            <Button
+              size="small"
+              severity="secondary"
+              variant="text"
+              icon="pi pi-calculator"
+              :label="showKeypad ? 'Tutup keypad' : 'Nominal lain'"
+              :aria-expanded="showKeypad"
+              @click="showKeypad = !showKeypad"
+            />
           </div>
 
           <!-- Live Change / Shortage Banner -->
@@ -143,7 +152,7 @@
           </p>
         </div>
 
-        <div class="flex-1 h-full grid grid-cols-3 gap-2">
+        <div v-if="showKeypad" class="flex-1 h-full grid grid-cols-3 gap-2">
           <Button
             v-for="key in calculatorKeys"
             :key="key"
@@ -239,12 +248,14 @@
             <Button
               class="w-12 shrink-0"
               label="Rp"
+              :severity="discountType === 'amount' ? 'contrast' : 'secondary'"
               :variant="discountType === 'amount' ? undefined : 'outlined'"
               @click="toggleDiscountType('amount')"
             />
             <Button
               class="w-12 shrink-0"
               label="%"
+              :severity="discountType === 'percent' ? 'contrast' : 'secondary'"
               :variant="discountType === 'percent' ? undefined : 'outlined'"
               @click="toggleDiscountType('percent')"
             />
@@ -364,6 +375,10 @@ const cashBills = [
 ];
 const calculatorKeys = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '000', '0', '00'];
 const calculatorBuffer = ref('0');
+const showKeypad = ref(false);
+watch(visibility, () => {
+  showKeypad.value = false;
+});
 const discountAmount = computed(() =>
   props.allowDiscount ? calcDiscountAmount(props.totalAmount, discountType.value, discountValue.value) : 0,
 );
