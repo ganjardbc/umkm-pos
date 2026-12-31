@@ -44,7 +44,16 @@ export interface RecordEntryInput {
   /** False only for drawer count results and corrections of closed sessions. */
   linkSession?: boolean;
   occurredAt?: Date;
+  /** Set on a correction, which moves money against its category. */
+  reversesEntryId?: string;
 }
+
+/** A balance that was really counted, not a correction of one. */
+export const REAL_COUNT = {
+  category: { in: ['saldo_awal', 'penyesuaian_saldo'] },
+  reverses_entry_id: null,
+  reversed_by: { is: null },
+};
 
 const signedTotal = (
   sums: { direction: string; _sum: { amount: unknown } }[],
@@ -160,6 +169,8 @@ export class WalletsService {
           transaction_id: true,
           cash_session_id: true,
           transfer_id: true,
+          reverses_entry_id: true,
+          reversed_by: { select: { id: true } },
           outlets: { select: { name: true } },
           users: { select: { name: true } },
         },
@@ -172,8 +183,16 @@ export class WalletsService {
 
     return {
       data: rows.map(
-        ({ outlets, users, amount, entry_categories, ...row }) => ({
+        ({
+          outlets,
+          users,
+          amount,
+          entry_categories,
+          reversed_by,
+          ...row
+        }) => ({
           ...row,
+          is_reversed: Boolean(reversed_by),
           category_name: entry_categories?.name ?? null,
           amount: Number(amount),
           outlet_name: outlets?.name ?? null,
@@ -305,7 +324,7 @@ export class WalletsService {
         const countedSince = await tx.wallet_entries.findFirst({
           where: {
             wallet_id: { in: wallets.map((w) => w.id) },
-            category: { in: ['saldo_awal', 'penyesuaian_saldo'] },
+            ...REAL_COUNT,
             occurred_at: { gt: occurredAt },
           },
         });
@@ -422,7 +441,7 @@ export class WalletsService {
     return sessions.filter(Boolean);
   }
 
-  private async auditSessionEntry(
+  async auditSessionEntry(
     tx: Prisma.TransactionClient,
     entry: {
       id: string;
@@ -449,7 +468,7 @@ export class WalletsService {
     });
   }
 
-  private async movementResult(
+  async movementResult(
     tx: Prisma.TransactionClient,
     walletId: string,
     entry: {
@@ -601,6 +620,9 @@ export class WalletsService {
         wallet_id: walletId,
         direction: 'out',
         category: { notIn: LIMIT_EXEMPT_CATEGORIES },
+        // A correction, and what it corrects, spend nothing of the day's limit.
+        reverses_entry_id: null,
+        reversed_by: { is: null },
         created_at: { gte: startOfBusinessDay() },
       },
       _sum: { amount: true },
@@ -644,7 +666,7 @@ export class WalletsService {
     }
     const directions: readonly EntryDirection[] =
       ENTRY_CATEGORIES[input.category].directions;
-    if (!directions.includes(input.direction)) {
+    if (!input.reversesEntryId && !directions.includes(input.direction)) {
       throw new BadRequestException(
         `Category ${input.category} cannot move money ${input.direction}`,
       );
@@ -707,6 +729,7 @@ export class WalletsService {
           amount,
           category: input.category,
           category_id: input.categoryId ?? null,
+          reverses_entry_id: input.reversesEntryId ?? null,
           note: input.note ?? null,
           client_ref: input.clientRef ?? null,
           created_by: input.userId ?? null,

@@ -218,6 +218,7 @@ GET    /entry-categories                                — kategori buatan send
 POST   /entry-categories                                — {name, direction, base_category} (wallet.manage)
 PATCH  /entry-categories/:id                            — {name?, base_category?, is_active?}; base_category terkunci setelah dipakai
                                                           movements dan entries menerima category_id sebagai pengganti category
+POST   /wallet-entries/:id/reverse                      — {note?}: koreksi dengan catatan pembalik; pindah dana dibalik keduanya (wallet.manage)
 ```
 
 Izinnya `cash_session.create`, `.read`, `.update`, dan `.view_expected`. Bentuk permintaan, kategori, dan aturannya ada di [cash-wallet-api.md](../product/cash-wallet-api.md) dan [cash-wallet-plan.md](../product/cash-wallet-plan.md).

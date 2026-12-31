@@ -269,6 +269,7 @@ export class CashSessionsService {
       include: {
         users: { select: { name: true } },
         entry_categories: { select: { name: true } },
+        reversed_by: { select: { id: true } },
       },
       orderBy: { occurred_at: 'asc' },
     });
@@ -294,6 +295,8 @@ export class CashSessionsService {
           amount: Number(e.amount),
           category: e.category,
           category_name: e.entry_categories?.name ?? null,
+          is_reversal: Boolean(e.reverses_entry_id),
+          is_reversed: Boolean(e.reversed_by),
           note: e.note,
           created_by: e.created_by,
           created_by_name: e.users?.name ?? null,

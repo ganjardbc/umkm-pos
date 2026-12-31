@@ -113,6 +113,8 @@ Pengguna mengisi **saldo sebenarnya**, bukan selisihnya. Server menghitung selis
 - Tidak berlaku untuk `penjualan` dan `refund` (batalkan transaksinya), `selisih_kas`, dan catatan koreksi itu sendiri.
 - Bila sesudah catatan lama saldo sudah dihitung (tutup kasir dengan hitungan, atau penyesuaian), tambahkan catatan lawan pada `selisih_kas` atau `penyesuaian_saldo` agar saldo tidak berubah dua kali. Aturan lengkap ada di rancangan induk bagian 5.
 - Koreksi untuk sesi yang sudah ditutup tidak ditautkan ke sesi mana pun.
+- Catatan pembalik, dan catatan yang dibalik, tidak memakai jatah kas keluar harian.
+- Batasan: hitungan saldo yang hasilnya sama persis tidak meninggalkan catatan, jadi pada rekening tanpa sesi koreksi sesudahnya tetap mengubah saldo.
 
 ### Kelola wallet
 - Jenis (`cash`, `bank`, `ewallet`) tidak bisa diubah setelah ada catatan.
@@ -166,7 +168,7 @@ Diuji 2026-12-31 di browser tanpa tampilan pada salinan database lokal: semua sk
 
 ### 3b
 - [x] 9. Migrasi dan API kategori.
-- [ ] 10. API koreksi.
+- [x] 10. API koreksi.
 - [ ] 11. API arus kas dan unduhan.
 - [ ] 12. Web: kategori, koreksi, laporan. Bagian kategori selesai; koreksi dan laporan belum.
 
