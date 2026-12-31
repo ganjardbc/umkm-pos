@@ -540,7 +540,9 @@ describe('TransactionsService', () => {
               items.push(...data);
             }),
           },
-          outlet_product_inventory: { update: jest.fn() },
+          outlet_product_inventory: {
+            update: jest.fn().mockResolvedValue({ stock_qty: 9 }),
+          },
           inventory_movements: { create: jest.fn() },
         }),
       );
@@ -644,7 +646,9 @@ describe('TransactionsService', () => {
       mockPrisma.$transaction.mockImplementation(async (cb: any) =>
         cb({
           transactions: { updateMany: jest.fn(async () => ({ count: 1 })) },
-          outlet_product_inventory: { update: jest.fn() },
+          outlet_product_inventory: {
+            update: jest.fn().mockResolvedValue({ stock_qty: 9 }),
+          },
           inventory_movements: { create: jest.fn() },
         }),
       );
@@ -683,7 +687,9 @@ describe('TransactionsService', () => {
             }),
           },
           transaction_items: { createMany: jest.fn() },
-          outlet_product_inventory: { update: jest.fn() },
+          outlet_product_inventory: {
+            update: jest.fn().mockResolvedValue({ stock_qty: 9 }),
+          },
           inventory_movements: { create: jest.fn() },
         }),
       );
@@ -888,7 +894,9 @@ describe('TransactionsService', () => {
             }),
           },
           transaction_items: { createMany: jest.fn() },
-          outlet_product_inventory: { update: jest.fn() },
+          outlet_product_inventory: {
+            update: jest.fn().mockResolvedValue({ stock_qty: 9 }),
+          },
           inventory_movements: { create: jest.fn() },
         }),
       );
@@ -1025,7 +1033,7 @@ describe('TransactionsService', () => {
       const created: any[] = [];
       const updated: any[] = [];
       const items: any[] = [];
-      const stock = jest.fn();
+      const stock = jest.fn().mockResolvedValue({ stock_qty: 9 });
       const tx = {
         cash_sessions: {
           findFirst: jest.fn(async () => session && { id: session }),
@@ -1249,6 +1257,12 @@ describe('TransactionsService', () => {
       const { stock } = setup();
       stock.mockRejectedValue(new Error('stock'));
       await expect(create()).rejects.toThrow('stock');
+    });
+
+    it('refuses a sale whose stock was taken by another one meanwhile', async () => {
+      const { stock } = setup();
+      stock.mockResolvedValue({ stock_qty: -1 });
+      await expect(create()).rejects.toThrow('Available: 0, Requested: 1');
     });
 
     it('rejects shift_id from an outdated client', async () => {

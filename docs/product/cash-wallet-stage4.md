@@ -1,6 +1,6 @@
 # Tahap 4: Pembelian ke supplier (API dan web merchant)
 
-Status: dirancang, belum dikerjakan. Tanggal: 2026-12-31.
+Status: 4a sedang dikerjakan (tugas 1 selesai). Tanggal: 2026-12-31.
 Induk: [cash-wallet-plan.md](cash-wallet-plan.md). Mobile tidak termasuk.
 
 ## 1. Tujuan
@@ -21,7 +21,7 @@ Diperiksa dari kode pada tanggal di atas.
 | Harga modal | Satu angka per produk (`products.cost`), dipakai semua outlet | Pembelian di satu outlet mengubah harga modal di semua outlet |
 | Modal saat terjual | Disalin ke `transaction_items.cost_snapshot` ketika pesanan dibuat | Laba penjualan lama aman saat harga modal berubah |
 | Stok | Bilangan bulat per outlet (`outlet_product_inventory`) | Pembelian dicatat dalam satuan jual, bukan dus atau kg |
-| Penyesuaian stok dan opname | Membaca stok lalu menulis angka akhirnya, tanpa mengunci baris | Penjualan atau pembelian pada saat yang sama bisa tertimpa. Harus dibereskan lebih dulu (tugas 1) |
+| Penyesuaian stok dan opname | Membaca stok lalu menulis angka akhirnya, tanpa mengunci baris | Penjualan atau pembelian pada saat yang sama bisa tertimpa. **Sudah diperbaiki di tugas 1**, bersama penjualan bersamaan yang bisa membuat stok minus |
 | Uang belanja | Kategori `belanja_stok`, tidak langsung menjadi biaya | Dipakai apa adanya untuk pembayaran pembelian |
 | Supplier dan pembelian | Belum ada tabel, API, atau layar | Dibuat baru |
 
@@ -68,7 +68,7 @@ Dalam satu transaksi database:
 3. hitung harga modal baru;
 4. bila langsung dibayar, buat catatan `belanja_stok` dan hubungkan.
 
-Bila salah satu gagal, semuanya batal. Baris wallet dikunci lebih dulu, lalu produk dan stok berurutan menurut `product_id`, supaya dua pembelian bersamaan tidak saling mengunci.
+Bila salah satu gagal, semuanya batal. Baris wallet dikunci lebih dulu, lalu produk dan stok berurutan menurut `product_id`. Penjualan, pembatalan, dan opname memakai urutan yang sama, supaya tidak saling mengunci.
 
 ### Harga modal
 Memakai **rata-rata tertimbang**.
@@ -163,7 +163,7 @@ Menu baru **Inventori → Pembelian**.
 ## 11. Tugas
 
 ### 4a
-- [ ] 1. API: penyesuaian stok dan opname tidak lagi menimpa perubahan bersamaan.
+- [x] 1. API: penyesuaian stok, opname, dan penjualan bersamaan tidak lagi merusak stok.
 - [ ] 2. Migrasi tabel, izin `purchase.*`, dan seeder.
 - [ ] 3. API supplier dan sisa utang.
 - [ ] 4. API catat pembelian: stok, harga modal, dan pembayaran.

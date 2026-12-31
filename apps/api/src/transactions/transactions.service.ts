@@ -526,7 +526,7 @@ export class TransactionsService {
       }
 
       if (transaction.payment_method !== 'pending') {
-        for (const item of transaction.transaction_items) {
+        for (const item of this.inLockOrder(transaction.transaction_items)) {
           if (!item.product_id) continue;
 
           const restoredInventory = await tx.outlet_product_inventory.update({
@@ -911,7 +911,6 @@ export class TransactionsService {
       price_snapshot: number;
       qty: number;
       subtotal: number;
-      stock_after: number;
       cost_snapshot: number | null;
       customer_note?: string;
       options_snapshot?: ItemOptionSnapshot[];
@@ -919,7 +918,7 @@ export class TransactionsService {
 
     // Track remaining stock across items so duplicate product_id entries
     // (e.g. an original order line plus a later "Tambahan" line for the
-    // same product) are validated and logged cumulatively, not against a
+    // same product) are validated cumulatively, not against a
     // stale snapshot.
     const remainingStockMap = new Map(
       inventoryRows.map((row) => [row.product_id, row.stock_qty]),
@@ -959,8 +958,7 @@ export class TransactionsService {
       const subtotal = price * item.qty;
       totalAmount += subtotal;
 
-      const stockAfter = remainingStock - item.qty;
-      remainingStockMap.set(item.product_id, stockAfter);
+      remainingStockMap.set(item.product_id, remainingStock - item.qty);
 
       itemsData.push({
         product_id: product.id,
@@ -968,7 +966,6 @@ export class TransactionsService {
         price_snapshot: price,
         qty: item.qty,
         subtotal,
-        stock_after: stockAfter,
         cost_snapshot: product.cost == null ? null : Number(product.cost),
         customer_note: item.customer_note,
         options_snapshot: optionsSnapshot.length ? optionsSnapshot : undefined,
@@ -1341,20 +1338,27 @@ export class TransactionsService {
     return mapping.wallet_id;
   }
 
+  /** Every stock change locks products in this order, so none can deadlock. */
+  private inLockOrder<T extends { product_id: string | null }>(items: T[]) {
+    return [...items].sort((a, b) =>
+      (a.product_id ?? '') < (b.product_id ?? '') ? -1 : 1,
+    );
+  }
+
   private async applyInventorySale(
-    tx: any,
+    tx: Prisma.TransactionClient,
     itemsData: Array<{
       product_id: string;
+      product_name_snapshot: string;
       qty: number;
-      stock_after: number;
     }>,
     merchantId: string,
     outletId: string,
     transactionId: string,
     userId: string,
   ) {
-    for (const item of itemsData) {
-      await tx.outlet_product_inventory.update({
+    for (const item of this.inLockOrder(itemsData)) {
+      const inventory = await tx.outlet_product_inventory.update({
         where: {
           outlet_id_product_id: {
             outlet_id: outletId,
@@ -1367,6 +1371,12 @@ export class TransactionsService {
           updated_at: new Date(),
         },
       });
+      // Another sale may have taken the stock since it was checked.
+      if (inventory.stock_qty < 0) {
+        throw new BadRequestException(
+          `Insufficient stock for product "${item.product_name_snapshot}" in this outlet. Available: ${inventory.stock_qty + item.qty}, Requested: ${item.qty}`,
+        );
+      }
 
       await tx.inventory_movements.create({
         data: {
@@ -1374,7 +1384,7 @@ export class TransactionsService {
           outlet_id: outletId,
           product_id: item.product_id,
           change_qty: -item.qty,
-          stock_after: item.stock_after,
+          stock_after: inventory.stock_qty,
           reason: 'sale',
           ref_type: 'transaction',
           ref_id: transactionId,
