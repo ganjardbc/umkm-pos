@@ -11,6 +11,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { WalletsService } from './wallets.service';
 import { FindWalletsDto } from './dto/find-wallets.dto';
 import { RecordCashEntryDto } from './dto/record-cash-entry.dto';
+import { WalletBalancesDto, WalletEntriesDto } from './dto/wallet-queries.dto';
 import { OutletFrom } from '../common/decorators/outlet-from.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { RequirePermission } from '../common/decorators/require-permission.decorator';
@@ -32,6 +33,33 @@ export class WalletsController {
     @CurrentUser('merchant_id') merchantId: string,
   ) {
     return this.walletsService.findForOutlet(query.outlet_id, merchantId);
+  }
+
+  @Get('balances')
+  @RequirePermission('wallet.read')
+  @ApiOperation({ summary: 'Wallets the user may read, with balances' })
+  findBalances(
+    @Query() query: WalletBalancesDto,
+    @CurrentUser('merchant_id') merchantId: string,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.walletsService.findBalances(
+      merchantId,
+      userId,
+      query.outlet_id,
+    );
+  }
+
+  @Get(':id/entries')
+  @RequirePermission('wallet.read')
+  @ApiOperation({ summary: 'Ledger of one wallet, newest first' })
+  findEntries(
+    @Param('id') id: string,
+    @Query() query: WalletEntriesDto,
+    @CurrentUser('merchant_id') merchantId: string,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.walletsService.findEntries(id, merchantId, userId, query);
   }
 
   @Post(':id/entries')

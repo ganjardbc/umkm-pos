@@ -1,6 +1,6 @@
 # Tahap 3: Kas & Rekening (API dan web merchant)
 
-Status: RANCANGAN, belum ada kode yang dikerjakan. Tanggal: 2026-12-31.
+Status: SEDANG DIKERJAKAN (3a). Tanggal: 2026-12-31.
 Induk: [cash-wallet-plan.md](cash-wallet-plan.md). Mobile tidak termasuk.
 
 ## 1. Tujuan
@@ -153,8 +153,8 @@ Rancangan 3c ditulis setelah 3a dipakai.
 ## 8. Tugas
 
 ### 3a
-- [ ] 1. Migrasi izin `wallet.*` dan seeder.
-- [ ] 2. API saldo dan riwayat, dengan pembatasan outlet.
+- [x] 1. Migrasi izin `wallet.*` dan seeder.
+- [x] 2. API saldo dan riwayat, dengan pembatasan outlet.
 - [ ] 3. API catat uang dan pindah dana.
 - [ ] 4. API saldo awal dan penyesuaian.
 - [ ] 5. API kelola wallet dan tujuan metode bayar.

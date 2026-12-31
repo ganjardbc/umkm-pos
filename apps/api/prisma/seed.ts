@@ -878,6 +878,12 @@ async function main() {
       description: 'Mark notifications as read/unread',
     },
     // Reports & Stock
+    { code: 'wallet.read', description: 'Read wallet balances and history' },
+    { code: 'wallet.create', description: 'Record money in wallets' },
+    {
+      code: 'wallet.manage',
+      description: 'Manage wallets and correct entries',
+    },
     { code: 'dashboard.read', description: 'Read the dashboard' },
     { code: 'report.read', description: 'Read reports' },
     { code: 'report.export', description: 'Export reports' },
@@ -942,6 +948,9 @@ async function main() {
     'cash_session.read',
     'cash_session.update',
     'cash_session.view_expected',
+    'wallet.read',
+    'wallet.create',
+    'wallet.manage',
     'role.read',
     'role.assign',
     'permission.read',
@@ -997,6 +1006,9 @@ async function main() {
     'cash_session.read',
     'cash_session.update',
     'cash_session.view_expected',
+    'wallet.read',
+    'wallet.create',
+    'wallet.manage',
     'role.read',
     'permission.read',
     'user.create',
@@ -1080,7 +1092,14 @@ async function main() {
 
   const rolePermMap: { roleId: string; permIds: string[] }[] = [
     { roleId: ROLE_OWNER_ID, permIds: ownerPermIds }, // Owner has most permissions (except merchants.create/delete)
-    { roleId: ROLE_ADMIN_ID, permIds: allPermIds }, // Admin has all permissions
+    // Admin has everything except wallet balances, which are for owner and manager.
+    {
+      roleId: ROLE_ADMIN_ID,
+      permIds: allPermIds.filter(
+        (id) =>
+          !dbPerms.some((p) => p.id === id && p.code.startsWith('wallet.')),
+      ),
+    },
     { roleId: ROLE_MANAGER_ID, permIds: managerPermIds }, // Manager has operational permissions
     { roleId: ROLE_CASHIER_ID, permIds: cashierPermIds }, // Cashier has POS permissions
     { roleId: ROLE_VIEWER_ID, permIds: viewerPermIds }, // Viewer has read-only permissions

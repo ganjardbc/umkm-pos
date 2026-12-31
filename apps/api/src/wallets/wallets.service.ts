@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -15,7 +16,12 @@ import {
   MANUAL_CASH_CATEGORIES,
 } from './wallet.constants';
 import { RecordCashEntryDto } from './dto/record-cash-entry.dto';
-import { startOfBusinessDay } from '../common/utils/business-day';
+import { WalletEntriesDto } from './dto/wallet-queries.dto';
+import { PaginationDto } from '../common/dto/pagination.dto';
+import {
+  businessDayRange,
+  startOfBusinessDay,
+} from '../common/utils/business-day';
 
 export interface RecordEntryInput {
   merchantId: string;
@@ -33,6 +39,17 @@ export interface RecordEntryInput {
   linkSession?: boolean;
 }
 
+const signedTotal = (
+  sums: { direction: string; _sum: { amount: unknown } }[],
+) => {
+  const total = sums.reduce(
+    (acc, s) =>
+      acc + (s.direction === 'in' ? 1 : -1) * Number(s._sum.amount ?? 0),
+    0,
+  );
+  return Math.round(total * 100) / 100;
+};
+
 @Injectable()
 export class WalletsService {
   constructor(private prisma: PrismaService) {}
@@ -48,6 +65,146 @@ export class WalletsService {
       select: { id: true, name: true, type: true },
       orderBy: [{ type: 'desc' }, { name: 'asc' }],
     });
+  }
+
+  /**
+   * Active wallets the user may read, with their ledger balance. PermissionGuard
+   * cannot scope a list or a merchant-level wallet, so it is done here.
+   */
+  async findBalances(merchantId: string, userId: string, outletId?: string) {
+    const scope = await this.readableOutlets(merchantId, userId);
+    if (outletId && scope !== 'all' && !scope.includes(outletId)) {
+      throw new ForbiddenException('You do not have access to this outlet');
+    }
+    const wallets = await this.prisma.wallets.findMany({
+      where: {
+        merchant_id: merchantId,
+        is_active: true,
+        // Only an owner sees merchant-level wallets (no outlet).
+        ...(outletId
+          ? {
+              OR: [
+                { outlet_id: outletId },
+                ...(scope === 'all' ? [{ outlet_id: null }] : []),
+              ],
+            }
+          : scope !== 'all' && { outlet_id: { in: scope } }),
+      },
+      select: {
+        id: true,
+        name: true,
+        type: true,
+        outlet_id: true,
+        outlets: { select: { name: true } },
+      },
+      orderBy: [{ type: 'desc' }, { name: 'asc' }],
+    });
+    const sums = await this.prisma.wallet_entries.groupBy({
+      by: ['wallet_id', 'direction'],
+      where: { wallet_id: { in: wallets.map((w) => w.id) } },
+      _sum: { amount: true },
+    });
+
+    return wallets.map(({ outlets, ...wallet }) => ({
+      ...wallet,
+      outlet_name: outlets?.name ?? null,
+      balance: signedTotal(sums.filter((s) => s.wallet_id === wallet.id)),
+    }));
+  }
+
+  /** Ledger of one wallet, newest first. */
+  async findEntries(
+    walletId: string,
+    merchantId: string,
+    userId: string,
+    query: WalletEntriesDto,
+  ) {
+    const scope = await this.readableOutlets(merchantId, userId);
+    const wallet = await this.prisma.wallets.findFirst({
+      where: { id: walletId, merchant_id: merchantId },
+    });
+    if (!wallet) {
+      throw new NotFoundException(`Wallet with ID ${walletId} not found`);
+    }
+    if (
+      scope !== 'all' &&
+      (!wallet.outlet_id || !scope.includes(wallet.outlet_id))
+    ) {
+      throw new ForbiddenException('You do not have access to this wallet');
+    }
+
+    const { date_from, date_to, page = 1, limit = 10 } = query;
+    const where: Prisma.wallet_entriesWhereInput = {
+      wallet_id: walletId,
+      merchant_id: merchantId,
+      ...((date_from || date_to) && {
+        occurred_at: {
+          ...(date_from && { gte: businessDayRange(date_from).from }),
+          ...(date_to && { lt: businessDayRange(date_to).to }),
+        },
+      }),
+    };
+    const [rows, total] = await Promise.all([
+      this.prisma.wallet_entries.findMany({
+        where,
+        select: {
+          id: true,
+          direction: true,
+          category: true,
+          amount: true,
+          note: true,
+          occurred_at: true,
+          transaction_id: true,
+          cash_session_id: true,
+          transfer_id: true,
+          outlets: { select: { name: true } },
+          users: { select: { name: true } },
+        },
+        orderBy: [{ occurred_at: 'desc' }, { id: 'desc' }],
+        skip: (page - 1) * limit,
+        take: limit,
+      }),
+      this.prisma.wallet_entries.count({ where }),
+    ]);
+
+    return {
+      data: rows.map(({ outlets, users, amount, ...row }) => ({
+        ...row,
+        amount: Number(amount),
+        outlet_name: outlets?.name ?? null,
+        created_by_name: users?.name ?? null,
+      })),
+      meta: PaginationDto.calculateMeta(total, page, limit),
+    };
+  }
+
+  /** Outlets where the user holds wallet.read; an owner reads everything. */
+  private async readableOutlets(
+    merchantId: string,
+    userId: string,
+  ): Promise<'all' | string[]> {
+    const roles = await this.prisma.user_roles.findMany({
+      where: { user_id: userId, outlets: { merchant_id: merchantId } },
+      select: {
+        outlet_id: true,
+        roles: {
+          select: {
+            name: true,
+            role_permissions: {
+              select: { permissions: { select: { code: true } } },
+            },
+          },
+        },
+      },
+    });
+    if (roles.some((r) => r.roles.name === 'owner')) return 'all';
+    return roles
+      .filter((r) =>
+        r.roles.role_permissions.some(
+          (rp) => rp.permissions.code === 'wallet.read',
+        ),
+      )
+      .map((r) => r.outlet_id);
   }
 
   /**
@@ -194,12 +351,7 @@ export class WalletsService {
       where: { wallet_id: walletId },
       _sum: { amount: true },
     });
-    const total = sums.reduce(
-      (acc, s) =>
-        acc + (s.direction === 'in' ? 1 : -1) * Number(s._sum.amount ?? 0),
-      0,
-    );
-    return Math.round(total * 100) / 100;
+    return signedTotal(sums);
   }
 
   /**

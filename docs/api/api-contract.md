@@ -207,6 +207,8 @@ PATCH  /cash-sessions/:id/close                       — tutup kasir { closing_
 GET    /cash-sessions/:id/audit-log
 GET    /wallets?outlet_id=                            — daftar wallet, tanpa saldo
 POST   /wallets/:id/entries                           — uang keluar-masuk laci
+GET    /wallets/balances?outlet_id=                   — saldo wallet (wallet.read; tanpa outlet_id: semua yang boleh dilihat)
+GET    /wallets/:id/entries?date_from&date_to&page&limit — riwayat wallet, terbaru dulu (wallet.read)
 ```
 
 Izinnya `cash_session.create`, `.read`, `.update`, dan `.view_expected`. Bentuk permintaan, kategori, dan aturannya ada di [cash-wallet-api.md](../product/cash-wallet-api.md) dan [cash-wallet-plan.md](../product/cash-wallet-plan.md).
