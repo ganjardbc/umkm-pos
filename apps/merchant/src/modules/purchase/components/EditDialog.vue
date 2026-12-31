@@ -120,8 +120,9 @@ const items = ref<EditItem[]>([]);
 const submitting = ref(false);
 const submitted = ref(false);
 
+// Refusals explain what to do first, so they stay long enough to read.
 const fail = (error: unknown, fallback: string) =>
-  showToast({ type: 'error', title: 'Gagal', message: getErrorMessage(error) || fallback });
+  showToast({ type: 'error', title: 'Gagal', message: getErrorMessage(error) || fallback, life: 8000 });
 
 const total = computed(() => totalOf(items.value));
 const costOf = (item: EditItem) =>
