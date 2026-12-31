@@ -20,6 +20,7 @@ const setup = (scope: 'all' | string[], found: unknown = { id: 's1' }) => {
         purchase_count: 2n,
         debt: '80000.10',
         overdue: '0',
+        due_soon: '80000.10',
       },
       {
         supplier_id: 's2',
@@ -27,6 +28,7 @@ const setup = (scope: 'all' | string[], found: unknown = { id: 's1' }) => {
         purchase_count: 1n,
         debt: '5000.20',
         overdue: '5000.20',
+        due_soon: '0',
       },
     ]),
   };
@@ -62,7 +64,11 @@ describe('SuppliersService', () => {
   it('adds up debts and stays inside the outlets of the user', async () => {
     await expect(
       setup('all').service.payables('m1', 'u1'),
-    ).resolves.toMatchObject({ total_debt: 85000.3, total_overdue: 5000.2 });
+    ).resolves.toMatchObject({
+      total_debt: 85000.3,
+      total_overdue: 5000.2,
+      total_due_soon: 80000.1,
+    });
 
     const { service, prisma } = setup(['o1']);
     await expect(service.payables('m1', 'u1', 'o2')).rejects.toThrow('access');

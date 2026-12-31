@@ -1,4 +1,4 @@
-import { PREFIX_ROUTE_PATH, PREFIX_ROUTE_NAME } from '@/modules/purchase/services/constants.ts';
+import { PATH_REPORT, PREFIX_ROUTE_PATH, PREFIX_ROUTE_NAME } from '@/modules/purchase/services/constants.ts';
 import { CREATE, PERMISSIONS } from '@/modules/purchase/services/rbac.ts';
 
 const crumbs = [
@@ -24,6 +24,17 @@ export default [
     name: `${PREFIX_ROUTE_NAME}-create`,
     component: () => import('@/modules/purchase/pages/create.vue'),
     meta: { title: 'Catat Pembelian', layout: 'default', permission: [CREATE], breadcrumbs: crumbs },
+  },
+  {
+    path: PATH_REPORT,
+    name: `${PREFIX_ROUTE_NAME}-report`,
+    component: () => import('@/modules/purchase/pages/report.vue'),
+    meta: {
+      title: 'Laporan Pembelian',
+      layout: 'default',
+      permission: PERMISSIONS,
+      breadcrumbs: [crumbs[0], { label: 'Laporan Pembelian', route: PATH_REPORT, isActive: true }],
+    },
   },
   {
     path: `${PREFIX_ROUTE_PATH}/:id`,

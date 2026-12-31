@@ -21,6 +21,7 @@ import {
   UnlinkedSpendingQueryDto,
   UpdatePurchaseDto,
 } from './dto/purchase.dto';
+import { readableOutlets } from './purchase-scope';
 
 // Stock, cost and debt are read after waiting for their lock, so they must not
 // come from an older snapshot.
@@ -75,16 +76,12 @@ export class PurchasesService {
 
   async findAll(merchantId: string, userId: string, query: PurchasesQueryDto) {
     const { page = 1, limit = 10, outlet_id, supplier_id, status } = query;
-    // PermissionGuard cannot scope a list without an outlet, so it is done here.
-    const scope = await this.wallets.outletsWith(
-      'purchase.read',
+    const outlets = await readableOutlets(
+      this.wallets,
       merchantId,
       userId,
+      outlet_id,
     );
-    if (outlet_id && scope !== 'all' && !scope.includes(outlet_id)) {
-      throw new ForbiddenException('You do not have access to this outlet');
-    }
-    const outlets = outlet_id ? [outlet_id] : scope;
     if (outlets !== 'all' && !outlets.length) {
       return { data: [], meta: PaginationDto.calculateMeta(0, page, limit) };
     }

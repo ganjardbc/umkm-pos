@@ -1,6 +1,5 @@
 import {
   BadRequestException,
-  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -15,6 +14,9 @@ import {
   SuppliersQueryDto,
   UpdateSupplierDto,
 } from './dto/supplier.dto';
+import { readableOutlets } from './purchase-scope';
+
+const DUE_SOON_DAYS = 7;
 
 const FIELDS = {
   id: true,
@@ -32,6 +34,7 @@ interface PayableRow {
   purchase_count: bigint;
   debt: Prisma.Decimal;
   overdue: Prisma.Decimal;
+  due_soon: Prisma.Decimal;
   next_due_on: string | null;
 }
 
@@ -114,15 +117,16 @@ export class SuppliersService {
    * without a supplier is a cash purchase whose payment was corrected.
    */
   async payables(merchantId: string, userId: string, outletId?: string) {
-    const scope = await this.wallets.outletsWith(
-      'purchase.read',
+    const outlets = await readableOutlets(
+      this.wallets,
       merchantId,
       userId,
+      outletId,
     );
-    if (outletId && scope !== 'all' && !scope.includes(outletId)) {
-      throw new ForbiddenException('You do not have access to this outlet');
-    }
-    const outlets = outletId ? [outletId] : scope;
+    const today = businessDayKey(new Date());
+    const soon = businessDayKey(
+      new Date(Date.now() + DUE_SOON_DAYS * 24 * 60 * 60 * 1000),
+    );
     const rows =
       outlets !== 'all' && !outlets.length
         ? []
@@ -130,7 +134,8 @@ export class SuppliersService {
       SELECT d.supplier_id, s.name, s.phone, s.is_active,
         COUNT(*) AS purchase_count,
         SUM(d.debt) AS debt,
-        SUM(IF(d.due_on < ${businessDayKey(new Date())}, d.debt, 0)) AS overdue,
+        SUM(IF(d.due_on < ${today}, d.debt, 0)) AS overdue,
+        SUM(IF(d.due_on BETWEEN ${today} AND ${soon}, d.debt, 0)) AS due_soon,
         DATE_FORMAT(MIN(d.due_on), '%Y-%m-%d') AS next_due_on
       FROM (
         SELECT p.supplier_id, p.due_on,
@@ -154,12 +159,14 @@ export class SuppliersService {
       purchase_count: Number(row.purchase_count),
       debt: Number(row.debt),
       overdue: Number(row.overdue),
+      due_soon: Number(row.due_soon),
     }));
-    const sum = (key: 'debt' | 'overdue') =>
+    const sum = (key: 'debt' | 'overdue' | 'due_soon') =>
       Math.round(suppliers.reduce((a, s) => a + s[key], 0) * 100) / 100;
     return {
       total_debt: sum('debt'),
       total_overdue: sum('overdue'),
+      total_due_soon: sum('due_soon'),
       suppliers,
     };
   }

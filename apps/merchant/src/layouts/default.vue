@@ -117,6 +117,7 @@ const showPageTitle = computed(() => {
     || name === 'wallet-categories'
     || name === 'wallet-cash-flow'
     || name === 'purchase-suppliers'
+    || name === 'purchase-report'
   ) return false;
   if (/(?:-create|-edit|-detail)$/.test(name)) return false;
   if (name.startsWith('settings-') || name.startsWith('reports-')) return false;

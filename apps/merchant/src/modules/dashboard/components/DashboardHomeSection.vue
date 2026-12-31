@@ -178,6 +178,9 @@
       </div>
     </div>
 
+    <!-- Supplier debts that are overdue or due within a week -->
+    <DueCard v-if="canPurchaseRead && outlet?.id" :outlet-id="outlet.id" />
+
     <!-- Who has been selling today, with or without a cash drawer -->
     <UiCard v-if="cashiers">
       <div class="space-y-3">
@@ -286,6 +289,8 @@ import { useCashSession } from '@/modules/cash-session/composables/useCashSessio
 import { CREATE as CASH_SESSION_CREATE, READ as CASH_SESSION_READ } from '@/modules/cash-session/services/rbac.ts';
 import { PREFIX_ROUTE_NAME as CASH_SESSION_ROUTE_NAME, PREFIX_ROUTE_PATH as PRP_CASH_SESSION } from '@/modules/cash-session/services/constants.ts';
 import { formatCash } from '@/modules/cash-session/helpers/summary.ts';
+import DueCard from '@/modules/purchase/components/DueCard.vue';
+import { READ as PURCHASE_READ } from '@/modules/purchase/services/rbac.ts';
 import CashDialog from '@/modules/cash-session/components/CashDialog.vue';
 
 const router = useRouter();
@@ -313,6 +318,7 @@ const canOpenSession = computed(() => isHasPermission(CASH_SESSION_CREATE));
 const canProductCreate = computed(() => isHasPermission(PRODUCT_CREATE));
 const canProductRead = computed(() => isHasPermission(PRODUCT_READ));
 const canUserCreate = computed(() => isHasPermission(USER_CREATE));
+const canPurchaseRead = computed(() => isHasPermission(PURCHASE_READ));
 const canSell = computed(() => isHasPermission(TRANSACTION_CREATE));
 
 // Today's sales snapshot

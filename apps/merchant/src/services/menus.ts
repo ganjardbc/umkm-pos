@@ -18,7 +18,7 @@ import { PREFIX_ROUTE_PATH as PRP_STOCK } from '@/modules/stock/services/constan
 import { PERMISSIONS as STOCK_PERMISSIONS } from '@/modules/stock/services/rbac.ts';
 
 // Purchase
-import { PREFIX_ROUTE_PATH as PRP_PURCHASE } from '@/modules/purchase/services/constants';
+import { PATH_REPORT as PRP_REPORT_PURCHASE, PREFIX_ROUTE_PATH as PRP_PURCHASE } from '@/modules/purchase/services/constants';
 import { PERMISSIONS as PURCHASE_PERMISSIONS } from '@/modules/purchase/services/rbac.ts';
 
 // Transaction
@@ -176,6 +176,14 @@ export default [
     featureFlag: DEFAULT_FEATURE_FLAG,
     permissions: WALLET_PERMISSIONS,
     route: '/cash-flow',
+  },
+  {
+    group: 'Laporan',
+    icon: 'pi pi-shopping-bag',
+    label: 'Laporan Pembelian',
+    featureFlag: DEFAULT_FEATURE_FLAG,
+    permissions: PURCHASE_PERMISSIONS,
+    route: PRP_REPORT_PURCHASE,
   },
   {
     group: 'Laporan',

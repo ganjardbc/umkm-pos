@@ -1,6 +1,6 @@
 # Tahap 4: Pembelian ke supplier (API dan web merchant)
 
-Status: 4a selesai, 4b selesai (tugas 9–11), 4c belum dimulai, belum dirilis. Tanggal: 2026-12-31.
+Status: 4a selesai, 4b selesai (tugas 9–11), 4c selesai (tugas 12), belum dirilis. Tanggal: 2026-12-31.
 Induk: [cash-wallet-plan.md](cash-wallet-plan.md). Mobile tidak termasuk.
 
 ## 1. Tujuan
@@ -156,6 +156,10 @@ Menu baru **Inventori → Pembelian**.
 - **Catat Pembelian:** supplier, tanggal, barang (cari produk, jumlah, jumlah yang dibayar), lalu pilihan Lunas, Sebagian, atau Tempo. Modal lama dan baru tampil di tiap baris.
 - **Rincian:** barang, pembayaran, tombol Bayar dan Batalkan.
 - **Supplier:** daftar, sisa utang, tambah, ubah, nonaktifkan.
+- **Pengingat di dashboard:** supplier yang utangnya lewat jatuh tempo atau jatuh tempo dalam 7 hari, di outlet aktif. Kartu tidak muncul bila tidak ada. Pengingat hanya di layar, tidak ada notifikasi.
+- **Riwayat Harga Beli** di rincian produk: 10 pembelian terakhir dengan harga per buah dan selisihnya dari pembelian sebelumnya. Mencakup semua outlet yang boleh dilihat pengguna, karena harga modal berlaku untuk semua outlet.
+- **Laporan → Laporan Pembelian:** total per supplier dan per barang untuk outlet aktif, berdasarkan tanggal pembelian. Yang sudah dibayar dan sisa utang dihitung sampai sekarang, bukan hanya pembayaran di periode itu; uang keluar per periode ada di Arus Kas. Unduhan Excel berisi satu baris per barang.
+- Pembelian yang dibatalkan tidak masuk riwayat harga dan laporan.
 - Riwayat stok menampilkan "Pembelian" dan "Pembelian dibatalkan", bukan kode alasannya.
 
 ## 9. Pembagian pekerjaan
@@ -193,7 +197,7 @@ Menu baru **Inventori → Pembelian**.
 - [x] 11. Belanja bahan baku.
 
 ### 4c
-- [ ] 12. Pengingat jatuh tempo, riwayat harga beli, laporan pembelian.
+- [x] 12. Pengingat jatuh tempo, riwayat harga beli, laporan pembelian.
 
 ## 12. Selesai bila (4a)
 | Skenario | Hasil |

@@ -101,7 +101,7 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { formatDate, getErrorMessage } from '@umkm-pos/ui/helpers/utils';
 import { showToast } from '@umkm-pos/ui/helpers/toast';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
@@ -120,7 +120,8 @@ const outlet = getOutlet();
 const canCreate = isHasPermission(CREATE);
 
 const loading = ref(true);
-const tab = ref<'all' | 'open'>('all');
+// The dashboard reminder opens the unpaid ones.
+const tab = ref<'all' | 'open'>(useRoute().query.status === 'open' ? 'open' : 'all');
 const purchases = ref<PurchaseRow[]>([]);
 const payables = ref<Payables | null>(null);
 const pagination = ref({ page: 1, pageCount: 0, rows: 10, totalRecords: 0 });

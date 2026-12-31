@@ -20,7 +20,15 @@ export interface Payables {
   total_debt: number;
   total_overdue: number;
   // Without a supplier: a cash purchase whose payment was corrected.
-  suppliers: { supplier_id: string | null; debt: number; overdue: number; next_due_on: string | null }[];
+  suppliers: {
+    supplier_id: string | null;
+    name: string | null;
+    debt: number;
+    overdue: number;
+    // Due today or in the next 7 days.
+    due_soon: number;
+    next_due_on: string | null;
+  }[];
 }
 
 export interface PurchaseRow {
@@ -170,3 +178,41 @@ export const getUnlinkedSpending = async (params: {
 
 export const linkSpending = async (id: string, entryIds: string[]): Promise<PurchaseDetail> =>
   (await api.post(`${PURCHASES}/${id}/link-spending`, { entry_ids: entryIds })).data.data;
+
+export interface PurchasePrice {
+  id: string;
+  purchase_id: string;
+  purchased_on: string;
+  supplier_name: string | null;
+  outlet_name: string;
+  qty: number;
+  unit_price: number;
+}
+
+export const getPriceHistory = async (productId: string): Promise<PurchasePrice[]> =>
+  (await api.get(`${PURCHASES}/price-history`, { params: { product_id: productId } })).data.data;
+
+interface PurchaseTotals {
+  purchase_count: number;
+  total: number;
+  paid: number;
+  debt: number;
+}
+
+export interface PurchaseReport {
+  totals: PurchaseTotals;
+  suppliers: (PurchaseTotals & { supplier_id: string | null; name: string | null })[];
+  products: { product_id: string | null; name: string; qty: number; total: number }[];
+}
+
+interface PurchaseReportQuery {
+  date_from: string;
+  date_to: string;
+  outlet_id: string;
+}
+
+export const getPurchaseReport = async (params: PurchaseReportQuery): Promise<PurchaseReport> =>
+  (await api.get('/api/v1/reports/purchases', { params })).data.data;
+
+export const exportPurchaseReport = async (params: PurchaseReportQuery): Promise<Blob> =>
+  (await api.get('/api/v1/reports/export/purchases', { params, responseType: 'blob' })).data;

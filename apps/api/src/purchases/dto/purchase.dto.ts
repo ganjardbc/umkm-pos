@@ -204,6 +204,20 @@ export class UnlinkedSpendingQueryDto {
   date_to?: string;
 }
 
+export class PurchaseReportDto {
+  @Matches(DATE_ONLY)
+  @IsDateString()
+  date_from: string;
+
+  @Matches(DATE_ONLY)
+  @IsDateString()
+  date_to: string;
+
+  @IsOptional()
+  @IsUUID()
+  outlet_id?: string;
+}
+
 export class PurchasesQueryDto extends PaginationDto {
   @IsOptional()
   @IsString()

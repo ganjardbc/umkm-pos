@@ -13,6 +13,7 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { OutletFrom } from '../common/decorators/outlet-from.decorator';
 import { RequirePermission } from '../common/decorators/require-permission.decorator';
 import { PermissionGuard } from '../common/guards/permission.guard';
+import { PurchaseReportService } from './purchase-report.service';
 import { PurchasesService } from './purchases.service';
 import {
   CancelPurchaseDto,
@@ -31,7 +32,10 @@ import {
 @UseGuards(PermissionGuard)
 @OutletFrom('purchases')
 export class PurchasesController {
-  constructor(private readonly purchases: PurchasesService) {}
+  constructor(
+    private readonly purchases: PurchasesService,
+    private readonly reports: PurchaseReportService,
+  ) {}
 
   @Get()
   @RequirePermission('purchase.read')
@@ -52,6 +56,17 @@ export class PurchasesController {
     @Query() query: PurchaseCostQueryDto,
   ) {
     return this.purchases.costBasis(merchantId, query.product_id);
+  }
+
+  @Get('price-history')
+  @RequirePermission('purchase.read')
+  @ApiOperation({ summary: 'Last prices paid for a product' })
+  priceHistory(
+    @CurrentUser('merchant_id') merchantId: string,
+    @CurrentUser('id') userId: string,
+    @Query() query: PurchaseCostQueryDto,
+  ) {
+    return this.reports.priceHistory(merchantId, userId, query.product_id);
   }
 
   @Get('unlinked-spending')
