@@ -35,7 +35,7 @@
         </RouterLink>
 
         <Button
-          v-if="canRead"
+          v-if="canRead && cashSessionRequired"
           icon="pi pi-history"
           size="small"
           severity="secondary"
@@ -173,7 +173,7 @@ const router = useRouter();
 const outlet = getOutlet();
 const cashRoute = { name: `${CASH_SESSION_ROUTE_NAME}-cash` };
 const canRead = isHasPermission(READ);
-const { session, refresh } = useCashSession();
+const { session, cashSessionRequired, refresh } = useCashSession();
 
 // Checked again on every status refresh, so after each sale.
 const overdueFor = computed(() => {
