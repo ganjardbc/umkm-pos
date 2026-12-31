@@ -182,7 +182,7 @@
       <!-- Optional: Pelanggan & Diskon -->
       <Divider v-if="allowCustomer || allowDiscount" class="my-1!" />
 
-      <div v-if="allowCustomer || allowDiscount" class="grid gap-4 md:grid-cols-2">
+      <div v-if="allowCustomer || allowDiscount" class="mt-3 grid gap-4 md:grid-cols-2">
         <UiFormGroup v-if="allowCustomer" label="Pelanggan (Opsional)" variant="vertical">
           <div
             v-if="customer"
@@ -237,13 +237,13 @@
         <UiFormGroup v-if="allowDiscount" label="Diskon (Opsional)" variant="vertical">
           <div class="flex gap-2">
             <Button
-              size="small"
+              class="w-12 shrink-0"
               label="Rp"
               :variant="discountType === 'amount' ? undefined : 'outlined'"
               @click="toggleDiscountType('amount')"
             />
             <Button
-              size="small"
+              class="w-12 shrink-0"
               label="%"
               :variant="discountType === 'percent' ? undefined : 'outlined'"
               @click="toggleDiscountType('percent')"
