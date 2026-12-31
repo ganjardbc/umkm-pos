@@ -67,7 +67,7 @@
 </template>
 
 <script setup lang="ts">
-import { formatCash } from '@/modules/shift/services/cash.ts';
+import { formatCash } from '@/modules/cash-session/services/cash.ts';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 import { formatDateTime } from '@umkm-pos/ui/helpers/utils';
 

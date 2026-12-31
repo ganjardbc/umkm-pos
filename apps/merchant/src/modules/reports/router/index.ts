@@ -7,7 +7,7 @@ import {
   PATH_OUTLETS,
 } from '@/modules/reports/services/constants.ts';
 import { READ, EXPORT } from '@/modules/reports/services/rbac.ts';
-import { READ as SHIFT_READ } from '@/modules/shift/services/rbac.ts';
+import { READ as SHIFT_READ } from '@/modules/cash-session/services/rbac.ts';
 
 const crumbs = (label: string, route: string) => [
   { label: 'Beranda', route: '/landing', isActive: false },

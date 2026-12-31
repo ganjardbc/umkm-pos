@@ -118,8 +118,8 @@
 import { computed, onMounted, ref } from 'vue';
 import dayjs from 'dayjs';
 import { getOutlet } from '@/helpers/auth.ts';
-import { getDailyReport } from '@/modules/shift/services/api.ts';
-import { formatCash, differenceSeverity } from '@/modules/shift/services/cash.ts';
+import { getDailyReport } from '@/modules/cash-session/services/api.ts';
+import { formatCash, differenceSeverity } from '@/modules/cash-session/services/cash.ts';
 import { getErrorMessage, formatRangeTime } from '@umkm-pos/ui/helpers/utils';
 import { showToast } from '@umkm-pos/ui/helpers/toast';
 import ReportTotals from '@/modules/reports/components/ReportTotals.vue';

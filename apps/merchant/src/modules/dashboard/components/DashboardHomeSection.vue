@@ -259,11 +259,11 @@ import {
   getListShift,
   getOutletShiftSetting,
   openShift,
-} from '@/modules/shift/services/api.ts';
-import { CREATE as SHIFT_CREATE, READ as SHIFT_READ } from '@/modules/shift/services/rbac.ts';
-import { PREFIX_ROUTE_NAME as SHIFT_ROUTE_NAME, PREFIX_ROUTE_PATH as PRP_SHIFT } from '@/modules/shift/services/constants.ts';
-import { formatCash } from '@/modules/shift/helpers/summary.ts';
-import CashDialog from '@/modules/shift/components/CashDialog.vue';
+} from '@/modules/cash-session/services/api.ts';
+import { CREATE as SHIFT_CREATE, READ as SHIFT_READ } from '@/modules/cash-session/services/rbac.ts';
+import { PREFIX_ROUTE_NAME as SHIFT_ROUTE_NAME, PREFIX_ROUTE_PATH as PRP_SHIFT } from '@/modules/cash-session/services/constants.ts';
+import { formatCash } from '@/modules/cash-session/helpers/summary.ts';
+import CashDialog from '@/modules/cash-session/components/CashDialog.vue';
 
 const router = useRouter();
 const user = getUser();

@@ -24,7 +24,7 @@
 </template>
 
 <script setup lang="ts">
-import { useShift } from '@/modules/shift/composables/useShift.ts';
+import { useShift } from '@/modules/cash-session/composables/useShift.ts';
 
 const ShiftStatus = {
   OPEN: 'open',

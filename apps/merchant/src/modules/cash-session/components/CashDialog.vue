@@ -312,7 +312,7 @@ import {
   differenceLabel,
   differenceSeverity,
   formatCash,
-} from '@/modules/shift/helpers/summary.ts';
+} from '@/modules/cash-session/helpers/summary.ts';
 import { getOutlet } from '@/helpers/auth.ts';
 import { showToast } from '@umkm-pos/ui/helpers/toast';
 

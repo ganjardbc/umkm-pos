@@ -168,20 +168,20 @@
 <script setup lang="ts">
 import { onMounted, onBeforeUnmount, watch, ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
-import CashDialog from '@/modules/shift/components/CashDialog.vue';
-import LastShiftCard, { type LastShiftData } from '@/modules/shift/components/LastShiftCard.vue';
-import ShiftGuide from '@/modules/shift/components/ShiftGuide.vue';
-import { useShift } from '@/modules/shift/composables/useShift.ts';
+import CashDialog from '@/modules/cash-session/components/CashDialog.vue';
+import LastShiftCard, { type LastShiftData } from '@/modules/cash-session/components/LastShiftCard.vue';
+import ShiftGuide from '@/modules/cash-session/components/ShiftGuide.vue';
+import { useShift } from '@/modules/cash-session/composables/useShift.ts';
 import { isHasPermission } from '@/helpers/auth.ts';
-import { CREATE, UPDATE } from '@/modules/shift/services/rbac.ts';
-import { PREFIX_ROUTE_NAME } from '@/modules/shift/services/constants.ts';
-import { formatCash, formatShiftDuration, isShiftOverdue } from '@/modules/shift/helpers/summary.ts';
+import { CREATE, UPDATE } from '@/modules/cash-session/services/rbac.ts';
+import { PREFIX_ROUTE_NAME } from '@/modules/cash-session/services/constants.ts';
+import { formatCash, formatShiftDuration, isShiftOverdue } from '@/modules/cash-session/helpers/summary.ts';
 import { formatTime } from '@umkm-pos/ui/helpers/utils';
 import { showToast } from '@umkm-pos/ui/helpers/toast';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 import UiEmptyState from '@umkm-pos/ui/components/UiEmptyState.vue';
 import UiLoading from '@umkm-pos/ui/components/UiLoading.vue';
-import * as shiftApi from '@/modules/shift/services/api.ts';
+import * as shiftApi from '@/modules/cash-session/services/api.ts';
 
 const props = defineProps({
   outletId: {

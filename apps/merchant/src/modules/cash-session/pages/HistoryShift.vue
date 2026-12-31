@@ -176,17 +176,17 @@
 import { onMounted, onUnmounted, ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { getErrorMessage, formatDate, formatRangeTime } from '@umkm-pos/ui/helpers/utils';
-import { PREFIX_ROUTE_NAME } from '@/modules/shift/services/constants.ts';
-import { getListShift } from '@/modules/shift/services/api.ts';
+import { PREFIX_ROUTE_NAME } from '@/modules/cash-session/services/constants.ts';
+import { getListShift } from '@/modules/cash-session/services/api.ts';
 import {
   formatCash,
   differenceDisplay,
   differenceLabel,
   differenceSeverity,
-} from '@/modules/shift/helpers/summary.ts';
+} from '@/modules/cash-session/helpers/summary.ts';
 import { showToast } from '@umkm-pos/ui/helpers/toast';
 import { getOutlet, isHasPermission } from '@/helpers/auth.ts';
-import { READ } from '@/modules/shift/services/rbac.ts';
+import { READ } from '@/modules/cash-session/services/rbac.ts';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 import UiSearch from '@umkm-pos/ui/components/UiSearch.vue';
 import UiPagination from '@umkm-pos/ui/components/UiPagination.vue';

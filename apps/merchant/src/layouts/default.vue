@@ -96,11 +96,11 @@ import { canInstall, installApp } from '@/helpers/pwa.ts';
 import menus from '@/services/menus.ts';
 import { getOutlet, isHasPermission } from '@/helpers/auth.ts';
 import { useAuthStore } from '@/modules/auth/stores/index.ts';
-import { useShift } from '@/modules/shift/composables/useShift.ts';
-import { getOutletShift } from '@/modules/shift/services/api.ts';
+import { useShift } from '@/modules/cash-session/composables/useShift.ts';
+import { getOutletShift } from '@/modules/cash-session/services/api.ts';
 import { PREFIX_ROUTE_PATH as PRP_AUTH } from '@/modules/auth/services/constants.ts';
 import { PREFIX_ROUTE_PATH as PRP_PROFILE } from '@/modules/profile/services/constants.ts';
-import { READ as SHIFT_READ } from '@/modules/shift/services/rbac.ts';
+import { READ as SHIFT_READ } from '@/modules/cash-session/services/rbac.ts';
 
 const route = useRoute();
 const isBack = computed(() => Boolean(route.meta.isBack));
@@ -114,7 +114,7 @@ const showPageTitle = computed(() => {
     || name === 'cashier'
     || name === 'profile'
     || name === 'notification'
-    || name === 'shift'
+    || name === 'cash-session'
     || name === 'shift-history'
     || name === 'shift-cash'
     || name === 'stock-opname'

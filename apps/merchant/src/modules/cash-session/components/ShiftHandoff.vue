@@ -58,7 +58,7 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue';
-import { type Participant, useShift } from '@/modules/shift/composables/useShift';
+import { type Participant, useShift } from '@/modules/cash-session/composables/useShift';
 import { showConfirm, showToast } from '@umkm-pos/ui/helpers/toast';
 import { getErrorMessage } from '@umkm-pos/ui/helpers/utils';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';

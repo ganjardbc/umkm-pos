@@ -147,7 +147,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch, onBeforeUnmount, nextTick } from 'vue';
 import { Chart, registerables } from 'chart.js';
-import { getParticipantMetrics } from '@/modules/shift/services/api';
+import { getParticipantMetrics } from '@/modules/cash-session/services/api';
 import { showToast } from '@umkm-pos/ui/helpers/toast';
 import { getCurrency, getErrorMessage, formatDateTime, formatDuration } from '@umkm-pos/ui/helpers/utils';
 import { useDarkMode } from '@umkm-pos/ui/composables/useDarkMode';

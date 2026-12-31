@@ -115,7 +115,7 @@ import {
   differenceLabel,
   differenceSeverity,
   formatCash,
-} from '@/modules/shift/helpers/summary.ts';
+} from '@/modules/cash-session/helpers/summary.ts';
 
 const props = defineProps<{
   shift: any;

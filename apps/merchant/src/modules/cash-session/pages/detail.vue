@@ -71,14 +71,14 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import MetricsDisplay from '@/modules/shift/components/MetricsDisplay.vue';
-import CashEntryDialog from '@/modules/shift/components/CashEntryDialog.vue';
-import CashEntryList from '@/modules/shift/components/CashEntryList.vue';
-import Information from '@/modules/shift/components/Information.vue';
-import ShiftCashSummary from '@/modules/shift/components/ShiftCashSummary.vue';
+import MetricsDisplay from '@/modules/cash-session/components/MetricsDisplay.vue';
+import CashEntryDialog from '@/modules/cash-session/components/CashEntryDialog.vue';
+import CashEntryList from '@/modules/cash-session/components/CashEntryList.vue';
+import Information from '@/modules/cash-session/components/Information.vue';
+import ShiftCashSummary from '@/modules/cash-session/components/ShiftCashSummary.vue';
 import UiLoading from '@umkm-pos/ui/components/UiLoading.vue';
 import { isHasPermission } from '@/helpers/auth.ts';
-import { addCashEntry, getDetailShift, getOutletShiftSetting, getShiftParticipants } from '@/modules/shift/services/api';
+import { addCashEntry, getDetailShift, getOutletShiftSetting, getShiftParticipants } from '@/modules/cash-session/services/api';
 
 const route = useRoute();
 const router = useRouter();
@@ -103,11 +103,11 @@ const fetchDetailShift = async () => {
   }
 };
 
-// Record cash: open shift + shift.update + outlet setting not off (API stays the final guard).
+// Record cash: open shift + cash_session.update + outlet setting not off (API stays the final guard).
 const showCashEntry = ref(false);
 const shiftRequired = ref(true);
 const canRecordCash = computed(
-  () => currentShift.value?.status === 'open' && isHasPermission('shift.update') && shiftRequired.value,
+  () => currentShift.value?.status === 'open' && isHasPermission('cash_session.update') && shiftRequired.value,
 );
 
 const fetchShiftSetting = async (outletId: string) => {

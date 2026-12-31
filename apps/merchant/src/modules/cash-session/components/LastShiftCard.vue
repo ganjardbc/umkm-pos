@@ -109,13 +109,13 @@ import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 import { formatDateTime } from '@umkm-pos/ui/helpers/utils';
-import { PREFIX_ROUTE_NAME } from '@/modules/shift/services/constants.ts';
+import { PREFIX_ROUTE_NAME } from '@/modules/cash-session/services/constants.ts';
 import {
   closeSummary,
   differenceDisplay,
   differenceSeverity,
   type ClosedShiftSummary,
-} from '@/modules/shift/helpers/summary.ts';
+} from '@/modules/cash-session/helpers/summary.ts';
 
 export interface LastShiftData extends ClosedShiftSummary {
   id: string;

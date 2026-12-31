@@ -63,7 +63,7 @@
         </span>
       </Message>
 
-      <!-- Hitung buta: tanpa izin shift.view_expected, kas seharusnya tidak tampil sebelum kasir ditutup. -->
+      <!-- Hitung buta: tanpa izin cash_session.view_expected, kas seharusnya tidak tampil sebelum kasir ditutup. -->
       <UiCard v-if="hasLiveExpected">
         <div class="space-y-1">
           <div class="flex items-center justify-between gap-2">
@@ -165,13 +165,13 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { getOutlet, isHasPermission } from '@/helpers/auth.ts';
-import { useShift } from '@/modules/shift/composables/useShift.ts';
-import { UPDATE } from '@/modules/shift/services/rbac.ts';
-import { PREFIX_ROUTE_PATH } from '@/modules/shift/services/constants.ts';
-import { addCashEntry, getOutletShift } from '@/modules/shift/services/api.ts';
-import { formatCash } from '@/modules/shift/helpers/summary.ts';
-import CashEntryDialog from '@/modules/shift/components/CashEntryDialog.vue';
-import CashEntryList from '@/modules/shift/components/CashEntryList.vue';
+import { useShift } from '@/modules/cash-session/composables/useShift.ts';
+import { UPDATE } from '@/modules/cash-session/services/rbac.ts';
+import { PREFIX_ROUTE_PATH } from '@/modules/cash-session/services/constants.ts';
+import { addCashEntry, getOutletShift } from '@/modules/cash-session/services/api.ts';
+import { formatCash } from '@/modules/cash-session/helpers/summary.ts';
+import CashEntryDialog from '@/modules/cash-session/components/CashEntryDialog.vue';
+import CashEntryList from '@/modules/cash-session/components/CashEntryList.vue';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 import UiEmptyState from '@umkm-pos/ui/components/UiEmptyState.vue';
 import UiLoading from '@umkm-pos/ui/components/UiLoading.vue';

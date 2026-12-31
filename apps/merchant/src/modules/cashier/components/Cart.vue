@@ -468,7 +468,7 @@ import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 import UiLazyImage from '@umkm-pos/ui/components/UiLazyImage.vue';
 import UiEmptyState from '@umkm-pos/ui/components/UiEmptyState.vue';
 import UiQtyStepper from '@umkm-pos/ui/components/UiQtyStepper.vue';
-import { useShift } from '@/modules/shift/composables/useShift.ts';
+import { useShift } from '@/modules/cash-session/composables/useShift.ts';
 import PaymentModal from '@/modules/transaction/components/PaymentModal.vue';
 import ReceiptModal from '@/modules/transaction/components/ReceiptModal.vue';
 import CustomerFormDialog from '@/modules/customers/components/CustomerFormDialog.vue';

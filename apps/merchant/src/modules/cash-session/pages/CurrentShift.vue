@@ -18,11 +18,11 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { useShift } from '@/modules/shift/composables/useShift.ts';
+import { useShift } from '@/modules/cash-session/composables/useShift.ts';
 import { getOutlet } from '@/helpers/auth.ts';
 import { getListUser } from '@/modules/user/services/api.ts';
-import ParticipantManagement from '@/modules/shift/components/ParticipantManagement.vue';
-import ShiftStatus from '@/modules/shift/components/ShiftStatus.vue';
+import ParticipantManagement from '@/modules/cash-session/components/ParticipantManagement.vue';
+import ShiftStatus from '@/modules/cash-session/components/ShiftStatus.vue';
 
 const outlet = getOutlet();
 

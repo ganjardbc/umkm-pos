@@ -294,7 +294,7 @@ import { getErrorMessage, getCurrency, formatDateTime, formatPrice } from '@umkm
 import { showConfirm, showToast } from '@umkm-pos/ui/helpers/toast';
 import { showLoading, hideLoading } from '@umkm-pos/ui/helpers/loading';
 import { isHasPermission } from '@/helpers/auth.ts';
-import { useShift } from '@/modules/shift/composables/useShift.ts';
+import { useShift } from '@/modules/cash-session/composables/useShift.ts';
 import {
   getDetailTransaction,
   postCancelTransaction,

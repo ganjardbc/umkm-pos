@@ -128,13 +128,13 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { useShift } from '@/modules/shift/composables/useShift.ts';
+import { useShift } from '@/modules/cash-session/composables/useShift.ts';
 import { isHasPermission } from '@/helpers/auth.ts';
-import { UPDATE } from '@/modules/shift/services/rbac.ts';
-import { addCashEntry, closeShift, getUnpaidCount } from '@/modules/shift/services/api.ts';
-import { formatCash } from '@/modules/shift/services/cash.ts';
-import CashEntryDialog from '@/modules/shift/components/CashEntryDialog.vue';
-import CashDialog from '@/modules/shift/components/CashDialog.vue';
+import { UPDATE } from '@/modules/cash-session/services/rbac.ts';
+import { addCashEntry, closeShift, getUnpaidCount } from '@/modules/cash-session/services/api.ts';
+import { formatCash } from '@/modules/cash-session/services/cash.ts';
+import CashEntryDialog from '@/modules/cash-session/components/CashEntryDialog.vue';
+import CashDialog from '@/modules/cash-session/components/CashDialog.vue';
 import { formatTime } from '@umkm-pos/ui/helpers/utils';
 import { showToast } from '@umkm-pos/ui/helpers/toast';
 

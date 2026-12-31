@@ -1,6 +1,6 @@
 # Tahap 2b: Web Merchant untuk Kas dan Wallet
 
-Status: BELUM DIKERJAKAN. Tanggal: 2026-12-31.
+Status: DIKERJAKAN (W1 selesai). Tanggal: 2026-12-31.
 Aturan bisnis: [cash-wallet-plan.md](cash-wallet-plan.md). Kontrak API: [cash-wallet-api.md](cash-wallet-api.md). Path di bawah relatif terhadap `apps/merchant/src`.
 
 ## 1. Hasil yang dituju
@@ -28,10 +28,11 @@ Kas seharusnya tetap terkunci bagi pengguna tanpa izin `cash_session.view_expect
 ## 3. Tugas
 Mulai setelah kontrak API disepakati. Uji akhir membutuhkan 2a selesai.
 
-### [ ] W1. Modul dan layanan
+### [x] W1. Modul dan layanan
 - Pindahkan `modules/shift` ke `modules/cash-session`. Sesuaikan route, konstanta, izin, menu, dan path di skrip `check` pada `package.json`.
 - Ganti isi `services/api.ts` dengan endpoint baru. Hapus fungsi peserta, serah terima, metrik, setelan outlet, dan `getLastClosingCash`.
 - **Selesai bila:** tidak ada lagi pemanggilan `/api/v1/shifts`.
+- **Catatan:** setelah W1, build web merchant gagal dengan sengaja sampai W4, karena layar lama masih memanggil fungsi yang sudah dihapus. Nama file dan komponen di dalam modul diganti di W2–W7.
 
 ### [ ] W2. State kasir
 - Bergantung pada W1. Ganti `useShift` menjadi `useCashSession`, bersumber dari satu panggilan `/active`.

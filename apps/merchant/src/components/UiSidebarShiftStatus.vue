@@ -38,8 +38,8 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { useShift } from '@/modules/shift/composables/useShift.ts';
-import { PREFIX_ROUTE_PATH as PRP_SHIFT } from '@/modules/shift/services/constants.ts';
+import { useShift } from '@/modules/cash-session/composables/useShift.ts';
+import { PREFIX_ROUTE_PATH as PRP_SHIFT } from '@/modules/cash-session/services/constants.ts';
 
 defineProps<{
   isCollapsed?: boolean;

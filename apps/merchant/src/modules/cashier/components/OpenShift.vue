@@ -110,11 +110,11 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { getOutlet, isHasPermission } from '@/helpers/auth.ts';
-import { openShift, getLastClosingCash } from '@/modules/shift/services/api.ts';
-import { CREATE as SHIFT_CREATE } from '@/modules/shift/services/rbac.ts';
+import { openShift, getLastClosingCash } from '@/modules/cash-session/services/api.ts';
+import { CREATE as SHIFT_CREATE } from '@/modules/cash-session/services/rbac.ts';
 import { showToast } from '@umkm-pos/ui/helpers/toast';
 import { getCurrency } from '@umkm-pos/ui/helpers/utils';
-import CashDialog from '@/modules/shift/components/CashDialog.vue';
+import CashDialog from '@/modules/cash-session/components/CashDialog.vue';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 
 const props = withDefaults(

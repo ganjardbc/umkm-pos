@@ -37,8 +37,8 @@ import { PERMISSIONS as CUSTOMER_PERMISSIONS } from '@/modules/customers/service
 // Reports & Shift
 import { PATH_EXPORTS as PRP_REPORT_EXPORTS, PATH_SHIFTS as PRP_REPORT_SHIFTS, PATH_SALES as PRP_REPORT_SALES, PATH_OUTLETS as PRP_REPORT_OUTLETS } from '@/modules/reports/services/constants';
 import { PERMISSIONS as REPORTS_PERMISSIONS, EXPORT_PERMISSIONS as REPORTS_EXPORT_PERMISSIONS } from '@/modules/reports/services/rbac.ts';
-import { PREFIX_ROUTE_PATH as PRP_SHIFT } from '@/modules/shift/services/constants';
-import { PERMISSIONS as SHIFT_PERMISSIONS } from '@/modules/shift/services/rbac.ts';
+import { PREFIX_ROUTE_PATH as PRP_SHIFT } from '@/modules/cash-session/services/constants';
+import { PERMISSIONS as SHIFT_PERMISSIONS } from '@/modules/cash-session/services/rbac.ts';
 
 export default [
   {
@@ -61,7 +61,7 @@ export default [
   {
     group: 'Penjualan',
     icon: 'pi pi-clock',
-    label: 'Shift',
+    label: 'Buka/Tutup Kasir',
     featureFlag: DEFAULT_FEATURE_FLAG,
     permissions: SHIFT_PERMISSIONS,
     route: PRP_SHIFT,

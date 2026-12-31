@@ -20,7 +20,7 @@
 
 <script setup lang="ts">
 import { useRouter } from 'vue-router';
-import { PREFIX_ROUTE_NAME } from '@/modules/shift/services/constants.ts';
+import { PREFIX_ROUTE_NAME } from '@/modules/cash-session/services/constants.ts';
 import CurrentShift from './CurrentShift.vue';
 
 const router = useRouter();

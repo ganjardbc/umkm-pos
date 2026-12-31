@@ -6,7 +6,7 @@ export const PREFIX_ROUTE_NAME = 'notification';
 
 import { PREFIX_ROUTE_PATH as TRANSACTION_ROUTE_PATH } from '@/modules/transaction/services/constants';
 import { PREFIX_ROUTE_PATH as STOCK_ROUTE_PATH } from '@/modules/stock/services/constants';
-import { PREFIX_ROUTE_PATH as SHIFT_ROUTE_PATH } from '@/modules/shift/services/constants';
+import { PREFIX_ROUTE_PATH as SHIFT_ROUTE_PATH } from '@/modules/cash-session/services/constants';
 import { PREFIX_ROUTE_PATH as PRODUCT_LIST_ROUTE_PATH } from '@/modules/product-lists/services/constants';
 import { PREFIX_ROUTE_PATH as OUTLET_ROUTE_PATH } from '@/modules/outlet/services/constants';
 

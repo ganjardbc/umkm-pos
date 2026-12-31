@@ -314,7 +314,7 @@
 
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue';
-import { type Participant, useShift } from '@/modules/shift/composables/useShift.ts';
+import { type Participant, useShift } from '@/modules/cash-session/composables/useShift.ts';
 import { getListUser } from '@/modules/user/services/api.ts';
 import { showConfirm, showToast } from '@umkm-pos/ui/helpers/toast';
 import { getErrorMessage, formatDateTime } from '@umkm-pos/ui/helpers/utils';
