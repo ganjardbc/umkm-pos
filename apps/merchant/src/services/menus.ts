@@ -160,6 +160,14 @@ export default [
   },
   {
     group: 'Laporan',
+    icon: 'pi pi-arrow-right-arrow-left',
+    label: 'Arus Kas',
+    featureFlag: DEFAULT_FEATURE_FLAG,
+    permissions: WALLET_PERMISSIONS,
+    route: '/cash-flow',
+  },
+  {
+    group: 'Laporan',
     icon: 'pi pi-download',
     label: 'Ekspor Laporan',
     featureFlag: DEFAULT_FEATURE_FLAG,

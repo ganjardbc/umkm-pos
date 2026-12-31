@@ -26,6 +26,17 @@ export default [
     meta: { title: 'Kategori', layout: 'default', permission: [MANAGE], breadcrumbs: crumbs },
   },
   {
+    path: `/cash-flow`,
+    name: `${PREFIX_ROUTE_NAME}-cash-flow`,
+    component: () => import('@/modules/wallet/pages/cash-flow.vue'),
+    meta: {
+      title: 'Arus Kas',
+      layout: 'default',
+      permission: PERMISSIONS,
+      breadcrumbs: [crumbs[0], { label: 'Arus Kas', route: `/cash-flow`, isActive: true }],
+    },
+  },
+  {
     path: `${PREFIX_ROUTE_PATH}/:id`,
     name: `${PREFIX_ROUTE_NAME}-detail`,
     component: () => import('@/modules/wallet/pages/detail.vue'),

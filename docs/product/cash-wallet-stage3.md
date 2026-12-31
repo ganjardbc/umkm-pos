@@ -1,6 +1,6 @@
 # Tahap 3: Kas & Rekening (API dan web merchant)
 
-Status: 3a selesai, belum dirilis. 3b berjalan (kategori selesai), 3c belum dikerjakan. Tanggal: 2026-12-31.
+Status: 3a selesai, belum dirilis. 3b selesai, belum dirilis. 3c belum dikerjakan. Tanggal: 2026-12-31.
 Induk: [cash-wallet-plan.md](cash-wallet-plan.md). Mobile tidak termasuk.
 
 ## 1. Tujuan
@@ -171,9 +171,9 @@ Diuji 2026-12-31 di browser tanpa tampilan pada salinan database lokal: semua sk
 - [x] 9. Migrasi dan API kategori.
 - [x] 10. API koreksi.
 - [x] 11. API arus kas dan unduhan.
-- [ ] 12. Web: kategori, koreksi, laporan. Bagian kategori selesai; koreksi dan laporan belum.
+- [x] 12. Web: kategori, koreksi, laporan.
 
-Kategori diuji 2026-12-31 di browser tanpa tampilan pada salinan database lokal: tambah, nama ganda ditolak, dipakai di form catat dan kas laci, nonaktif, kasir tidak bisa menambah.
+Kategori diuji 2026-12-31 di browser tanpa tampilan pada salinan database lokal: tambah, nama ganda ditolak, dipakai di form catat dan kas laci, nonaktif, kasir tidak bisa menambah. Koreksi dan arus kas diuji dengan cara yang sama: koreksi biasa dan pindah dana, unduhan Excel, lebar ponsel, kasir tertutup. Belum diuji: akun manajer di layar-layar ini, tema gelap, ponsel asli.
 
 ### 3c
 - [ ] 13. Rancangan rinci banyak laci.

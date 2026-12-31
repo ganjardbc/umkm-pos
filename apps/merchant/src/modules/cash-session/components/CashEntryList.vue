@@ -38,6 +38,7 @@
                 {{ entry.category_name || categoryLabel(entry.category) }}{{ entry.note ? ` · ${entry.note}` : '' }}
               </div>
               <div class="text-xs text-gray-500 dark:text-gray-400 truncate">
+                <span v-if="entry.is_reversed" class="font-semibold">Dikoreksi · </span>
                 {{ entry.created_by_name || '-' }} · {{ formatDateTime(entry.created_at) }}
               </div>
             </div>

@@ -58,18 +58,33 @@
       <ul class="divide-y divide-gray-100 dark:divide-gray-700">
         <li v-for="entry in entries" :key="entry.id" class="flex items-start justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
           <div class="min-w-0">
-            <div class="text-sm font-semibold text-gray-900 dark:text-gray-50">{{ entry.category_name || categoryLabel(entry.category) }}</div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-sm font-semibold text-gray-900 dark:text-gray-50">{{ entry.category_name || categoryLabel(entry.category) }}</span>
+              <Tag v-if="entry.reverses_entry_id" value="Koreksi" severity="info" />
+              <Tag v-else-if="entry.is_reversed" value="Dikoreksi" severity="secondary" />
+            </div>
             <div class="text-xs text-gray-500 dark:text-gray-400">
               {{ dayjs(entry.occurred_at).format('DD MMM YYYY HH:mm') }} · {{ entry.created_by_name || 'Sistem' }}
             </div>
             <div v-if="entry.note" class="text-xs text-gray-500 dark:text-gray-400 break-words">{{ entry.note }}</div>
           </div>
-          <span
-            class="shrink-0 text-sm font-extrabold tabular-nums"
-            :class="entry.direction === 'in' ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'"
-          >
-            {{ entry.direction === 'in' ? '+' : '−' }}{{ formatCash(entry.amount) }}
-          </span>
+          <div class="shrink-0 flex flex-col items-end gap-1">
+            <span
+              class="text-sm font-extrabold tabular-nums"
+              :class="entry.direction === 'in' ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'"
+            >
+              {{ entry.direction === 'in' ? '+' : '−' }}{{ formatCash(entry.amount) }}
+            </span>
+            <Button
+              v-if="canReverse(entry)"
+              label="Koreksi"
+              severity="secondary"
+              variant="text"
+              size="small"
+              :disabled="reversing"
+              @click="confirmReverse(entry)"
+            />
+          </div>
         </li>
       </ul>
     </UiCard>
@@ -88,17 +103,17 @@ import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import dayjs from 'dayjs';
 import { getErrorMessage } from '@umkm-pos/ui/helpers/utils';
-import { showToast } from '@umkm-pos/ui/helpers/toast';
+import { showConfirm, showToast } from '@umkm-pos/ui/helpers/toast';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 import UiLoading from '@umkm-pos/ui/components/UiLoading.vue';
 import UiEmptyState from '@umkm-pos/ui/components/UiEmptyState.vue';
 import UiPagination from '@umkm-pos/ui/components/UiPagination.vue';
 import { getOutlet, isHasPermission } from '@/helpers/auth.ts';
 import { formatCash } from '@/modules/cash-session/helpers/summary.ts';
-import { getWalletBalances, getWalletEntries, type Wallet, type WalletEntry } from '@/modules/wallet/services/api.ts';
+import { getWalletBalances, getWalletEntries, reverseEntry, type Wallet, type WalletEntry } from '@/modules/wallet/services/api.ts';
 import { categoryLabel } from '@/modules/wallet/services/categories.ts';
 import { PREFIX_ROUTE_NAME } from '@/modules/wallet/services/constants.ts';
-import { CREATE } from '@/modules/wallet/services/rbac.ts';
+import { CREATE, MANAGE } from '@/modules/wallet/services/rbac.ts';
 import MovementDialog from '@/modules/wallet/components/MovementDialog.vue';
 import AdjustDialog from '@/modules/wallet/components/AdjustDialog.vue';
 
@@ -106,6 +121,8 @@ const route = useRoute();
 const router = useRouter();
 const outlet = getOutlet();
 const canCreate = isHasPermission(CREATE);
+const canManage = isHasPermission(MANAGE);
+const reversing = ref(false);
 const walletId = String(route.params.id);
 
 const wallets = ref<Wallet[]>([]);
@@ -164,6 +181,41 @@ const reload = () => {
   loadWallets();
   applyFilter();
 };
+
+// The API refuses the rest: sales are cancelled, drawer differences are recounted.
+const canReverse = (entry: WalletEntry) =>
+  canManage &&
+  Boolean(wallet.value?.is_active) &&
+  !entry.reverses_entry_id &&
+  !entry.is_reversed &&
+  !['penjualan', 'refund', 'selisih_kas'].includes(entry.category);
+
+const reverse = async (entry: WalletEntry) => {
+  reversing.value = true;
+  try {
+    await reverseEntry(entry.id);
+    showToast({ type: 'success', title: 'Sukses', message: 'Catatan dikoreksi' });
+    reload();
+  } catch (error) {
+    showToast({ type: 'error', title: 'Gagal', message: getErrorMessage(error) || 'Koreksi gagal' });
+  } finally {
+    reversing.value = false;
+  }
+};
+
+const confirmReverse = (entry: WalletEntry) =>
+  showConfirm({
+    header: 'Koreksi Catatan',
+    message: `Batalkan ${entry.category_name || categoryLabel(entry.category)} ${formatCash(entry.amount)}?${
+      entry.transfer_id ? ' Kedua sisi pindah dana ikut dibatalkan.' : ''
+    } Catatan lama tetap terlihat di riwayat.`,
+    rejectLabel: 'Batal',
+    acceptLabel: 'Koreksi',
+    type: 'warn',
+    accept: () => {
+      reverse(entry);
+    },
+  });
 
 onMounted(reload);
 </script>

@@ -26,6 +26,9 @@ export interface WalletEntry {
   note: string | null;
   occurred_at: string;
   created_by_name: string | null;
+  transfer_id: string | null;
+  reverses_entry_id: string | null;
+  is_reversed: boolean;
 }
 
 export interface Movement {
@@ -94,3 +97,40 @@ export const updateEntryCategory = async (
   id: string,
   data: Partial<Pick<EntryCategory, 'name' | 'base_category' | 'is_active'>>,
 ) => (await api.patch(`${CATEGORY_BASE}/${id}`, data)).data.data;
+
+export const reverseEntry = async (id: string) =>
+  (await api.post(`/api/v1/wallet-entries/${id}/reverse`, {})).data.data;
+
+export interface FlowRow {
+  category: string;
+  category_id: string | null;
+  category_name: string | null;
+  amount: number;
+}
+
+export interface Flow {
+  opening_balance: number;
+  in: FlowRow[];
+  out: FlowRow[];
+  total_in: number;
+  total_out: number;
+  closing_balance: number;
+}
+
+export interface CashFlowReport {
+  wallets: (Flow & { id: string; name: string; outlet_name: string | null })[];
+  totals: Flow & { transfer_net: number };
+}
+
+export interface CashFlowQuery {
+  date_from: string;
+  date_to: string;
+  outlet_id: string;
+  wallet_id?: string;
+}
+
+export const getCashFlow = async (params: CashFlowQuery): Promise<CashFlowReport> =>
+  (await api.get('/api/v1/reports/cash-flow', { params })).data.data;
+
+export const exportCashFlow = async (params: CashFlowQuery): Promise<Blob> =>
+  (await api.get('/api/v1/reports/export/cash-flow', { params, responseType: 'blob' })).data;
