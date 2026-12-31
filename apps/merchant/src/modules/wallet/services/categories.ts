@@ -6,6 +6,7 @@ export const CATEGORIES = {
   ],
   out: [
     { label: 'Belanja stok', value: 'belanja_stok' },
+    { label: 'Belanja bahan baku', value: 'belanja_bahan' },
     { label: 'Gaji', value: 'gaji' },
     { label: 'Sewa', value: 'sewa' },
     { label: 'Listrik & air', value: 'listrik_air' },
@@ -27,6 +28,16 @@ const LABELS: Record<string, string> = {
 
 export const categoryLabel = (category: string): string => LABELS[category] || category;
 
+// The two are easily mixed up, and only one is a cost right away.
+const HINTS: Record<string, string> = {
+  belanja_stok: 'Untuk barang yang dijual lagi. Menjadi biaya saat barangnya terjual.',
+  belanja_bahan: 'Untuk bahan yang diolah, misalnya kopi atau tepung. Langsung menjadi biaya, tanpa mengubah stok.',
+};
+
+/** Explains a built-in category, or a custom one by the group it belongs to. */
+export const categoryHint = (value: string | null, custom: { id: string; base_category: string }[] = []) =>
+  value ? HINTS[custom.find((c) => c.id === value)?.base_category ?? value] : undefined;
+
 export const WALLET_TYPES = [
   { label: 'Tunai (laci)', value: 'cash' },
   { label: 'Rekening bank', value: 'bank' },
@@ -44,6 +55,7 @@ export const CATEGORY_GROUPS = {
   out: [
     { label: 'Biaya usaha', value: 'operasional' },
     { label: 'Belanja barang dagangan', value: 'belanja_stok' },
+    { label: 'Belanja bahan baku', value: 'belanja_bahan' },
     { label: 'Diambil pemilik', value: 'ambil_pribadi' },
   ],
 };

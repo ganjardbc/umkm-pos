@@ -30,6 +30,7 @@
           :disabled="submitting"
           placeholder="Pilih kelompok"
         />
+        <small v-if="categoryHint(group)" class="text-xs text-gray-400">{{ categoryHint(group) }}</small>
       </UiFormGroup>
       <Message v-if="errorMessage" severity="error" size="small">{{ errorMessage }}</Message>
     </div>
@@ -48,7 +49,7 @@ import { ref, watch } from 'vue';
 import { getErrorMessage } from '@umkm-pos/ui/helpers/utils';
 import { showToast } from '@umkm-pos/ui/helpers/toast';
 import { createEntryCategory, updateEntryCategory, type EntryCategory } from '@/modules/wallet/services/api.ts';
-import { CATEGORY_GROUPS, groupOf } from '@/modules/wallet/services/categories.ts';
+import { CATEGORY_GROUPS, categoryHint, groupOf } from '@/modules/wallet/services/categories.ts';
 
 const DIRECTIONS = [
   { label: 'Pemasukan', value: 'in' },

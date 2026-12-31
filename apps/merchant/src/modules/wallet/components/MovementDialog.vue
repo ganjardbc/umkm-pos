@@ -34,6 +34,7 @@
           :disabled="submitting"
           placeholder="Pilih kategori"
         />
+        <small v-if="categoryHint(category, custom)" class="text-xs text-gray-400">{{ categoryHint(category, custom) }}</small>
       </UiFormGroup>
       <UiFormGroup label="Nominal" variant="vertical">
         <InputNumber
@@ -75,7 +76,7 @@ import { getErrorMessage } from '@umkm-pos/ui/helpers/utils';
 import { showToast } from '@umkm-pos/ui/helpers/toast';
 import { uuid } from '@/modules/cashier/helpers/cart.ts';
 import { createMovement, getEntryCategories, type EntryCategory, type Wallet } from '@/modules/wallet/services/api.ts';
-import { CATEGORIES, categoryOptions, categoryPayload } from '@/modules/wallet/services/categories.ts';
+import { CATEGORIES, categoryHint, categoryOptions, categoryPayload } from '@/modules/wallet/services/categories.ts';
 
 type Mode = 'in' | 'out' | 'transfer';
 

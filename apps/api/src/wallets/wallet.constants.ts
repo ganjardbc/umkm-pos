@@ -16,6 +16,8 @@ export const ENTRY_CATEGORIES = {
   lainnya: { directions: ['out'], affectsProfit: true },
   // Becomes a cost only when the goods are sold (products.cost).
   belanja_stok: { directions: ['out'], affectsProfit: false },
+  // Ingredients have no stock of their own, so they cost when they are paid.
+  belanja_bahan: { directions: ['out'], affectsProfit: true },
   pindah_dana: { directions: ['in', 'out'], affectsProfit: false },
   modal_masuk: { directions: ['in'], affectsProfit: false },
   ambil_pribadi: { directions: ['out'], affectsProfit: false },
@@ -34,6 +36,7 @@ export const MANUAL_CASH_CATEGORIES = {
   in: ['modal_masuk', 'pendapatan_lain'],
   out: [
     'belanja_stok',
+    'belanja_bahan',
     'operasional',
     'ambil_pribadi',
     'pindah_dana',
@@ -51,6 +54,7 @@ export const WALLET_CATEGORIES = {
     'operasional',
     'lainnya',
     'belanja_stok',
+    'belanja_bahan',
     'ambil_pribadi',
     'pindah_dana',
   ],

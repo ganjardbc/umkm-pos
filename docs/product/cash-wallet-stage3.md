@@ -57,6 +57,7 @@ wallet_entries
 | Masuk | `modal_masuk` | Modal dari pemilik |
 | Keluar | `gaji`, `sewa`, `listrik_air`, `operasional`, `lainnya` | Biaya usaha |
 | Keluar | `belanja_stok` | Belanja barang dagangan |
+| Keluar | `belanja_bahan` (sejak Tahap 4) | Belanja bahan baku |
 | Keluar | `ambil_pribadi` | Diambil pemilik |
 
 Contoh: kategori "Uang parkir" berada di bawah `operasional`, jadi otomatis dihitung sebagai biaya.

@@ -22,6 +22,7 @@ const LABELS: Record<string, string> = {
   modal_masuk: 'Modal dari pemilik',
   refund: 'Pengembalian uang',
   belanja_stok: 'Belanja stok',
+  belanja_bahan: 'Belanja bahan baku',
   gaji: 'Gaji',
   sewa: 'Sewa',
   listrik_air: 'Listrik & air',

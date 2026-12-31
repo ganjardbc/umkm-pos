@@ -134,6 +134,7 @@ Pengaruh ke laba ditentukan oleh kategori, bukan oleh arah uang.
 | Pengurang penjualan | `refund` | Ya |
 | Pengeluaran | `gaji`, `sewa`, `listrik_air`, `operasional`, `lainnya` | Ya |
 | Belanja stok | `belanja_stok` | Tidak langsung. Menjadi biaya saat barang terjual |
+| Belanja bahan baku | `belanja_bahan` | Ya, saat dibayar. Stok tidak berubah |
 | Pindah dana | `pindah_dana` | Tidak |
 | Pemilik | `modal_masuk`, `ambil_pribadi` | Tidak |
 | Koreksi | `saldo_awal`, `penyesuaian_saldo` | Tidak |

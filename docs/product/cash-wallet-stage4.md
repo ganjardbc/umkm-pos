@@ -1,6 +1,6 @@
 # Tahap 4: Pembelian ke supplier (API dan web merchant)
 
-Status: 4a selesai, 4b sedang dikerjakan (tugas 9–10 selesai), belum dirilis. Tanggal: 2026-12-31.
+Status: 4a selesai, 4b selesai (tugas 9–11), 4c belum dimulai, belum dirilis. Tanggal: 2026-12-31.
 Induk: [cash-wallet-plan.md](cash-wallet-plan.md). Mobile tidak termasuk.
 
 ## 1. Tujuan
@@ -170,6 +170,8 @@ Menu baru **Inventori → Pembelian**.
 ## 10. Keputusan (2026-12-31)
 1. **Harga modal** memakai rata-rata tertimbang, bukan harga beli terakhir.
 2. **Belanja bahan baku** (menjawab pertanyaan 4 di dokumen induk): kategori baru `belanja_bahan` yang langsung dihitung sebagai biaya saat dibayar, terpisah dari `belanja_stok`. Dikerjakan di 4b. Risikonya: kafe yang juga mengisi harga modal menu akan terhitung dua kali, sehingga laporan laba rugi nanti harus memilih salah satu.
+   - Bahan baku tidak dicatat lewat Pembelian, jadi tidak menambah stok dan belum bisa tempo. Catat saat dibayar, dari laci atau Kas & Rekening.
+   - Catatan lama dengan kategori `belanja_stok` tidak diubah otomatis, karena sistem tidak tahu mana yang bahan baku.
 3. **Pembatalan saat barang sudah terjual** ditolak.
 4. **Peran `admin`** tidak diberi `purchase.*`, sama seperti `wallet.*`.
 
@@ -188,7 +190,7 @@ Menu baru **Inventori → Pembelian**.
 ### 4b
 - [x] 9. Hubungkan catatan `belanja_stok` yang sudah ada.
 - [x] 10. Ubah data pembelian (supplier, nomor nota, jatuh tempo, harga).
-- [ ] 11. Belanja bahan baku.
+- [x] 11. Belanja bahan baku.
 
 ### 4c
 - [ ] 12. Pengingat jatuh tempo, riwayat harga beli, laporan pembelian.

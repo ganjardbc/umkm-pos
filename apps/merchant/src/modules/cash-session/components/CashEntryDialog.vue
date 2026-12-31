@@ -39,6 +39,7 @@
           :disabled="submitting"
           placeholder="Pilih kategori"
         />
+        <small v-if="categoryHint(category, custom)" class="text-xs text-gray-400">{{ categoryHint(category, custom) }}</small>
       </UiFormGroup>
       <UiFormGroup v-if="category === 'pindah_dana'" label="Rekening Tujuan" variant="vertical">
         <Select
@@ -95,7 +96,7 @@ import { getWallets } from '@/modules/cash-session/services/api.ts';
 import { MANUAL_CATEGORIES } from '@/modules/cash-session/services/categories.ts';
 import { uuid } from '@/modules/cashier/helpers/cart.ts';
 import { getEntryCategories, type EntryCategory } from '@/modules/wallet/services/api.ts';
-import { categoryOptions, categoryPayload } from '@/modules/wallet/services/categories.ts';
+import { categoryHint, categoryOptions, categoryPayload } from '@/modules/wallet/services/categories.ts';
 
 type Entry = {
   direction: 'in' | 'out';

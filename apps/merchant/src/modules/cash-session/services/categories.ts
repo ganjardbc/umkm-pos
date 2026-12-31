@@ -6,6 +6,7 @@ export const MANUAL_CATEGORIES = {
   ],
   out: [
     { label: 'Belanja stok', value: 'belanja_stok' },
+    { label: 'Belanja bahan baku', value: 'belanja_bahan' },
     { label: 'Biaya operasional', value: 'operasional' },
     { label: 'Setor ke Rekening', value: 'pindah_dana' },
     { label: 'Ambil untuk Pribadi', value: 'ambil_pribadi' },

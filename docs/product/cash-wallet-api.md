@@ -51,7 +51,7 @@ Semua path diawali `/api/v1`. Izin diperiksa di outlet terkait.
 }
 ```
 - Hanya untuk wallet tunai pada tahap ini.
-- Masuk: `modal_masuk`, `pendapatan_lain`. Keluar: `belanja_stok`, `operasional`, `ambil_pribadi`, `pindah_dana`, `lainnya`.
+- Masuk: `modal_masuk`, `pendapatan_lain`. Keluar: `belanja_stok`, `belanja_bahan`, `operasional`, `ambil_pribadi`, `pindah_dana`, `lainnya`.
 - Boleh dipakai saat sesi terbuka maupun setelah tutup. Server yang menautkannya ke sesi. Tanpa ini, setoran setelah tutup akan terbaca sebagai selisih saat laci dibuka lagi.
 - Jangan mengembalikan saldo atau peringatan "saldo kurang", karena itu membocorkan kas seharusnya ke kasir.
 
