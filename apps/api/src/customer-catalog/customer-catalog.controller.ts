@@ -41,7 +41,7 @@ export class CustomerCatalogController {
   }
 
   @Get('catalog/shift-status')
-  @ApiOperation({ summary: 'Get current open shift status for outlet' })
+  @ApiOperation({ summary: 'Get drawer open status of an outlet' })
   getShiftStatus(@Query('outlet_id') outletId: string) {
     return this.customerCatalogService.getShiftStatus(outletId);
   }

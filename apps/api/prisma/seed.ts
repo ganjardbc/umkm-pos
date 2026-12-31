@@ -3,6 +3,7 @@ import { PrismaMariaDb } from '@prisma/adapter-mariadb';
 import * as bcrypt from 'bcrypt';
 import * as dotenv from 'dotenv';
 import { URL } from 'url';
+import { createDefaultWallets } from '../src/wallets/default-wallets';
 
 dotenv.config();
 
@@ -538,60 +539,21 @@ async function main() {
   });
   console.log('✅ Product created: Es Kopi Susu (es-kopi-susu)\n');
 
-  // 6. Create Shifts (cashier shifts)
-  console.log('⏰ Creating shifts...');
-
-  const SHIFT_1_ID = '550e8400-e29b-41d4-a716-446655440041'; // closed shift (main-branch, cashier)
-  const SHIFT_2_ID = '550e8400-e29b-41d4-a716-446655440042'; // open shift (main-branch, cashier)
-
-  const shift1Exists = await prisma.shifts.findFirst({
-    where: { id: SHIFT_1_ID },
-  });
-  if (!shift1Exists) {
-    const shift1StartTime = new Date();
-    shift1StartTime.setHours(shift1StartTime.getHours() - 10);
-    const shift1EndTime = new Date();
-    shift1EndTime.setHours(shift1EndTime.getHours() - 2);
-
-    await prisma.shifts.create({
-      data: {
-        id: SHIFT_1_ID,
-        outlet_id: mainOutlet.id,
-        shift_owner_id: cashierUser.id,
-        start_time: shift1StartTime,
-        end_time: shift1EndTime,
-        status: 'closed',
-        created_by: cashierUser.id,
-        updated_by: cashierUser.id,
-      },
+  // Wallets: outlets above are created directly, not through the service.
+  console.log('👛 Creating wallets...');
+  for (const outlet of [adminOutlet, mainOutlet, secondOutlet]) {
+    const mapped = await prisma.outlet_payment_wallets.count({
+      where: { outlet_id: outlet.id },
     });
-    console.log('✅ Shift 1 created: Main Branch — cashier (closed)');
-  } else {
-    console.log('⏭️  Shift 1 already exists, skipping.');
+    if (mapped) continue;
+    await prisma.$transaction((tx) =>
+      createDefaultWallets(tx, {
+        merchantId: outlet.merchant_id,
+        outletId: outlet.id,
+      }),
+    );
   }
-
-  const shift2Exists = await prisma.shifts.findFirst({
-    where: { id: SHIFT_2_ID },
-  });
-  if (!shift2Exists) {
-    const shift2StartTime = new Date();
-    shift2StartTime.setHours(shift2StartTime.getHours() - 1);
-
-    await prisma.shifts.create({
-      data: {
-        id: SHIFT_2_ID,
-        outlet_id: mainOutlet.id,
-        shift_owner_id: storeManagerUser.id,
-        start_time: shift2StartTime,
-        status: 'open',
-        created_by: storeManagerUser.id,
-        updated_by: storeManagerUser.id,
-      },
-    });
-    console.log('✅ Shift 2 created: Main Branch — store-manager (open)\n');
-  } else {
-    console.log('⏭️  Shift 2 already exists, skipping.\n');
-  }
+  console.log('✅ Wallets ready\n');
 
   // 6. Create Transactions & Transaction Items
   console.log('💳 Creating transactions...');
@@ -599,7 +561,7 @@ async function main() {
   const TX_1_ID = '550e8400-e29b-41d4-a716-446655440051';
   const TX_2_ID = '550e8400-e29b-41d4-a716-446655440052';
 
-  // Transaction 1: Main Branch — store-manager buys Kopi Hitam x2 + Teh Manis x1 (linked to closed shift)
+  // Transaction 1: Main Branch — store-manager buys Kopi Hitam x2 + Teh Manis x1
   const tx1Exists = await prisma.transactions.findFirst({
     where: { id: TX_1_ID },
   });
@@ -609,7 +571,6 @@ async function main() {
         id: TX_1_ID,
         outlet_id: mainOutlet.id,
         user_id: storeManagerUser.id,
-        shift_id: SHIFT_1_ID,
         payment_method: 'cash',
         total_amount: 40000, // 15000*2 + 10000*1
         cash_received: 50000,
@@ -903,10 +864,16 @@ async function main() {
     { code: 'customer.create', description: 'Create customers' },
     { code: 'customer.update', description: 'Update customers' },
     { code: 'customer.delete', description: 'Delete customers' },
-    { code: 'transaction.update_status', description: 'Update customer catalog order status' },
+    {
+      code: 'transaction.update_status',
+      description: 'Update customer catalog order status',
+    },
     // Notifications
     { code: 'notification.read', description: 'Read notifications' },
-    { code: 'notification.update', description: 'Mark notifications as read/unread' },
+    {
+      code: 'notification.update',
+      description: 'Mark notifications as read/unread',
+    },
     // Reports & Stock
     { code: 'dashboard.read', description: 'Read the dashboard' },
     { code: 'report.read', description: 'Read reports' },
@@ -919,11 +886,20 @@ async function main() {
     { code: 'upload.delete', description: 'Delete uploaded files' },
     // Settings
     { code: 'settings.profile.read', description: 'Read own profile settings' },
-    { code: 'settings.profile.update', description: 'Update own profile settings' },
+    {
+      code: 'settings.profile.update',
+      description: 'Update own profile settings',
+    },
     { code: 'settings.password.update', description: 'Change own password' },
     { code: 'settings.email.update', description: 'Change own email' },
-    { code: 'settings.account.deactivate', description: 'Deactivate own account' },
-    { code: 'settings.site.update', description: 'Update merchant site settings' },
+    {
+      code: 'settings.account.deactivate',
+      description: 'Deactivate own account',
+    },
+    {
+      code: 'settings.site.update',
+      description: 'Update merchant site settings',
+    },
   ];
 
   for (const perm of permissionsData) {

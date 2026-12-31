@@ -66,7 +66,7 @@ export class CreateOutletDto {
 
   @ApiPropertyOptional({
     example: true,
-    description: 'Whether cashiers must open a shift before selling',
+    description: 'Whether cashiers must open the drawer before selling',
     default: true,
   })
   @IsOptional()
@@ -88,7 +88,7 @@ export class CreateOutletDto {
   @ApiPropertyOptional({
     example: '23:00',
     description:
-      'HH:mm (server time). Open shifts close automatically. null = off',
+      'HH:mm (server time). An open drawer closes automatically. null = off',
     nullable: true,
   })
   @IsOptional()

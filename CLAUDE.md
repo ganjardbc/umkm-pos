@@ -80,7 +80,8 @@ merchants
             └── outlet_product_inventory  (per-outlet stock qty)
        └── transactions (POS orders)
             └── transaction_items         (price snapshot at time of sale)
-       └── shifts       (cashier sessions with open/close cash)
+       └── wallets      (drawer / bank; `wallet_entries` is the append-only money ledger)
+       └── cash_sessions (drawer open/close cash)
        └── store_tables (restaurant table management)
 ```
 

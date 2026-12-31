@@ -131,7 +131,6 @@ export class TransactionsService {
         include: {
           transaction_items: true,
           outlets: true,
-          shifts: true,
           users: true,
           cashier: true,
           store_tables: true,
@@ -159,7 +158,6 @@ export class TransactionsService {
         outlets: true,
         users: true,
         cashier: true,
-        shifts: true,
         store_tables: true,
         customer_sessions: true,
       },
@@ -189,7 +187,7 @@ export class TransactionsService {
         include: { transaction_items: true, store_tables: true },
       });
 
-    // Before any validation: a retry must succeed even if stock or the shift changed since.
+    // Before any validation: a retry must succeed even if stock or the drawer changed since.
     const existing = await findExisting();
     if (existing) return existing;
 

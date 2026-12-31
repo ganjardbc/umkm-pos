@@ -43,15 +43,15 @@ export class TransactionsController {
   })
   @ApiResponse({
     status: 400,
-    description: 'Insufficient stock, invalid items, or shift not available',
+    description: 'Insufficient stock, invalid items, or drawer not open',
   })
   @ApiResponse({
     status: 403,
-    description: 'User not a participant in shift or insufficient permissions',
+    description: 'Insufficient permissions',
   })
   @ApiResponse({
     status: 404,
-    description: 'Product, outlet, or shift not found',
+    description: 'Product or outlet not found',
   })
   create(
     @Body() dto: CreateTransactionDto,

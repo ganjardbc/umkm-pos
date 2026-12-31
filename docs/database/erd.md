@@ -18,10 +18,11 @@ merchants
 outlets
   id, merchant_id, slug, name, location, is_active, guest_session_secret
   shift_required (BOOLEAN / TINYINT(1), NOT NULL, default true)
-    — true: kasir wajib buka shift sebelum transaksi; false: buka/tutup kasir opsional,
-      transaksi disimpan tanpa shift (shift_id / paid_shift_id NULL)
+    — true: kasir wajib dibuka sebelum transaksi; false: buka/tutup kasir tidak dipakai
     — migrasi: apps/api/prisma/migrations/add_outlets_shift_required.sql
-  → shifts (1:N)
+  → cash_sessions (1:N)
+  → wallets (1:N)
+  → outlet_payment_wallets (1:N)
   → transactions (1:N)
   → user_roles (1:N)
   → store_tables (1:N)
@@ -33,8 +34,7 @@ outlets
 users
   id, merchant_id, username, name, email, password_hash, is_active, avatar
   → user_roles (1:N)
-  → shifts (as owner) (1:N)
-  → shift_participants (1:N)
+  → cash_sessions (dibuka / ditutup) (1:N)
   → transactions (1:N)
   → notifications (1:N)
 
@@ -78,10 +78,9 @@ user_roles
 
 ```
 transactions
-  id, outlet_id, user_id, cashier_id, shift_id
-  paid_shift_id (nullable, FK → shifts.id, no cascade; indexed)
-    — shift tempat uang diterima; beda dari shift_id untuk pesanan bayar-nanti
-    — diisi saat bayar langsung / payTransaction; backfill = shift_id untuk transaksi non-pending
+  id, outlet_id, user_id, cashier_id
+  cash_session_id (nullable) — sesi tempat uang tunai diterima
+  shift_id, paid_shift_id — tidak lagi ditulis; dihapus di migrasi pembersihan
   payment_method, total_amount, cash_received, change_amount
   order_source (pos | customer), order_status
   customer_session_id, table_id
@@ -92,42 +91,35 @@ transactions
 transaction_items
   id, transaction_id, product_id
   product_name_snapshot, price_snapshot (IMMUTABLE)
-  qty, subtotal, customer_note
+  qty, subtotal, customer_note, cost_snapshot
 ```
 
 ---
 
-## Shift Entities
+## Cash & Wallet Entities
 
 ```
-shifts
-  id, outlet_id, shift_owner_id, status (open | closed)
-  start_time, end_time (nullable until closed)
-  opening_cash, closing_cash, expected_cash, cash_difference
-    — DECIMAL(14,2) NULL; NULL untuk shift lama, tiga terakhir NULL selama open
-  → shift_participants (1:N)
-  → shift_audit_logs (1:N)
-  → shift_cash_entries (1:N)
-  → transactions (1:N, via transactions.shift_id)
-  → transactions (1:N, via transactions.paid_shift_id)
+wallets
+  id, merchant_id, outlet_id (nullable), name, type (cash | bank | ewallet), is_active
 
-shift_participants
-  id, shift_id, user_id, is_owner
-  participant_added_at, participant_removed_at
+outlet_payment_wallets
+  outlet_id, payment_method (composite PK), wallet_id
 
-shift_audit_logs
-  id, shift_id, action, user_id, action_details (JSON)
-  — action antara lain: shift_opened, shift_closed, participant_added, participant_removed,
-    participant_restored, shift_handoff, cash_entry_added
+wallet_entries  — buku uang, append-only; saldo = masuk - keluar
+  id, merchant_id, wallet_id, outlet_id, cash_session_id, transaction_id, transfer_id,
+  reverses_entry_id, direction (in | out), amount (> 0), category, note, client_ref,
+  occurred_at, created_at, created_by
+  — unique (transaction_id, category), unique (merchant_id, client_ref)
 
-shift_cash_entries
-  id (CHAR(36), default UUID()), shift_id (FK → shifts.id, ON DELETE CASCADE; indexed),
-  type (VARCHAR(10): in | out), amount (DECIMAL(14,2), NOT NULL), reason (VARCHAR(255), NOT NULL),
-  created_by (FK → users.id, NO ACTION), created_at (TIMESTAMP, default CURRENT_TIMESTAMP)
-  — kas masuk/keluar saat shift open; entri final (tanpa update/delete)
-  — masuk rumus expected_cash: opening_cash + kas tunai + SUM(in) - SUM(out)
-  — migrasi: apps/api/prisma/migrations/add_shift_cash_entries.sql
+cash_sessions
+  id, outlet_id, wallet_id, open_wallet_id (unique: satu sesi terbuka per laci), status,
+  opening_cash, closing_cash, expected_cash, cash_difference, dibuka/ditutup oleh dan kapan
+
+cash_session_audit_logs
+  id, cash_session_id, action, user_id, action_details (JSON)
 ```
+
+Tabel lama `shifts`, `shift_participants`, `shift_cash_entries`, dan `shift_audit_logs` masih ada di database tanpa dipakai kode, sampai migrasi pembersihan.
 
 ---
 

@@ -21,7 +21,7 @@ describe('OutletsService', () => {
     outlet_product_inventory: {
       groupBy: jest.fn(),
     },
-    shifts: {
+    cash_sessions: {
       count: jest.fn(),
     },
     $transaction: jest.fn(),
@@ -130,7 +130,7 @@ describe('OutletsService', () => {
         id: 'outlet-1',
         shift_required: false,
       });
-      mockPrisma.shifts.count.mockResolvedValue(0);
+      mockPrisma.cash_sessions.count.mockResolvedValue(0);
 
       await service.update(
         'outlet-1',
@@ -160,7 +160,7 @@ describe('OutletsService', () => {
         logo_upload_id: null,
       });
       mockPrisma.outlets.update.mockResolvedValue({ id: 'outlet-1' });
-      mockPrisma.shifts.count.mockResolvedValue(1);
+      mockPrisma.cash_sessions.count.mockResolvedValue(1);
 
       const promise = service.update(
         'outlet-1',
@@ -171,8 +171,8 @@ describe('OutletsService', () => {
 
       await expect(promise).rejects.toThrow(BadRequestException);
       await expect(promise).rejects.toThrow(/tutup/i);
-      expect(mockPrisma.shifts.count).toHaveBeenCalledWith({
-        where: { outlet_id: 'outlet-1', status: 'open' },
+      expect(mockPrisma.cash_sessions.count).toHaveBeenCalledWith({
+        where: { outlet_id: 'outlet-1', open_wallet_id: { not: null } },
       });
     });
 
@@ -190,7 +190,7 @@ describe('OutletsService', () => {
         'user-1',
       );
 
-      expect(mockPrisma.shifts.count).not.toHaveBeenCalled();
+      expect(mockPrisma.cash_sessions.count).not.toHaveBeenCalled();
     });
   });
 });

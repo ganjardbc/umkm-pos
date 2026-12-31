@@ -82,7 +82,7 @@ DELETE /outlets/:id          — Delete outlet
 
 `shift_required` (boolean, opsional, default `true`) — setelan buka/tutup kasir per outlet. Diterima di body `POST /outlets` dan `PATCH /outlets/:id` (lewat `CreateOutletDto`), dan ikut pada respons outlet (`GET /outlets`, `GET /outlets/:id`) sebagai kolom `outlets.shift_required`.
 
-Mengubah `shift_required` menjadi `false` lewat `PATCH /outlets/:id` ditolak 400 (`Tutup shift yang masih terbuka sebelum mematikan buka/tutup kasir`) bila outlet masih punya shift `open`; update dibatalkan (satu transaksi database) sehingga nilai tidak berubah. Mengubahnya ke `true` tidak punya pemeriksaan tambahan. Izin yang dibutuhkan sama dengan update outlet (`outlet.update`; ditolak 403 bila tidak ada).
+Mengubah `shift_required` menjadi `false` lewat `PATCH /outlets/:id` ditolak 400 (`Tutup kasir yang masih terbuka sebelum mematikan buka/tutup kasir`) bila outlet masih punya sesi kasir terbuka. Nama kolom akan menjadi `cash_session_required`.
 
 ---
 
@@ -164,22 +164,14 @@ PATCH  /transactions/:id/pay — Pay a previously unpaid (pending) transaction
 `PATCH /transactions/:id/pay` body:
 
 ```txt
-payment_method — wajib (mis. cash, qris, transfer)
+payment_method — wajib: cash, qris, e-wallet, atau debit
 cash_received, change_amount — opsional, khusus tunai
 is_offline     — opsional
-shift_id       — UUID shift penerima pembayaran (opsional di DTO; aturan wajib ditegakkan service, lihat di bawah)
 ```
 
-Perilaku menurut `outlets.shift_required` outlet transaksi:
+`shift_id` tidak lagi diterima (400). Metode bayar harus punya wallet tujuan di outlet. Bila `outlets.shift_required = true`, `POST /transactions` (termasuk bayar-nanti) dan pembayaran tunai ditolak 400 (`Kasir belum dibuka`) selama laci tutup. Pembayaran dicatat sebagai `penjualan` di wallet, dalam transaksi database yang sama.
 
-- Setelan hidup (`true`): `payment_method = 'cash'` tanpa `shift_id` ditolak 400 (`shift_id is required for cash payment`). Non-tunai boleh tanpa `shift_id`.
-- Setelan mati (`false`): `shift_id` yang dikirim diabaikan, `paid_shift_id` disimpan `null`; pembayaran tunai tanpa shift diterima.
-
-Bila `shift_id` dikirim (dan setelan hidup), divalidasi seperti pembuatan transaksi POS: shift harus open, user peserta aktif shift, outlet milik merchant. Pembayaran tunai tanpa `shift_id` ditolak 400 (`shift_id is required for cash payment`); shift tidak tersedia ditolak 400; bukan peserta ditolak 403. Pesanan tetap belum dibayar bila ditolak. Transaksi yang sudah dibayar atau dibatalkan ditolak 400.
-
-`POST /transactions`: setelan hidup, `shift_id` wajib (tanpa itu ditolak 400 `shift_id is required for POS transactions`; tidak ada transaksi dan stok tidak berubah) dan divalidasi seperti sebelumnya. Setelan mati, `shift_id` dari klien diabaikan dan `shift_id` serta `paid_shift_id` disimpan `null`; stok tetap berkurang untuk transaksi dibayar langsung. Outlet tidak ditemukan / bukan milik merchant: 404.
-
-`transactions.paid_shift_id` terisi dengan `shift_id` request (null bila tidak dikirim, mis. non-tunai tanpa shift). Pada `POST /transactions`, `paid_shift_id` = `shift_id` bila dibayar langsung (bukan `pending`), dan kosong bila `pending`. Hanya transaksi tunai dengan `paid_shift_id` = shift yang masuk perhitungan `expected_cash` shift tersebut (bukan `shift_id` pembuat pesanan).
+`POST /transactions/:id/cancel` menerima `refund_wallet_id` opsional (default: wallet penerima pembayaran). Penjualan yang sudah dibayar dicatat sebagai `refund`. Refund tunai saat laci tutup ditolak 400 bila outlet mewajibkan buka kasir. Pembatalan bersamaan ditolak 409.
 
 ### Aturan Otorisasi Outlet (Outlet Access Control)
 Untuk memastikan keamanan multi-tenant dan isolasi data, seluruh endpoint transaksi memberlakukan aturan otorisasi berbasis outlet:
@@ -193,7 +185,6 @@ Query params untuk list:
 
 ```txt
 outlet_id    — filter by outlet
-shift_id     — filter by shift
 date_from    — filter date range start
 date_to      — filter date range end
 payment_method — filter by payment method
@@ -204,86 +195,21 @@ page, limit, search
 
 ---
 
-## Shift Endpoints
+## Cash Session & Wallet Endpoints
 
 ```txt
-GET    /shifts               — List shifts (outlet-scoped)
-GET    /shifts/outlet/:outlet_id/setting — Setelan shift outlet: { outlet_id, shift_required } (izin shift.read)
-POST   /shifts               — Open shift (body: outlet_id, opening_cash)
-GET    /shifts/:id           — Get shift detail
-PATCH  /shifts/:id/close     — Close shift (body: closing_cash)
-POST   /shifts/:id/cash-entries — Catat kas masuk/keluar pada shift open (izin shift.update)
-POST   /shifts/:id/participants — Add participant to shift
-DELETE /shifts/:id/participants/:userId — Remove participant
+GET    /cash-sessions/outlet/:outlet_id/active        — status kasir
+GET    /cash-sessions/outlet/:outlet_id/daily-report  — sesi satu hari (date=YYYY-MM-DD)
+GET    /cash-sessions?outlet_id=                      — riwayat (outlet_id wajib)
+POST   /cash-sessions                                 — buka kasir { outlet_id, opening_cash, wallet_id? }
+GET    /cash-sessions/:id                             — detail sesi
+PATCH  /cash-sessions/:id/close                       — tutup kasir { closing_cash }
+GET    /cash-sessions/:id/audit-log
+GET    /wallets?outlet_id=                            — daftar wallet, tanpa saldo
+POST   /wallets/:id/entries                           — uang keluar-masuk laci
 ```
 
-### Setelan shift outlet
-
-`GET /shifts/outlet/:outlet_id/setting` (izin `shift.read`) mengembalikan `{ outlet_id, shift_required }`, dengan `merchant_id` dari JWT. Outlet tidak ditemukan atau milik merchant lain: 404.
-
-`POST /shifts` saat `outlets.shift_required = false` ditolak 400 (`Pengaturan buka/tutup kasir outlet ini sedang mati, shift tidak bisa dibuka`) dan tidak ada shift dibuat. Pemeriksaan ini setelah validasi outlet milik merchant (404 bila bukan).
-
-### Kas shift (cash tracking)
-
-`POST /shifts` body:
-
-```txt
-outlet_id     — UUID, wajib
-opening_cash  — wajib, angka, >= 0, maks 2 desimal, maks 999999999999.99
-```
-
-`PATCH /shifts/:id/close` body:
-
-```txt
-closing_cash  — wajib, angka, >= 0, maks 2 desimal, maks 999999999999.99
-```
-
-Nilai kas tidak valid atau hilang ditolak 400 (validasi DTO) dan shift tidak dibuat / tetap open. Menutup shift yang sudah closed ditolak 400 (`Shift is already closed`), kas tidak berubah.
-
-Saat close, dalam satu transaksi database: status menjadi `closed`, lalu
-`expected_cash = opening_cash + SUM(total_amount) + kas masuk - kas keluar`; `SUM(total_amount)` dari transaksi dengan `paid_shift_id` = shift ini, `payment_method = 'cash'`, `is_cancelled = false` (opening_cash NULL dihitung 0); kas masuk/keluar = jumlah `shift_cash_entries` shift ini bertipe `in` / `out` (lihat Kas masuk/keluar di bawah). `cash_difference` dihitung dari `expected_cash` tersebut, yaitu `cash_difference = closing_cash - expected_cash`. Selisih tidak menghalangi penutupan. Pembulatan dua desimal.
-
-Field kas pada respons detail shift (`POST /shifts`, `GET /shifts/:id`, `PATCH /shifts/:id/close`) dan pada item `GET /shifts`:
-
-```txt
-opening_cash     — kas awal; null untuk shift lama
-closing_cash     — kas akhir; null selama shift open / shift lama
-expected_cash    — kas diharapkan; null selama shift open / shift lama
-cash_difference  — closing_cash - expected_cash; null selama shift open / shift lama
-```
-
-`PATCH /shifts/:id/close` mengembalikan detail shift lengkap (termasuk empat field kas di atas). Kolom `DECIMAL` dapat diserialisasi sebagai string atau angka oleh Prisma/JSON; klien mengonversi dengan `Number(...)`.
-
-TODO: shape terserialisasi `Decimal` pada respons tidak diverifikasi dengan menjalankan API.
-
-### Kas masuk/keluar (cash entries)
-
-`POST /shifts/:id/cash-entries` (izin `shift.update`; `merchant_id` dan user dari JWT) mencatat satu entri kas pada shift yang masih open. Entri bersifat final (tidak ada endpoint ubah/hapus). Body:
-
-```txt
-type    — wajib, 'in' | 'out'
-amount  — wajib, angka, >= 0.01, maks 2 desimal, maks 999999999999.99
-reason  — wajib, string, di-trim, tidak boleh kosong, maks 255 karakter
-```
-
-Body tidak valid ditolak 400 (validasi DTO). Urutan pemeriksaan di service:
-
-1. Shift tidak ditemukan / bukan milik merchant: 404 (`Shift with ID {id} not found`).
-2. Shift tidak `open`: 400 (`Cannot record cash on a closed shift`).
-3. Outlet `shift_required = false`: 400 (`Cash entries are not available when the outlet does not use shifts`).
-4. User bukan peserta aktif shift (`participant_removed_at` null): 403 (`You are not an active participant`).
-
-Sukses: 201, entri dan audit log `shift_audit_logs` (`action = cash_entry_added`, `action_details = { entry_id, type, amount }`) ditulis dalam satu transaksi database. Respons: `{ id, shift_id, type, amount, reason, created_by, created_by_name, created_at }`.
-
-`GET /shifts/:id` (dan respons detail lain yang lewat `getShift`: `POST /shifts`, `PATCH /shifts/:id/close`) menambah field:
-
-```txt
-cash_entries    — daftar entri shift (urut created_at naik): { id, type, amount, reason, created_by, created_by_name, created_at }
-total_cash_in   — jumlah amount bertipe 'in' (dibulatkan 2 desimal)
-total_cash_out  — jumlah amount bertipe 'out' (dibulatkan 2 desimal)
-```
-
-Item `GET /shifts` (list) tidak memuat field ini.
+Izin sementara memakai kode `shift.*` sampai diganti menjadi `cash_session.*`. Bentuk permintaan, kategori, dan aturannya ada di [cash-wallet-api.md](../product/cash-wallet-api.md) dan [cash-wallet-plan.md](../product/cash-wallet-plan.md).
 
 ---
 
@@ -353,18 +279,16 @@ POST   /public/orders                 — Submit customer order
 GET    /public/orders/:sessionToken   — Get order status
 ```
 
-### Katalog pelanggan: shift (rute di `CustomerCatalogController`)
+### Katalog pelanggan: status kasir (rute di `CustomerCatalogController`)
 
 ```txt
 GET    /catalog/shift-status?outlet_id=   — publik
 POST   /catalog/orders                    — publik, header x-customer-session-token
 ```
 
-`GET /catalog/shift-status` mengembalikan `{ shift_required, is_open, shift_id, status }`; `shift_required` adalah nilai `outlets.shift_required` outlet aktif.
+`GET /catalog/shift-status` mengembalikan `{ shift_required, is_open, status }`.
 
-`POST /catalog/orders` (outlet harus aktif, 404 bila tidak):
-- `shift_required = true`: butuh shift `open` di outlet, tanpa itu ditolak 400 (`Shift outlet belum dibuka`); `shift_id` pesanan diisi shift open terbaru.
-- `shift_required = false`: pesanan diterima tanpa shift, `shift_id` = `null`.
+`POST /catalog/orders` (outlet harus aktif, 404 bila tidak): bila `shift_required = true`, butuh sesi kasir terbuka, tanpa itu ditolak 400 (`Kasir outlet belum dibuka`).
 
 TODO: daftar rute `/public/...` di atas tidak cocok dengan rute `catalog/*` dan `customer-sessions/start` pada controller; tidak diubah karena di luar lingkup tiket ini.
 

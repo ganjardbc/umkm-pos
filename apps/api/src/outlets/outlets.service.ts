@@ -158,15 +158,15 @@ export class OutletsService {
 
     if (dto.shift_required !== false) return run(this.prisma);
 
-    // Turning shifts off: update + open-shift check in one tx so a throw rolls back
+    // Turning the drawer off: update + open-session check in one tx so a throw rolls back
     return this.prisma.$transaction(async (tx) => {
       const updated = await run(tx);
-      const openShifts = await tx.shifts.count({
-        where: { outlet_id: id, status: 'open' },
+      const openSessions = await tx.cash_sessions.count({
+        where: { outlet_id: id, open_wallet_id: { not: null } },
       });
-      if (openShifts > 0) {
+      if (openSessions > 0) {
         throw new BadRequestException(
-          'Tutup shift yang masih terbuka sebelum mematikan buka/tutup kasir',
+          'Tutup kasir yang masih terbuka sebelum mematikan buka/tutup kasir',
         );
       }
       return updated;

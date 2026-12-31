@@ -34,7 +34,8 @@ src/
 ├── products/      # Product catalog + categories
 ├── transactions/  # POS core (atomic commits)
 ├── transaction_items/ # Price snapshots
-├── shifts/        # Cashier shift tracking
+├── cash-sessions/ # Drawer open/close
+├── wallets/       # Wallets + money ledger
 ├── stock/         # Stock logs + adjustments
 ├── reports/       # Aggregates + dashboard
 ├── rbac/          # Roles + permissions (tenant read + user-role assignment)
@@ -62,7 +63,8 @@ src/
 
 - **Transactions**: Atomic commits must create transaction, items, reduce stock, write logs
 - **Stock**: `products.stock_qty` = current; `stock_logs` = audit trail
-- **Shifts**: Belong to outlet, has `start_time`, `end_time` nullable until closed
+- **Money**: every movement goes through `WalletsService.recordEntry`; entries are never edited or deleted
+- **Cash sessions**: one open session per drawer; expected cash comes from its ledger entries
 - **RBAC**: Permissions grant access (not role names), user roles scoped per outlet
 
 ## Common Module
@@ -74,7 +76,7 @@ src/
 | `@Public()` | Skip auth for endpoint |
 | `JwtAuthGuard` | Global JWT protection |
 | `PermissionGuard` | Permission-based access. When the request targets an outlet (`outlet_id`/`outletId` in params, body or query, `@ScopeByOutlet`, or `@OutletFrom`), the role at that outlet must grant it; `owner` covers all outlets of the merchant, platform admins are exempt. |
-| `@OutletFrom(model, param)` | Required on by-id routes of outlet-owned records (transactions, shifts, store tables), so the guard can find the outlet |
+| `@OutletFrom(model, param)` | Required on by-id routes of outlet-owned records (transactions, cash sessions, wallets, store tables), so the guard can find the outlet |
 | `AdminGuard` | Platform-admin only: `request.user.merchant.slug === ADMIN_MERCHANT_SLUG` (`common/constants/admin.constants.ts`). Required on every `/admin/*` controller, which is the only place allowed to skip `merchant_id` scoping. |
 | `@ScopeByOutlet(fieldPath)` | Validate outlet ownership via guard, scoped to caller's merchant |
 | `ScopeByOutletGuard`        | Guard untuk enforce @ScopeByOutlet metadata |

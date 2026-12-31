@@ -110,12 +110,12 @@ export class CustomerCatalogService {
     }
 
     const outlet = await this.resolveOutlet(outletId);
-    const shift = await this.findOpenSession(outletId);
+    const session = await this.findOpenSession(outletId);
 
     return {
       shift_required: outlet.shift_required,
-      is_open: Boolean(shift),
-      status: shift ? 'open' : 'closed',
+      is_open: Boolean(session),
+      status: session ? 'open' : 'closed',
     };
   }
 

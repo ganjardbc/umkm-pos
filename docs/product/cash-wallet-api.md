@@ -1,6 +1,6 @@
 # Tahap 2a: API untuk Kas dan Wallet
 
-Status: SEDANG DIKERJAKAN di branch `feat/cash-wallet` (A1 sampai A6 selesai). Tanggal: 2026-12-31.
+Status: SEDANG DIKERJAKAN di branch `feat/cash-wallet` (A1 sampai A7 selesai). Tanggal: 2026-12-31.
 Aturan bisnis ada di [cash-wallet-plan.md](cash-wallet-plan.md). Dokumen ini hanya mengatur cara mengerjakannya. Lanjutannya: [web merchant (2b)](cash-wallet-web-merchant.md) dan [mobile (2c)](cash-wallet-mobile.md).
 
 ## 1. Hasil yang dituju
@@ -115,12 +115,12 @@ Kerjakan berurutan kecuali disebutkan lain.
 - Batas harian menghitung uang keluar selain `refund`, `selisih_kas`, `saldo_awal`, dan `penyesuaian_saldo`. Setoran (`pindah_dana`) dan `ambil_pribadi` ikut dihitung.
 - Diuji di salinan database: setoran setelah tutup lalu buka lagi tanpa selisih, dan empat kas keluar bersamaan tidak melewati batas.
 
-### [ ] A7. Bagian yang ikut terdampak
-- Setelah A4 dan A5: hapus `src/shifts`, `src/metrics`, dan `src/audit-logs` yang lama beserta tesnya.
-- `prisma/seed.ts` membuat outlet tanpa lewat layanan, jadi harus memanggil `createDefaultWallets` sendiri.
-- Katalog pelanggan, DTO dan layanan outlet, `prisma/seed.ts`, serta `migrations/backward-compatibility.spec.ts`.
-- Perbarui `docs/api-contract.md`, `docs/api/api-contract.md`, `docs/database/erd.md`, dan bagian shift di `CLAUDE.md`.
-- **Selesai bila:** pencarian `shift` di `apps/api/src` tidak menyisakan nama lama, kecuali yang memang disengaja.
+### [x] A7. Bagian yang ikut terdampak
+- `src/shifts`, `src/metrics`, `src/audit-logs`, dan tes migrasi shift lama dihapus.
+- Outlet tidak bisa mematikan buka/tutup kasir selama ada sesi terbuka.
+- `prisma/seed.ts` membuat wallet bawaan dan tidak lagi membuat shift contoh. Diuji di skema kosong, dua kali berjalan.
+- Dokumentasi API, ERD, dan CLAUDE.md diperbarui.
+- Sisa nama `shift` di `apps/api/src` disengaja sampai A8: `shift_required`, kode izin `shift.*`, dan `/catalog/shift-status`.
 
 ### [ ] A8. Migrasi pembersihan
 - Dikerjakan setelah tidak ada kode yang memakai nama lama.
