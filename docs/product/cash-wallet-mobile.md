@@ -1,6 +1,6 @@
 # Tahap 2c: Mobile untuk Kas dan Wallet
 
-Status: BELUM DIKERJAKAN. Tanggal: 2026-12-31, diperbarui 2027-01-01 mengikuti web merchant saat ini, termasuk [lacak proses pesanan](order-tracking.md) (commit `4e1931e`).
+Status: M1–M7 SELESAI di kode (2027-01-01). M8 sebagian: `typecheck`, `check`, bundle Android, versi 1.1.0, dan cek tampilan di simulator iOS sudah; skenario interaktif di bawah, build rilis, dan `MOBILE_MIN_VERSION` belum. Tanggal: 2026-12-31, diperbarui 2027-01-01 mengikuti web merchant saat ini, termasuk [lacak proses pesanan](order-tracking.md) (commit `4e1931e`).
 Aturan bisnis: [cash-wallet-plan.md](cash-wallet-plan.md). Kontrak API: [cash-wallet-api.md](cash-wallet-api.md). Path di bawah relatif terhadap `apps/mobile/src`.
 
 ## 1. Hasil yang dituju
@@ -54,19 +54,19 @@ Aplikasi yang belum diperbarui masih menampilkan "Mulai Proses" di outlet yang s
 ## 3. Tugas
 API yang dibutuhkan sudah ada. Acuan perilaku untuk tiap tugas adalah kode web merchant di `apps/merchant/src/modules/cash-session` dan `modules/cashier`.
 
-### [ ] M1. Modul dan layanan
+### [x] M1. Modul dan layanan
 - Pindahkan `modules/shift` ke `modules/cash-session`. Hapus tab `app/(tabs)/shift.tsx` dan pindahkan `app/shift/*` ke `app/cash-session/*`. Sesuaikan `TabsLayout`, `RootLayout`, `TabIcon`, dan path di skrip `check` pada `package.json`.
 - Ganti izin menjadi `cash_session.*`, termasuk di `modules/cashier/services/rbac.ts`.
 - Satu fungsi mengambil `/active`, dipakai semua layar, beserta laci yang dipilih perangkat ini. Kas awal diisi dari `suggested_opening_cash`.
 - **Selesai bila:** tidak ada lagi pemanggilan `/shifts`.
 
-### [ ] M2. Gerbang kasir
+### [x] M2. Gerbang kasir
 - Bergantung pada M1. Ubah `ShiftGate.tsx` menjadi satu panggilan `/active`. Hapus keadaan "dipakai orang lain" dan pengambilan peserta.
 - Tambahkan pilihan laci. Layar terkunci menampilkan status laci, tombol buka, serta jalan ke Riwayat dan Kas Laci.
 - Pertahankan pemeriksaan ulang saat layar dibuka, tombol coba lagi, dan layar untuk pengguna tanpa izin membuka kasir.
 - **Selesai bila:** kasir kedua bisa langsung berjualan di laci yang terbuka.
 
-### [ ] M3. Keranjang dan pembayaran
+### [x] M3. Keranjang dan pembayaran
 - Bergantung pada M2. Hapus `shift_id` dari `helpers/cart.ts`, `cart-context.tsx`, `Cart.tsx`, dan `Payment.tsx`.
 - Kirim `cash_wallet_id` sesuai aturan di bagian 2.
 - Bayar Nanti boleh berdiskon: kirim `discount_type` dan `discount_value` pada pesanan `pending`, dan hapus blokir serta teks "Bayar Nanti tidak tersedia" di `Cart.tsx`. Item yang ditambahkan ke pesanan lama mengikuti diskon pesanan itu di server.
@@ -74,13 +74,13 @@ API yang dibutuhkan sudah ada. Acuan perilaku untuk tiap tugas adalah kode web m
 - Pengiriman ulang pesanan yang hasilnya belum pasti sudah ada di `cart-context.tsx`. Pastikan tetap berjalan, termasuk dengan `cash_wallet_id` yang sama.
 - **Selesai bila:** `cart.check.ts` memastikan permintaan tidak memuat `shift_id`, memuat `cash_wallet_id` hanya untuk pesanan yang dibayar, membawa diskon pada Bayar Nanti, dan pengulangan memakai `client_ref` yang sama.
 
-### [ ] M4. Layar Buka/Tutup Kasir
+### [x] M4. Layar Buka/Tutup Kasir
 - Bergantung pada M1. Ubah layar utama, Riwayat, Detail, lembar buka, dan lembar tutup.
 - Hapus `Participants.tsx` dan serah terima. Tampilkan pembuka dan penutup kasir.
 - Tambahkan pesan "Sesi sebelumnya belum dihitung" dan pilihan laci di lembar buka kasir.
 - **Selesai bila:** buka, tutup, dan riwayat berjalan tanpa data peserta.
 
-### [ ] M5. Catat uang laci
+### [x] M5. Catat uang laci
 - Bergantung pada M4. Ubah `CashDrawerPage.tsx`: kas seharusnya beserta rinciannya (termasuk penjualan tunai) dan daftar catatan terbaru di atas. Tanpa izin `cash_session.view_expected`, kas seharusnya dan penjualan tunai tidak tampil.
 - Kategori masuk: `modal_masuk`, `pendapatan_lain`. Keluar: `belanja_stok`, `belanja_bahan`, `operasional`, `pindah_dana` (dengan `to_wallet_id` selain laci), `ambil_pribadi`, `lainnya`.
 - Tambahkan kategori buatan sendiri dari `GET /entry-categories` yang aktif dan sesuai arahnya. Kirim sebagai `category_id`.
@@ -89,18 +89,18 @@ API yang dibutuhkan sudah ada. Acuan perilaku untuk tiap tugas adalah kode web m
 - Kirim `client_ref` yang tetap sama saat permintaan yang gagal diulang, dan ganti bila isiannya diubah.
 - **Selesai bila:** hasilnya sama dengan Kas Laci di web.
 
-### [ ] M6. Transaksi dan refund
+### [x] M6. Transaksi dan refund
 - Bergantung pada M1. Ubah `TransactionDetail.tsx`: hapus `shift_id` saat membayar, kirim `cash_wallet_id` (tanyakan lacinya dulu bila belum dipilih), dan tambah pilihan wallet refund.
 - **Selesai bila:** pembayaran QRIS bisa dikembalikan tunai, dan pilihan itu tidak muncul untuk pesanan yang belum dibayar.
 
-### [ ] M6b. Lacak proses pesanan
+### [x] M6b. Lacak proses pesanan
 - Dikerjakan bersama M6 supaya layar transaksi diubah sekali.
 - `outlet/helpers/form.ts`, `outlet/pages/OutletForm.tsx`, `outlet/pages/OutletDetail.tsx`: saklar dan barisnya.
 - `transaction/helpers/order.ts`: `nextStatus` mengikuti tabel di bagian 2. Acuan: `nextOrderStatus` di `apps/merchant/src/modules/transaction/helpers/order.ts`.
 - `TransactionCard.tsx`, `Transactions.tsx`, `TransactionDetail.tsx`, `OrderStatusStepper.tsx`: sembunyikan chip dan stepper, pindahkan tombolnya.
 - **Selesai bila:** `order.check.ts` memastikan untuk outlet tanpa pelacakan: `menunggu_konfirmasi` memberi "Terima Pesanan", pesanan belum dibayar tidak memberi aksi, dan `diproses` yang sudah dibayar memberi `selesai`.
 
-### [ ] M7. Bagian yang ikut terdampak
+### [x] M7. Bagian yang ikut terdampak
 - `Landing.tsx`, `Dashboard.tsx`, laporan harian kasir, form dan detail outlet, `ShiftGuide.tsx`, tautan notifikasi yang mengarah ke tab Shift, serta helper dan berkas `check` terkait.
 - **Selesai bila:** pencarian `shift` di `src` tidak menyisakan nama atau label lama.
 
@@ -112,6 +112,8 @@ pnpm --filter @umkm-pos/mobile check
 CI mobile hanya berjalan di pull request. Bila branch digabung langsung ke `main`, kedua perintah ini harus dijalankan sendiri.
 
 Uji di Android dan iOS:
+Kontrak API untuk alur di bawah sudah dicek pada 2027-01-01 di server lokal memakai payload dari kode mobile (buka, jual, kirim ulang tanpa transaksi ganda, Bayar Nanti, catat kas, setor, refund tunai untuk QRIS, dua laci, kasir tidak melihat kas seharusnya, lacak pesanan mati, tutup). Diskon pada Bayar Nanti dan pesanan menu QR tidak ikut. Centang di bawah hanya setelah diuji di perangkat.
+
 - [ ] Outlet dengan buka kasir: buka, jual, catat kas, refund, tutup, setor, buka lagi.
 - [ ] Outlet tanpa buka kasir: langsung jual.
 - [ ] Laci ditutup dari web saat keranjang di mobile masih terisi.
