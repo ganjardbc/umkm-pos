@@ -1,12 +1,12 @@
 # Tahap 2c: Mobile untuk Kas dan Wallet
 
-Status: BELUM DIKERJAKAN. Tanggal: 2026-12-31, diperbarui 2027-01-01 mengikuti web merchant saat ini.
+Status: BELUM DIKERJAKAN. Tanggal: 2026-12-31, diperbarui 2027-01-01 mengikuti web merchant saat ini, termasuk [lacak proses pesanan](order-tracking.md) (commit `4e1931e`).
 Aturan bisnis: [cash-wallet-plan.md](cash-wallet-plan.md). Kontrak API: [cash-wallet-api.md](cash-wallet-api.md). Path di bawah relatif terhadap `apps/mobile/src`.
 
 ## 1. Hasil yang dituju
 Perilaku, istilah, dan kategori sama dengan web merchant saat ini. [Dokumen web merchant](cash-wallet-web-merchant.md) hanya mencakup Tahap 2. Untuk hal yang berubah sesudahnya, acuannya dokumen ini dan kode `apps/merchant`. Aplikasi versi lama diminta memperbarui, karena tidak cocok dengan API baru.
 
-**Termasuk:** buka/tutup kasir, kas laci, refund dari wallet lain, memilih laci bila outlet punya lebih dari satu, dan diskon untuk Bayar Nanti.
+**Termasuk:** buka/tutup kasir, kas laci, refund dari wallet lain, memilih laci bila outlet punya lebih dari satu, diskon untuk Bayar Nanti, dan setelan "Lacak proses pesanan" per outlet (bagian 2, tugas M6b).
 
 **Tidak termasuk di rilis ini:** menu "Kas & Rekening" (saldo wallet, tambah wallet, arus kas, koreksi, kelola kategori) dan Pembelian ke supplier.
 
@@ -31,6 +31,25 @@ Pengguna tanpa izin `transaction.create` tetap harus bisa melihat status laci di
 - Bila laci yang diingat ditolak API (400), lupakan pilihannya dan minta pilih lagi.
 - `cash_wallet_id` dikirim saat membuat transaksi yang langsung dibayar dan saat membayar pesanan, untuk semua metode bayar. Pesanan Bayar Nanti tidak mengirimnya.
 - `POST /cash-sessions` menerima `wallet_id`.
+
+### Lacak proses pesanan
+Aturan lengkap: [order-tracking.md](order-tracking.md). API dan web sudah selesai; mobile hanya menyesuaikan tampilan.
+
+- `POST /outlets` dan `PATCH /outlets/:id` menerima `order_tracking_enabled` (bawaan `true`).
+- `GET /transactions` dan `GET /transactions/:id` membawanya di **`outlets.order_tracking_enabled`** (di dalam objek outlet, bukan di akar transaksi). Bila tidak ada, anggap `true`. Jangan mengandalkan `GET /outlets`, karena kasir bisa tidak punya izin `outlet.read`.
+- Server yang menentukan status. Setelah membayar atau mengubah status, muat ulang transaksinya.
+
+Saat setelan mati:
+
+| Layar | Menjadi |
+|---|---|
+| Form outlet | Saklar "Lacak proses pesanan": "Matikan untuk toko yang barangnya langsung dibawa pembeli. Pesanan yang dibayar langsung selesai." |
+| Detail outlet | Baris "Lacak Pesanan": Aktif atau Nonaktif |
+| Daftar transaksi | Chip filter status disembunyikan |
+| Daftar dan detail transaksi | Tombol proses dan sampai tidak ada. "Terima Pesanan" tetap untuk `menunggu_konfirmasi`. "Selesaikan Pesanan" hanya untuk `diterima`, `diproses`, atau `sampai` yang sudah dibayar |
+| Detail transaksi | `OrderStatusStepper` disembunyikan. Tombolnya sekarang ada di dalam stepper, jadi perlu tempat sendiri di layar detail |
+
+Aplikasi yang belum diperbarui masih menampilkan "Mulai Proses" di outlet yang setelannya mati, dan server menolaknya.
 
 ## 3. Tugas
 API yang dibutuhkan sudah ada. Acuan perilaku untuk tiap tugas adalah kode web merchant di `apps/merchant/src/modules/cash-session` dan `modules/cashier`.
@@ -74,6 +93,13 @@ API yang dibutuhkan sudah ada. Acuan perilaku untuk tiap tugas adalah kode web m
 - Bergantung pada M1. Ubah `TransactionDetail.tsx`: hapus `shift_id` saat membayar, kirim `cash_wallet_id` (tanyakan lacinya dulu bila belum dipilih), dan tambah pilihan wallet refund.
 - **Selesai bila:** pembayaran QRIS bisa dikembalikan tunai, dan pilihan itu tidak muncul untuk pesanan yang belum dibayar.
 
+### [ ] M6b. Lacak proses pesanan
+- Dikerjakan bersama M6 supaya layar transaksi diubah sekali.
+- `outlet/helpers/form.ts`, `outlet/pages/OutletForm.tsx`, `outlet/pages/OutletDetail.tsx`: saklar dan barisnya.
+- `transaction/helpers/order.ts`: `nextStatus` mengikuti tabel di bagian 2. Acuan: `nextOrderStatus` di `apps/merchant/src/modules/transaction/helpers/order.ts`.
+- `TransactionCard.tsx`, `Transactions.tsx`, `TransactionDetail.tsx`, `OrderStatusStepper.tsx`: sembunyikan chip dan stepper, pindahkan tombolnya.
+- **Selesai bila:** `order.check.ts` memastikan untuk outlet tanpa pelacakan: `menunggu_konfirmasi` memberi "Terima Pesanan", pesanan belum dibayar tidak memberi aksi, dan `diproses` yang sudah dibayar memberi `selesai`.
+
 ### [ ] M7. Bagian yang ikut terdampak
 - `Landing.tsx`, `Dashboard.tsx`, laporan harian kasir, form dan detail outlet, `ShiftGuide.tsx`, tautan notifikasi yang mengarah ke tab Shift, serta helper dan berkas `check` terkait.
 - **Selesai bila:** pencarian `shift` di `src` tidak menyisakan nama atau label lama.
@@ -95,6 +121,8 @@ Uji di Android dan iOS:
 - [ ] Kas keluar melebihi isi laci ditolak.
 - [ ] Koneksi putus saat membayar, lalu dicoba lagi: hanya satu transaksi tercatat.
 - [ ] Kasir tidak melihat kas seharusnya, pemilik melihatnya.
+- [ ] Lacak pesanan mati: bayar langsung tampil Selesai; Bayar Nanti tampil Diterima lalu Selesai setelah dibayar; pesanan menu QR diterima lalu dibayar menjadi Selesai; chip dan stepper tidak ada.
+- [ ] Lacak pesanan aktif: alur status sama seperti sebelumnya.
 
 Rilis:
 1. Naikkan versi di `app.json` dan siapkan build baru.

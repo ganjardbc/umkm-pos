@@ -37,7 +37,7 @@ Saat setelan aktif, semua perilaku sama seperti sekarang.
 ## 4. Data dan API
 - Migrasi: tambah `outlets.order_tracking_enabled BOOLEAN NOT NULL DEFAULT true`.
 - `POST /outlets` dan `PATCH /outlets/:id` menerima `order_tracking_enabled`. Izinnya sama dengan setelan outlet lain.
-- `GET /transactions` dan `GET /transactions/:id` menyertakan `order_tracking_enabled` outlet tersebut, supaya kasir tanpa izin `outlet.read` tetap bisa menampilkan layar yang benar.
+- `GET /transactions` dan `GET /transactions/:id` menyertakan `outlets.order_tracking_enabled` (di objek outlet), supaya kasir tanpa izin `outlet.read` tetap bisa menampilkan layar yang benar.
 - `POST /transactions`, pembayaran pesanan, dan `PATCH .../status` mengikuti bagian 3.
 
 ## 5. Tampilan saat setelan mati
