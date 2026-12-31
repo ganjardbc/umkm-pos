@@ -185,10 +185,10 @@ Sesi kasir, catatan uang, tutup otomatis, laporan harian, refund tunai ke laci p
 - **Aplikasi mobile** (ditahan) tidak mengirim `cash_wallet_id`, jadi tidak bisa berjualan di outlet yang menambah laci kedua sampai diperbarui. Outlet dengan satu laci tidak terpengaruh.
 - Jalur jualan dan bayar adalah jalur uang utama; setiap aturan di atas wajib punya tes, termasuk perilaku satu laci yang tidak boleh berubah.
 
-### Belum diputuskan
-1. Batas kas keluar harian: per laci (seperti sekarang, jadi dua laci berarti dua jatah) atau dijumlah per outlet? Usulan: **per laci**, tanpa perubahan.
-2. Aturan 2: ditolak, atau diam-diam memakai laci utama? Usulan: **ditolak**.
-3. Bolehkah satu orang membuka dua laci sekaligus? Usulan: **boleh**, warung kecil sering dipegang satu orang.
+### Keputusan (2026-12-31)
+1. Batas kas keluar harian tetap **per laci**: dua laci berarti dua jatah.
+2. Laci tidak disebut padahal ada lebih dari satu: **ditolak**, bukan diam-diam memakai laci utama.
+3. Satu orang **boleh** membuka dua laci sekaligus; warung kecil sering dipegang satu orang.
 
 ## 8. Tugas
 
@@ -214,7 +214,7 @@ Kategori diuji 2026-12-31 di browser tanpa tampilan pada salinan database lokal:
 
 ### 3c
 - [x] 13. Rancangan rinci banyak laci.
-- [ ] 14. API: laci pada jualan dan bayar, status per laci.
+- [x] 14. API: laci pada jualan dan bayar, status per laci.
 - [ ] 15. API: izinkan lebih dari satu laci.
 - [ ] 16. Web: pilih laci di kasir, Buka/Tutup Kasir, kas laci, dashboard.
 - [ ] 17. Uji di browser: dua laci berjalan bersamaan, dan satu laci tidak berubah.

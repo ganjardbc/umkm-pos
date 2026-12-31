@@ -6,6 +6,7 @@ import {
   IsString,
   MaxLength,
   Min,
+  IsUUID,
 } from 'class-validator';
 import { IsOptional } from 'class-validator';
 
@@ -44,4 +45,12 @@ export class PayTransactionDto {
   @IsOptional()
   @IsBoolean()
   is_offline?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      'Cash drawer this device sells from, for every payment method. Required when the outlet has more than one active drawer',
+  })
+  @IsOptional()
+  @IsUUID()
+  cash_wallet_id?: string;
 }

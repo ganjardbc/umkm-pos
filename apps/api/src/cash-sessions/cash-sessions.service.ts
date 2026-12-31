@@ -320,11 +320,48 @@ export class CashSessionsService {
     return granted > 0;
   }
 
-  /** Everything the cashier screen needs in one call. */
-  async getActive(outletId: string, merchantId: string, viewerId: string) {
+  /** Active drawers of an outlet and who has them open. No balances. */
+  private async listDrawers(outletId: string, merchantId: string) {
+    const [drawers, sessions] = await Promise.all([
+      this.prisma.wallets.findMany({
+        where: {
+          merchant_id: merchantId,
+          outlet_id: outletId,
+          type: 'cash',
+          is_active: true,
+        },
+        select: { id: true, name: true },
+        orderBy: { name: 'asc' },
+      }),
+      this.prisma.cash_sessions.findMany({
+        where: { outlet_id: outletId, open_wallet_id: { not: null } },
+        select: { open_wallet_id: true, opener: { select: { name: true } } },
+      }),
+    ]);
+    return drawers.map((drawer) => {
+      const session = sessions.find((s) => s.open_wallet_id === drawer.id);
+      return {
+        ...drawer,
+        is_open: !!session,
+        opened_by_name: session?.opener.name ?? null,
+      };
+    });
+  }
+
+  /**
+   * Everything the cashier screen needs in one call. Describes the given
+   * drawer, or the main one (where the outlet's cash payments go).
+   */
+  async getActive(
+    outletId: string,
+    merchantId: string,
+    viewerId: string,
+    walletId?: string,
+  ) {
     const outlet = await this.getOutlet(outletId, merchantId);
     const result = {
       cash_session_required: outlet.cash_session_required,
+      drawers: await this.listDrawers(outletId, merchantId),
       session: null as Awaited<ReturnType<typeof this.findOne>> | null,
       last_closing_cash: null as number | null,
       suggested_opening_cash: null as number | null,
@@ -332,7 +369,7 @@ export class CashSessionsService {
     };
     if (!outlet.cash_session_required) return result;
 
-    const drawerId = await this.getDrawerId(outletId, merchantId);
+    const drawerId = await this.getDrawerId(outletId, merchantId, walletId);
     const open = await this.prisma.cash_sessions.findFirst({
       where: { open_wallet_id: drawerId },
     });

@@ -9,6 +9,7 @@ import {
   Query,
   DefaultValuePipe,
   UseGuards,
+  ParseUUIDPipe,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { CashSessionsService } from './cash-sessions.service';
@@ -37,8 +38,10 @@ export class CashSessionsController {
     @Param('outlet_id') outletId: string,
     @CurrentUser('merchant_id') merchantId: string,
     @CurrentUser('id') userId: string,
+    @Query('wallet_id', new ParseUUIDPipe({ optional: true }))
+    walletId?: string,
   ) {
-    return this.service.getActive(outletId, merchantId, userId);
+    return this.service.getActive(outletId, merchantId, userId, walletId);
   }
 
   @Get('outlet/:outlet_id/daily-report')

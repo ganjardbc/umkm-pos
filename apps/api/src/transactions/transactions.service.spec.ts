@@ -58,6 +58,9 @@ describe('TransactionsService', () => {
     outlet_payment_wallets: {
       findFirst: jest.fn(),
     },
+    wallets: {
+      findMany: jest.fn(),
+    },
     $transaction: jest.fn(),
   };
 
@@ -88,6 +91,7 @@ describe('TransactionsService', () => {
         wallet_id: where.payment_method === 'cash' ? 'drawer-1' : 'bank-1',
       }),
     );
+    mockPrisma.wallets.findMany.mockResolvedValue([{ id: 'drawer-1' }]);
     mockPrisma.user_roles.findMany.mockResolvedValue([
       {
         user_id: 'user-1',
@@ -1023,7 +1027,9 @@ describe('TransactionsService', () => {
       const items: any[] = [];
       const stock = jest.fn();
       const tx = {
-        outlet_payment_wallets: mockPrisma.outlet_payment_wallets,
+        cash_sessions: {
+          findFirst: jest.fn(async () => session && { id: session }),
+        },
         transactions: {
           create: jest.fn(async ({ data }) => {
             created.push(data);
@@ -1136,6 +1142,65 @@ describe('TransactionsService', () => {
         'not available',
       );
       expect(created).toHaveLength(0);
+    });
+
+    describe('with two drawers', () => {
+      const twoDrawers = (options = {}) => {
+        const mocks = setup(options);
+        mockPrisma.wallets.findMany.mockResolvedValue([
+          { id: 'drawer-1' },
+          { id: 'drawer-2' },
+        ]);
+        return mocks;
+      };
+
+      it.each(['cash', 'qris'])(
+        'refuses a %s sale or payment that names no drawer',
+        async (payment_method) => {
+          const { created, updated } = twoDrawers();
+          await expect(create({ payment_method })).rejects.toThrow(
+            'Pilih laci kasir',
+          );
+          await expect(pay({ payment_method })).rejects.toThrow(
+            'Pilih laci kasir',
+          );
+          expect([...created, ...updated]).toHaveLength(0);
+        },
+      );
+
+      it.each([
+        ['cash', 'drawer-2'],
+        ['qris', 'bank-1'],
+      ])(
+        'books %s into %s on the session of the named drawer',
+        async (payment_method, walletId) => {
+          const dto = { payment_method, cash_wallet_id: 'drawer-2' };
+          twoDrawers();
+          await create(dto);
+          await pay(dto);
+          expect(
+            mockWallets.recordEntry.mock.calls.map((call) => call[1].walletId),
+          ).toEqual([walletId, walletId]);
+          expect(
+            mockWallets.lockOpenSession.mock.calls.map((call) => call[1]),
+          ).toEqual(['drawer-2', 'drawer-2']);
+        },
+      );
+
+      it('refuses a drawer that is not an active one of this outlet', async () => {
+        const { created } = twoDrawers();
+        await expect(create({ cash_wallet_id: 'drawer-9' })).rejects.toThrow(
+          'Laci kasir tidak tersedia',
+        );
+        expect(created).toHaveLength(0);
+      });
+
+      it('takes an unpaid order without a drawer', async () => {
+        const { created } = twoDrawers();
+        await create({ pay_now: false });
+        expect(created).toHaveLength(1);
+        expect(mockWallets.lockOpenSession).not.toHaveBeenCalled();
+      });
     });
 
     it('sells without a session when the outlet does not use them', async () => {

@@ -171,6 +171,8 @@ is_offline     — opsional
 
 `shift_id` tidak lagi diterima (400). Metode bayar harus punya wallet tujuan di outlet. Bila `outlets.cash_session_required = true`, `POST /transactions` (termasuk bayar-nanti) dan pembayaran tunai ditolak 400 (`Kasir belum dibuka`) selama laci tutup. Pembayaran dicatat sebagai `penjualan` di wallet, dalam transaksi database yang sama.
 
+`POST /transactions` dan `PATCH /transactions/:id/pay` menerima `cash_wallet_id` opsional: laci kasir perangkat, untuk semua metode bayar. Wajib bila outlet punya lebih dari satu laci aktif (400 `Pilih laci kasir`); laci nonaktif atau milik outlet lain ditolak 400 (`Laci kasir tidak tersedia`). Tunai masuk ke laci itu; metode lain tetap ke wallet tujuannya, tetapi tercatat di sesi laci itu. Pesanan bayar-nanti tidak perlu laci: cukup ada satu laci yang buka.
+
 `POST /transactions/:id/cancel` menerima `refund_wallet_id` opsional (default: wallet penerima pembayaran). Penjualan yang sudah dibayar dicatat sebagai `refund`. Refund tunai saat laci tutup ditolak 400 bila outlet mewajibkan buka kasir. Pembatalan bersamaan ditolak 409.
 
 ### Aturan Otorisasi Outlet (Outlet Access Control)
@@ -198,7 +200,7 @@ page, limit, search
 ## Cash Session & Wallet Endpoints
 
 ```txt
-GET    /cash-sessions/outlet/:outlet_id/active        — status kasir
+GET    /cash-sessions/outlet/:outlet_id/active        — status kasir (wallet_id opsional, default laci utama) dan daftar laci tanpa saldo
 GET    /cash-sessions/outlet/:outlet_id/daily-report  — sesi satu hari (date=YYYY-MM-DD)
 GET    /cash-sessions?outlet_id=                      — riwayat (outlet_id wajib)
 POST   /cash-sessions                                 — buka kasir { outlet_id, opening_cash, wallet_id? }

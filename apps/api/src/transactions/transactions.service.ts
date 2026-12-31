@@ -620,19 +620,28 @@ export class TransactionsService {
       await this.assertTableBelongsToOutlet(tableId, dto.outlet_id, merchantId);
     }
 
-    const walletId = payNow
-      ? await this.getPaymentWalletId(dto.outlet_id, dto.payment_method)
+    // An unpaid order gets its drawer when it is paid.
+    const target = payNow
+      ? await this.getPaymentTarget(
+          dto.outlet_id,
+          merchantId,
+          dto.payment_method,
+          dto.cash_wallet_id,
+        )
       : null;
+    const walletId = target?.walletId ?? null;
 
     const result = await this.prisma.$transaction(async (tx) => {
-      // Pay-later orders also need an open drawer, as before.
-      const sessionId = await this.claimDrawer(tx, outlet, true);
+      if (!target) await this.assertAnyDrawerOpen(tx, outlet);
+      const sessionId = target
+        ? await this.claimDrawer(tx, outlet, target.drawerId, true)
+        : null;
       const transaction = await tx.transactions.create({
         data: {
           outlet_id: dto.outlet_id,
           table_id: tableId,
           user_id: userId,
-          cash_session_id: payNow ? sessionId : null,
+          cash_session_id: sessionId,
           cashier_id: userId,
           payment_method: payNow ? dto.payment_method : 'pending',
           total_amount: prepared.totalAmount,
@@ -711,6 +720,7 @@ export class TransactionsService {
       cash_received?: number;
       change_amount?: number;
       is_offline?: boolean;
+      cash_wallet_id?: string;
     },
     merchantId: string,
     userId: string,
@@ -729,9 +739,11 @@ export class TransactionsService {
       transaction.outlet_id,
       merchantId,
     );
-    const walletId = await this.getPaymentWalletId(
+    const { walletId, drawerId } = await this.getPaymentTarget(
       transaction.outlet_id,
+      merchantId,
       dto.payment_method,
+      dto.cash_wallet_id,
     );
 
     const itemsPayload = transaction.transaction_items
@@ -768,6 +780,7 @@ export class TransactionsService {
       const sessionId = await this.claimDrawer(
         tx,
         outlet,
+        drawerId,
         dto.payment_method === 'cash',
       );
 
@@ -1250,19 +1263,69 @@ export class TransactionsService {
   private async claimDrawer(
     tx: Prisma.TransactionClient,
     outlet: { id: string; cash_session_required: boolean },
+    drawerId: string | null,
     needed: boolean,
   ) {
     if (!outlet.cash_session_required) return null;
-    const mapping = await tx.outlet_payment_wallets.findFirst({
-      where: { outlet_id: outlet.id, payment_method: 'cash' },
-    });
-    const sessionId = mapping
-      ? await this.walletsService.lockOpenSession(tx, mapping.wallet_id)
+    const sessionId = drawerId
+      ? await this.walletsService.lockOpenSession(tx, drawerId)
       : null;
     if (!sessionId && needed) {
       throw new BadRequestException('Kasir belum dibuka');
     }
     return sessionId;
+  }
+
+  private async assertAnyDrawerOpen(
+    tx: Prisma.TransactionClient,
+    outlet: { id: string; cash_session_required: boolean },
+  ) {
+    if (!outlet.cash_session_required) return;
+    const open = await tx.cash_sessions.findFirst({
+      where: { outlet_id: outlet.id, open_wallet_id: { not: null } },
+      select: { id: true },
+    });
+    if (!open) throw new BadRequestException('Kasir belum dibuka');
+  }
+
+  /** Where the money goes, and the drawer whose session the sale belongs to. */
+  private async getPaymentTarget(
+    outletId: string,
+    merchantId: string,
+    paymentMethod: string,
+    cashWalletId?: string,
+  ) {
+    const mappedId = await this.getPaymentWalletId(outletId, paymentMethod);
+    const drawerId = await this.getDrawerId(outletId, merchantId, cashWalletId);
+    return {
+      drawerId,
+      walletId: paymentMethod === 'cash' && drawerId ? drawerId : mappedId,
+    };
+  }
+
+  /** The drawer the device named. It may be left out while there is only one. */
+  private async getDrawerId(
+    outletId: string,
+    merchantId: string,
+    cashWalletId?: string,
+  ) {
+    const drawers = await this.prisma.wallets.findMany({
+      where: {
+        merchant_id: merchantId,
+        outlet_id: outletId,
+        type: 'cash',
+        is_active: true,
+      },
+      select: { id: true },
+    });
+    if (cashWalletId) {
+      if (!drawers.some((drawer) => drawer.id === cashWalletId)) {
+        throw new BadRequestException('Laci kasir tidak tersedia');
+      }
+      return cashWalletId;
+    }
+    if (drawers.length > 1) throw new BadRequestException('Pilih laci kasir');
+    return drawers[0]?.id ?? null;
   }
 
   /** The wallet that receives a payment method at this outlet. */

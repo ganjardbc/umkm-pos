@@ -215,4 +215,12 @@ export class CreateTransactionDto {
   @IsOptional()
   @IsBoolean()
   pay_now?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      'Cash drawer this device sells from, for every payment method. Required when the outlet has more than one active drawer',
+  })
+  @IsOptional()
+  @IsUUID()
+  cash_wallet_id?: string;
 }
