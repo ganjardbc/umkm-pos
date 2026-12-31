@@ -1,6 +1,6 @@
 # Tahap 2a: API untuk Kas dan Wallet
 
-Status: SEDANG DIKERJAKAN di branch `feat/cash-wallet` (A1 sampai A8 selesai). Tanggal: 2026-12-31.
+Status: SEDANG DIKERJAKAN di branch `feat/cash-wallet` (A1 sampai A9 selesai). Tanggal: 2026-12-31.
 Aturan bisnis ada di [cash-wallet-plan.md](cash-wallet-plan.md). Dokumen ini hanya mengatur cara mengerjakannya. Lanjutannya: [web merchant (2b)](cash-wallet-web-merchant.md) dan [mobile (2c)](cash-wallet-mobile.md).
 
 ## 1. Hasil yang dituju
@@ -128,7 +128,7 @@ Kerjakan berurutan kecuali disebutkan lain.
 - Diuji di salinan database lokal: 196 pemberian izin, nilai setelan outlet, dan jumlah transaksi sama sebelum dan sesudah.
 - Nama rute `/catalog/shift-status` tetap.
 
-### [ ] A9. Pemeriksaan akhir
+### [x] A9. Pemeriksaan akhir
 ```bash
 pnpm --filter umkm-pos-api lint:ci
 pnpm --filter umkm-pos-api test
@@ -146,6 +146,10 @@ Skenario uji menyeluruh, laci baru dengan kas awal Rp200.000:
 | Tutup, uang terhitung Rp195.000 | selisih -5.000 |
 | Setor Rp100.000 ke Rekening setelah tutup | saldo laci 95.000 |
 | Buka lagi Rp95.000 | tanpa selisih |
+
+Hasil 2026-12-31: lint, 317 tes, dan build lolos. Semua langkah skenario cocok, dijalankan lewat API di salinan database lokal yang dimigrasi, pada outlet baru.
+
+**Temuan, sudah ada sebelum tahap ini:** `POST /outlets` tidak memberi pemilik peran di outlet baru. Pemeriksaan izin di `PermissionGuard` tetap lolos untuk `owner`, tetapi melihat kas seharusnya dan menyetujui pembatalan hanya melihat peran di outlet itu. Akibatnya pemilik diminta PIN manajer sampai perannya ditambahkan. Skenario di atas dijalankan dengan peran itu ditambahkan.
 
 ## 5. Rilis
 1. **Periksa isi database produksi.** Bila ada data nyata, berhenti dan rancang migrasi datanya lebih dulu.
