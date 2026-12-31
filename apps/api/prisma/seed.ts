@@ -884,6 +884,12 @@ async function main() {
       code: 'wallet.manage',
       description: 'Manage wallets and correct entries',
     },
+    {
+      code: 'purchase.read',
+      description: 'Read purchases, suppliers and debts',
+    },
+    { code: 'purchase.create', description: 'Record purchases and suppliers' },
+    { code: 'purchase.manage', description: 'Cancel and correct purchases' },
     { code: 'dashboard.read', description: 'Read the dashboard' },
     { code: 'report.read', description: 'Read reports' },
     { code: 'report.export', description: 'Export reports' },
@@ -951,6 +957,9 @@ async function main() {
     'wallet.read',
     'wallet.create',
     'wallet.manage',
+    'purchase.read',
+    'purchase.create',
+    'purchase.manage',
     'role.read',
     'role.assign',
     'permission.read',
@@ -1009,6 +1018,9 @@ async function main() {
     'wallet.read',
     'wallet.create',
     'wallet.manage',
+    'purchase.read',
+    'purchase.create',
+    'purchase.manage',
     'role.read',
     'permission.read',
     'user.create',
@@ -1092,12 +1104,14 @@ async function main() {
 
   const rolePermMap: { roleId: string; permIds: string[] }[] = [
     { roleId: ROLE_OWNER_ID, permIds: ownerPermIds }, // Owner has most permissions (except merchants.create/delete)
-    // Admin has everything except wallet balances, which are for owner and manager.
+    // Admin has everything except wallets and purchases, which are for owner and manager.
     {
       roleId: ROLE_ADMIN_ID,
       permIds: allPermIds.filter(
         (id) =>
-          !dbPerms.some((p) => p.id === id && p.code.startsWith('wallet.')),
+          !dbPerms.some(
+            (p) => p.id === id && /^(wallet|purchase)\./.test(p.code),
+          ),
       ),
     },
     { roleId: ROLE_MANAGER_ID, permIds: managerPermIds }, // Manager has operational permissions
