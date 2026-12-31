@@ -3,7 +3,12 @@ import { SetMetadata } from '@nestjs/common';
 export const OUTLET_FROM_KEY = 'outletFrom';
 
 export type OutletFromRule = {
-  model: 'transactions' | 'shifts' | 'store_tables' | 'cash_sessions';
+  model:
+    | 'transactions'
+    | 'shifts'
+    | 'store_tables'
+    | 'cash_sessions'
+    | 'wallets';
   param: string;
 };
 

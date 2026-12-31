@@ -1,6 +1,6 @@
 # Tahap 2a: API untuk Kas dan Wallet
 
-Status: SEDANG DIKERJAKAN di branch `feat/cash-wallet` (A1 sampai A5 selesai). Tanggal: 2026-12-31.
+Status: SEDANG DIKERJAKAN di branch `feat/cash-wallet` (A1 sampai A6 selesai). Tanggal: 2026-12-31.
 Aturan bisnis ada di [cash-wallet-plan.md](cash-wallet-plan.md). Dokumen ini hanya mengatur cara mengerjakannya. Lanjutannya: [web merchant (2b)](cash-wallet-web-merchant.md) dan [mobile (2c)](cash-wallet-mobile.md).
 
 ## 1. Hasil yang dituju
@@ -109,9 +109,11 @@ Kerjakan berurutan kecuali disebutkan lain.
 - Transaksi tanpa catatan `penjualan` (dibuat sebelum migrasi) dibatalkan tanpa refund di catatan.
 - Pembatalan ganda atau bersamaan ditolak (409 bila bersamaan).
 
-### [ ] A6. Catat uang laci
-- Bergantung pada A3. `POST /wallets/:id/entries`, pindah dana dua sisi, dan batas kas keluar harian berdasarkan kategori.
-- **Selesai bila:** tes mencakup setoran setelah tutup lalu buka lagi tanpa selisih, pindah dana gagal tidak meninggalkan satu sisi, dan refund tidak memakan batas harian.
+### [x] A6. Catat uang laci
+- `POST /wallets/:id/entries` untuk laci, saat sesi terbuka maupun setelah tutup. `client_ref` opsional berbentuk UUID.
+- Pindah dana menulis dua catatan dengan `transfer_id` yang sama dalam satu transaksi database.
+- Batas harian menghitung uang keluar selain `refund`, `selisih_kas`, `saldo_awal`, dan `penyesuaian_saldo`. Setoran (`pindah_dana`) dan `ambil_pribadi` ikut dihitung.
+- Diuji di salinan database: setoran setelah tutup lalu buka lagi tanpa selisih, dan empat kas keluar bersamaan tidak melewati batas.
 
 ### [ ] A7. Bagian yang ikut terdampak
 - Setelah A4 dan A5: hapus `src/shifts`, `src/metrics`, dan `src/audit-logs` yang lama beserta tesnya.

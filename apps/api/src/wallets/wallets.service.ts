@@ -5,12 +5,17 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
+import { randomUUID } from 'crypto';
 import { PrismaService } from '../database/prisma.service';
 import {
   ENTRY_CATEGORIES,
   EntryCategory,
   EntryDirection,
+  LIMIT_EXEMPT_CATEGORIES,
+  MANUAL_CASH_CATEGORIES,
 } from './wallet.constants';
+import { RecordCashEntryDto } from './dto/record-cash-entry.dto';
+import { startOfBusinessDay } from '../common/utils/business-day';
 
 export interface RecordEntryInput {
   merchantId: string;
@@ -43,6 +48,143 @@ export class WalletsService {
       select: { id: true, name: true, type: true },
       orderBy: [{ type: 'desc' }, { name: 'asc' }],
     });
+  }
+
+  /**
+   * Money put into or taken out of a drawer by hand, open or closed. Never
+   * returns a balance: that would reveal the expected cash to the cashier.
+   */
+  async recordCashEntry(
+    walletId: string,
+    merchantId: string,
+    userId: string,
+    dto: RecordCashEntryDto,
+  ) {
+    const allowed: readonly string[] = MANUAL_CASH_CATEGORIES[dto.direction];
+    if (!allowed.includes(dto.category)) {
+      throw new BadRequestException(
+        `Category ${dto.category} cannot move money ${dto.direction}`,
+      );
+    }
+    const isTransfer = dto.category === 'pindah_dana';
+    if (isTransfer !== Boolean(dto.to_wallet_id)) {
+      throw new BadRequestException(
+        'to_wallet_id is required for pindah_dana and only for it',
+      );
+    }
+    if (dto.to_wallet_id === walletId) {
+      throw new BadRequestException('Cannot move money to the same wallet');
+    }
+    const drawer = await this.prisma.wallets.findFirst({
+      where: { id: walletId, merchant_id: merchantId },
+    });
+    if (!drawer) {
+      throw new NotFoundException(`Wallet with ID ${walletId} not found`);
+    }
+    const outletId = drawer.outlet_id;
+    if (drawer.type !== 'cash' || !outletId) {
+      throw new BadRequestException(
+        'Only a cash drawer accepts manual entries',
+      );
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      // Session before wallet, the order payments lock in. The wallet lock
+      // keeps two cash-outs from both fitting under the daily limit.
+      await this.lockOpenSession(tx, walletId);
+      await tx.$queryRaw`SELECT id FROM wallets WHERE id = ${walletId} FOR UPDATE`;
+
+      const replay = dto.client_ref
+        ? await tx.wallet_entries.findFirst({
+            where: { merchant_id: merchantId, client_ref: dto.client_ref },
+          })
+        : null;
+      if (!replay && dto.direction === 'out') {
+        await this.assertWithinCashOutLimit(tx, walletId, outletId, dto.amount);
+      }
+
+      const transferId = isTransfer ? randomUUID() : undefined;
+      const shared = {
+        merchantId,
+        outletId,
+        amount: dto.amount,
+        category: dto.category,
+        transferId,
+        note: dto.note?.trim() || undefined,
+        userId,
+      };
+      const entry = (await this.recordEntry(tx, {
+        ...shared,
+        walletId,
+        direction: dto.direction,
+        clientRef: dto.client_ref,
+      }))!;
+
+      if (!replay) {
+        if (dto.to_wallet_id) {
+          await this.recordEntry(tx, {
+            ...shared,
+            walletId: dto.to_wallet_id,
+            direction: 'in',
+          });
+        }
+        if (entry.cash_session_id) {
+          await tx.cash_session_audit_logs.create({
+            data: {
+              cash_session_id: entry.cash_session_id,
+              action: 'cash_entry_added',
+              user_id: userId,
+              action_details: {
+                entry_id: entry.id,
+                direction: dto.direction,
+                category: dto.category,
+                amount: dto.amount,
+              },
+            },
+          });
+        }
+      }
+
+      return {
+        id: entry.id,
+        wallet_id: entry.wallet_id,
+        direction: entry.direction,
+        category: entry.category,
+        amount: Number(entry.amount),
+        note: entry.note,
+        cash_session_id: entry.cash_session_id,
+        created_at: entry.created_at,
+      };
+    });
+  }
+
+  private async assertWithinCashOutLimit(
+    tx: Prisma.TransactionClient,
+    walletId: string,
+    outletId: string,
+    amount: number,
+  ) {
+    const outlet = await tx.outlets.findFirst({
+      where: { id: outletId },
+      select: { cash_out_daily_limit: true },
+    });
+    if (outlet?.cash_out_daily_limit == null) return;
+    const limit = Number(outlet.cash_out_daily_limit);
+    const today = await tx.wallet_entries.aggregate({
+      where: {
+        wallet_id: walletId,
+        direction: 'out',
+        category: { notIn: LIMIT_EXEMPT_CATEGORIES },
+        created_at: { gte: startOfBusinessDay() },
+      },
+      _sum: { amount: true },
+    });
+    const used = Number(today._sum.amount ?? 0);
+    if (used + amount > limit + 0.001) {
+      throw new BadRequestException(
+        `Batas kas keluar harian terlampaui. Terpakai ${used}, batas ${limit}.`,
+      );
+    }
   }
 
   /** Ledger balance: everything in minus everything out. */

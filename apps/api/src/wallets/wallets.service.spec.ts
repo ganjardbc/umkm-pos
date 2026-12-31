@@ -120,3 +120,115 @@ describe('createDefaultWallets', () => {
     ]);
   });
 });
+
+describe('WalletsService.recordCashEntry', () => {
+  let tx: any;
+  let service: WalletsService;
+  let written: any[];
+  const wallets: Record<string, any> = {
+    w1: drawer,
+    bank: { ...drawer, id: 'bank', outlet_id: null, type: 'bank' },
+  };
+
+  beforeEach(() => {
+    written = [];
+    const findWallet = jest.fn(async ({ where }) => wallets[where.id] ?? null);
+    tx = {
+      ...makeTx(),
+      wallets: { findFirst: findWallet },
+      outlets: {
+        count: jest.fn().mockResolvedValue(1),
+        findFirst: jest
+          .fn()
+          .mockResolvedValue({ cash_out_daily_limit: 100000 }),
+      },
+      cash_session_audit_logs: { create: jest.fn() },
+    };
+    tx.wallet_entries.aggregate = jest
+      .fn()
+      .mockResolvedValue({ _sum: { amount: '80000' } });
+    tx.wallet_entries.create = jest.fn(async ({ data }) => {
+      written.push(data);
+      return { id: `e${written.length}`, ...data };
+    });
+    service = new WalletsService({
+      wallets: { findFirst: findWallet },
+      $transaction: (cb: any) => cb(tx),
+    } as never);
+  });
+
+  const record = (over: object = {}) =>
+    service.recordCashEntry('w1', 'm1', 'u1', {
+      direction: 'out',
+      category: 'operasional',
+      amount: 20000,
+      ...over,
+    });
+
+  it('records a cash-out and audits it on the open session', async () => {
+    const result = await record();
+    expect(result).toMatchObject({ cash_session_id: 'session-1' });
+    expect(result).not.toHaveProperty('balance');
+    expect(tx.cash_session_audit_logs.create).toHaveBeenCalled();
+  });
+
+  it('writes both sides of a transfer under one transfer id', async () => {
+    await record({ category: 'pindah_dana', to_wallet_id: 'bank' });
+    expect(written.map((w) => [w.wallet_id, w.direction])).toEqual([
+      ['w1', 'out'],
+      ['bank', 'in'],
+    ]);
+    expect(written[0].transfer_id).toBeTruthy();
+    expect(written[1].transfer_id).toBe(written[0].transfer_id);
+  });
+
+  it('fails the whole transfer when the destination is unknown', async () => {
+    await expect(
+      record({ category: 'pindah_dana', to_wallet_id: 'nope' }),
+    ).rejects.toThrow(NotFoundException);
+  });
+
+  it('enforces the daily limit, without counting refunds or counts', async () => {
+    await expect(record({ amount: 20001 })).rejects.toThrow('Batas kas keluar');
+    expect(written).toHaveLength(0);
+    expect(tx.wallet_entries.aggregate.mock.calls[0][0].where.category).toEqual(
+      {
+        notIn: ['refund', 'selisih_kas', 'saldo_awal', 'penyesuaian_saldo'],
+      },
+    );
+  });
+
+  it('lets a repeated client_ref through after the limit is used up', async () => {
+    tx.wallet_entries.findFirst.mockResolvedValue({
+      wallet_id: 'w1',
+      direction: 'out',
+      category: 'pindah_dana',
+      amount: '50000.00',
+    });
+    await record({
+      category: 'pindah_dana',
+      to_wallet_id: 'bank',
+      amount: 50000,
+      client_ref: 'r1',
+    });
+    expect(written).toHaveLength(0);
+    expect(tx.cash_session_audit_logs.create).not.toHaveBeenCalled();
+  });
+
+  it('rejects a wrong direction, a missing destination and a non-drawer', async () => {
+    await expect(record({ direction: 'in' })).rejects.toThrow('cannot move');
+    await expect(record({ category: 'pindah_dana' })).rejects.toThrow(
+      'to_wallet_id',
+    );
+    await expect(
+      record({ category: 'pindah_dana', to_wallet_id: 'w1' }),
+    ).rejects.toThrow('same wallet');
+    await expect(
+      service.recordCashEntry('bank', 'm1', 'u1', {
+        direction: 'out',
+        category: 'operasional',
+        amount: 1,
+      }),
+    ).rejects.toThrow('cash drawer');
+  });
+});

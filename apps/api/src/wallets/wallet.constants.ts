@@ -26,3 +26,23 @@ export const ENTRY_CATEGORIES = {
 >;
 
 export type EntryCategory = keyof typeof ENTRY_CATEGORIES;
+
+/** What a person may record by hand on a drawer, per direction. */
+export const MANUAL_CASH_CATEGORIES = {
+  in: ['modal_masuk', 'pendapatan_lain'],
+  out: [
+    'belanja_stok',
+    'operasional',
+    'ambil_pribadi',
+    'pindah_dana',
+    'lainnya',
+  ],
+} as const satisfies Record<EntryDirection, readonly EntryCategory[]>;
+
+/** Money leaving a drawer that does not use up the daily cash-out limit. */
+export const LIMIT_EXEMPT_CATEGORIES: EntryCategory[] = [
+  'refund',
+  'selisih_kas',
+  'saldo_awal',
+  'penyesuaian_saldo',
+];
