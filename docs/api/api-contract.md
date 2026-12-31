@@ -230,6 +230,8 @@ GET    /purchases?outlet_id&supplier_id&status&date_from&date_to&page&limit — 
 GET    /purchases/:id                                   — barang dan pembayaran (purchase.read)
 POST   /purchases                                       — {outlet_id, purchased_on, items:[{product_id, qty, subtotal}], client_ref, supplier_id?, due_on?, invoice_no?, note?, payment?:{wallet_id, amount, occurred_at?}}
                                                           menambah stok, mengubah harga modal, mencatat uang keluar (purchase.create; membayar juga wallet.create)
+POST   /purchases/:id/payments                          — {wallet_id, amount, client_ref, occurred_at?}: bayar utang, paling banyak sebesar sisanya (purchase.create dan wallet.create)
+POST   /purchases/:id/cancel                            — {reason}: stok, modal, dan pembayaran dikembalikan; cost_kept berisi produk yang modalnya tidak dikembalikan (purchase.manage; bila sudah dibayar juga wallet.manage)
 ```
 
 Izinnya `cash_session.create`, `.read`, `.update`, dan `.view_expected`. Bentuk permintaan, kategori, dan aturannya ada di [cash-wallet-api.md](../product/cash-wallet-api.md) dan [cash-wallet-plan.md](../product/cash-wallet-plan.md).

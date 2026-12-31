@@ -8,6 +8,7 @@ import {
   IsIn,
   IsInt,
   IsISO8601,
+  IsNotEmpty,
   IsNumber,
   IsOptional,
   IsString,
@@ -56,6 +57,19 @@ export class PurchasePaymentDto {
   @IsOptional()
   @IsISO8601()
   occurred_at?: string;
+}
+
+export class PayPurchaseDto extends PurchasePaymentDto {
+  // Required: a double tap would otherwise pay twice.
+  @IsUUID()
+  client_ref: string;
+}
+
+export class CancelPurchaseDto {
+  @IsString()
+  @IsNotEmpty()
+  @MaxLength(255)
+  reason: string;
 }
 
 export class CreatePurchaseDto {

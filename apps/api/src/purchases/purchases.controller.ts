@@ -13,7 +13,12 @@ import { OutletFrom } from '../common/decorators/outlet-from.decorator';
 import { RequirePermission } from '../common/decorators/require-permission.decorator';
 import { PermissionGuard } from '../common/guards/permission.guard';
 import { PurchasesService } from './purchases.service';
-import { CreatePurchaseDto, PurchasesQueryDto } from './dto/purchase.dto';
+import {
+  CancelPurchaseDto,
+  CreatePurchaseDto,
+  PayPurchaseDto,
+  PurchasesQueryDto,
+} from './dto/purchase.dto';
 
 @ApiTags('Purchases')
 @ApiBearerAuth()
@@ -54,5 +59,31 @@ export class PurchasesController {
     @CurrentUser('id') userId: string,
   ) {
     return this.purchases.create(merchantId, userId, dto);
+  }
+
+  // Also needs wallet.create, which the service checks.
+  @Post(':id/payments')
+  @RequirePermission('purchase.create')
+  @ApiOperation({ summary: 'Pay all or part of what is owed' })
+  payDebt(
+    @Param('id') id: string,
+    @Body() dto: PayPurchaseDto,
+    @CurrentUser('merchant_id') merchantId: string,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.purchases.payDebt(id, merchantId, userId, dto);
+  }
+
+  // With payments to undo it also needs wallet.manage, checked by the service.
+  @Post(':id/cancel')
+  @RequirePermission('purchase.manage')
+  @ApiOperation({ summary: 'Undo a purchase: stock, cost and payments' })
+  cancel(
+    @Param('id') id: string,
+    @Body() dto: CancelPurchaseDto,
+    @CurrentUser('merchant_id') merchantId: string,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.purchases.cancel(id, merchantId, userId, dto.reason);
   }
 }

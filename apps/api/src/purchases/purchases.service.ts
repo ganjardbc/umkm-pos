@@ -11,13 +11,18 @@ import { PaginationDto } from '../common/dto/pagination.dto';
 import { businessDayKey } from '../common/utils/business-day';
 import { lockProducts } from '../common/utils/lock-products';
 import { StockService } from '../stock/stock.service';
+import { EntryReversalService } from '../wallets/entry-reversal.service';
 import { WalletsService } from '../wallets/wallets.service';
 import {
   CreatePurchaseDto,
+  PayPurchaseDto,
   PurchasePaymentDto,
   PurchasesQueryDto,
 } from './dto/purchase.dto';
 
+// Stock, cost and debt are read after waiting for their lock, so they must not
+// come from an older snapshot.
+const TX = { timeout: 30000, isolationLevel: 'ReadCommitted' } as const;
 const MAX_TOTAL = 999999999999;
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const dayOf = (d: Date | null) => d && d.toISOString().slice(0, 10);
@@ -61,6 +66,7 @@ export class PurchasesService {
     private prisma: PrismaService,
     private wallets: WalletsService,
     private stock: StockService,
+    private reversals: EntryReversalService,
   ) {}
 
   async findAll(merchantId: string, userId: string, query: PurchasesQueryDto) {
@@ -266,42 +272,32 @@ export class PurchasesService {
     );
 
     try {
-      const { id, money } = await this.prisma.$transaction(
-        async (tx) => {
-          if (payment) {
-            await this.wallets.lockWallets(tx, [payment.wallet]);
-          }
-          const purchase = await tx.purchases.create({
-            data: {
-              merchant_id: merchantId,
-              outlet_id: dto.outlet_id,
-              supplier_id: dto.supplier_id ?? null,
-              purchased_on: new Date(dto.purchased_on),
-              due_on: dto.due_on && paid < total ? new Date(dto.due_on) : null,
-              invoice_no: dto.invoice_no?.trim() || null,
-              note: dto.note?.trim() || null,
-              total,
-              client_ref: dto.client_ref,
-              created_by: userId,
-              updated_by: userId,
-            },
-          });
-          const money = payment
-            ? await this.pay(tx, purchase, payment, userId)
-            : null;
-          await this.receive(tx, purchase, dto.items, userId);
-          return { id: purchase.id, money };
-        },
-        // Read committed: stock and cost are read after waiting for their lock,
-        // so they must not come from an older snapshot.
-        { timeout: 30000, isolationLevel: 'ReadCommitted' },
-      );
-      return {
-        ...(await this.findOne(id, merchantId)),
-        // The wallet after paying, so the app can warn about a negative one.
-        wallet_balance: money?.balance ?? null,
-        wallet_negative: money?.negative ?? false,
-      };
+      const { id, money } = await this.prisma.$transaction(async (tx) => {
+        if (payment) {
+          await this.wallets.lockWallets(tx, [payment.wallet]);
+        }
+        const purchase = await tx.purchases.create({
+          data: {
+            merchant_id: merchantId,
+            outlet_id: dto.outlet_id,
+            supplier_id: dto.supplier_id ?? null,
+            purchased_on: new Date(dto.purchased_on),
+            due_on: dto.due_on && paid < total ? new Date(dto.due_on) : null,
+            invoice_no: dto.invoice_no?.trim() || null,
+            note: dto.note?.trim() || null,
+            total,
+            client_ref: dto.client_ref,
+            created_by: userId,
+            updated_by: userId,
+          },
+        });
+        const money = payment
+          ? await this.pay(tx, purchase, payment, userId)
+          : null;
+        await this.receive(tx, purchase, dto.items, userId);
+        return { id: purchase.id, money };
+      }, TX);
+      return this.paidResult(id, merchantId, money);
     } catch (error) {
       if ((error as { code?: string })?.code === 'P2002') {
         // The same request won the race.
@@ -310,6 +306,203 @@ export class PurchasesService {
       }
       throw error;
     }
+  }
+
+  /** Pays all or part of what is still owed. */
+  async payDebt(
+    id: string,
+    merchantId: string,
+    userId: string,
+    dto: PayPurchaseDto,
+  ) {
+    const payment = await this.preparePayment(merchantId, userId, dto);
+    const money = await this.prisma.$transaction(async (tx) => {
+      await this.wallets.lockWallets(tx, [payment.wallet]);
+      const purchase = await this.lockPurchase(tx, id, merchantId);
+      const replay = await tx.wallet_entries.findFirst({
+        where: { merchant_id: merchantId, client_ref: dto.client_ref },
+        include: { purchase_payment: true },
+      });
+      if (replay) {
+        if (
+          replay.purchase_payment?.purchase_id !== id ||
+          replay.wallet_id !== dto.wallet_id ||
+          Number(replay.amount) !== dto.amount
+        ) {
+          throw new ConflictException('client_ref has already been used');
+        }
+        return this.wallets.movementResult(tx, dto.wallet_id, replay);
+      }
+      if (purchase.cancelled_at) {
+        throw new BadRequestException('Pembelian sudah dibatalkan');
+      }
+      const payments = await this.standingPayments(tx, id);
+      const paid = payments.reduce((a, e) => a + Number(e.amount), 0);
+      const debt = round2(Number(purchase.total) - paid);
+      if (dto.amount > debt) {
+        throw new BadRequestException(
+          `Pembayaran melebihi sisa utang (${debt})`,
+        );
+      }
+      return this.pay(tx, purchase, payment, userId, dto.client_ref);
+    }, TX);
+    return this.paidResult(id, merchantId, money);
+  }
+
+  /** Undoes a purchase recorded by mistake; the purchase itself stays listed. */
+  async cancel(id: string, merchantId: string, userId: string, reason: string) {
+    if (!reason.trim()) throw new BadRequestException('Reason is required');
+    const payments = await this.standingPayments(this.prisma, id, merchantId);
+    const wallets = payments.length
+      ? await this.reversals.reversibleWallets(
+          payments,
+          merchantId,
+          await this.wallets.outletsWith('wallet.manage', merchantId, userId),
+        )
+      : [];
+
+    const costKept = await this.prisma.$transaction(async (tx) => {
+      const openSessions = await this.wallets.lockWallets(tx, wallets);
+      const purchase = await this.lockPurchase(tx, id, merchantId);
+      if (purchase.cancelled_at) {
+        throw new ConflictException('Pembelian sudah dibatalkan');
+      }
+      // A payment made or corrected since the wallets were chosen.
+      const now = await this.standingPayments(tx, id);
+      const known = new Set(payments.map((e) => e.id));
+      if (now.length !== known.size || now.some((e) => !known.has(e.id))) {
+        throw new ConflictException(
+          'Pembayaran baru saja berubah. Muat ulang lalu coba lagi.',
+        );
+      }
+      await this.reversals.reverseLocked(
+        tx,
+        payments,
+        wallets,
+        openSessions,
+        userId,
+        `Batal pembelian #${id.slice(0, 8).toUpperCase()}`,
+      );
+      const kept = await this.giveBack(tx, purchase, userId);
+      await tx.purchases.update({
+        where: { id },
+        data: {
+          cancelled_at: new Date(),
+          cancelled_by: userId,
+          cancel_reason: reason.trim(),
+          updated_by: userId,
+          updated_at: new Date(),
+        },
+      });
+      return kept;
+    }, TX);
+    return {
+      ...(await this.findOne(id, merchantId)),
+      // Products whose cost changed since, left for the user to check.
+      cost_kept: costKept,
+    };
+  }
+
+  /** Takes the goods out again and restores the cost where nothing changed it. */
+  private async giveBack(
+    tx: Prisma.TransactionClient,
+    purchase: { id: string; merchant_id: string; outlet_id: string },
+    userId: string,
+  ) {
+    const items = (
+      await tx.purchase_items.findMany({ where: { purchase_id: purchase.id } })
+    ).flatMap((item) =>
+      // A deleted product has no stock left to correct.
+      item.product_id ? [{ ...item, product_id: item.product_id }] : [],
+    );
+    const ids = items.map((item) => item.product_id);
+    await lockProducts(tx, ids, 'UPDATE');
+    const inventory = await tx.outlet_product_inventory.findMany({
+      where: { outlet_id: purchase.outlet_id, product_id: { in: ids } },
+      select: { product_id: true, stock_qty: true },
+    });
+    const stockById = new Map(
+      inventory.map((i) => [i.product_id, i.stock_qty]),
+    );
+    const short = items.filter(
+      (item) => (stockById.get(item.product_id) ?? 0) < item.qty,
+    );
+    if (short.length) {
+      const names = short.map((item) => item.product_name_snapshot).join(', ');
+      throw new BadRequestException(
+        `Stok tidak cukup untuk dibatalkan: ${names}. Barangnya sudah terjual atau berkurang.`,
+      );
+    }
+    const products = await tx.products.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, name: true, cost: true },
+    });
+    const productById = new Map(products.map((p) => [p.id, p]));
+
+    const costKept: string[] = [];
+    for (const item of items.sort((a, b) =>
+      a.product_id < b.product_id ? -1 : 1,
+    )) {
+      const product = productById.get(item.product_id)!;
+      const [before, after] = [item.cost_before, item.cost_after].map(Number);
+      if (before !== after) {
+        if (Number(product.cost) === after) {
+          await tx.products.update({
+            where: { id: product.id },
+            data: {
+              cost: before,
+              updated_by: userId,
+              updated_at: new Date(),
+            },
+          });
+        } else {
+          costKept.push(product.name);
+        }
+      }
+      await this.moveStock(tx, purchase, item.product_id, -item.qty, userId);
+    }
+    return costKept;
+  }
+
+  private async lockPurchase(
+    tx: Prisma.TransactionClient,
+    id: string,
+    merchantId: string,
+  ) {
+    await tx.$queryRaw`SELECT id FROM purchases WHERE id = ${id} FOR UPDATE`;
+    const purchase = await tx.purchases.findFirst({
+      where: { id, merchant_id: merchantId },
+    });
+    if (!purchase) throw new NotFoundException('Purchase not found');
+    return purchase;
+  }
+
+  /** Ledger entries that paid the purchase and were not corrected. */
+  private standingPayments(
+    tx: Prisma.TransactionClient,
+    purchaseId: string,
+    merchantId?: string,
+  ) {
+    return tx.wallet_entries.findMany({
+      where: {
+        merchant_id: merchantId,
+        purchase_payment: { purchase_id: purchaseId },
+        reversed_by: { is: null },
+      },
+    });
+  }
+
+  private async paidResult(
+    id: string,
+    merchantId: string,
+    money: { balance: number; negative: boolean } | null,
+  ) {
+    return {
+      ...(await this.findOne(id, merchantId)),
+      // The wallet after paying, so the app can warn about a negative one.
+      wallet_balance: money?.balance ?? null,
+      wallet_negative: money?.negative ?? false,
+    };
   }
 
   private async findReplay(
@@ -352,6 +545,7 @@ export class PurchasesService {
     purchase: { id: string; merchant_id: string; outlet_id: string },
     payment: Awaited<ReturnType<PurchasesService['preparePayment']>>,
     userId: string,
+    clientRef?: string,
   ) {
     const { wallet, amount, occurredAt } = payment;
     await this.wallets.assertNotBeforeCount(tx, [wallet], occurredAt);
@@ -365,6 +559,7 @@ export class PurchasesService {
       note: `Pembelian #${purchase.id.slice(0, 8).toUpperCase()}`,
       userId,
       occurredAt,
+      clientRef,
     }))!;
     await this.wallets.auditSessionEntry(tx, entry, userId);
     await tx.purchase_payments.create({
@@ -400,7 +595,6 @@ export class PurchasesService {
     const stockById = new Map(
       stocks.map((s) => [s.product_id, s._sum.stock_qty ?? 0]),
     );
-    const stamp = { updated_by: userId, updated_at: new Date() };
 
     for (const item of [...items].sort((a, b) =>
       a.product_id < b.product_id ? -1 : 1,
@@ -428,32 +622,50 @@ export class PurchasesService {
       if (costAfter !== costBefore) {
         await tx.products.update({
           where: { id: item.product_id },
-          data: { cost: costAfter, ...stamp },
+          data: {
+            cost: costAfter,
+            updated_by: userId,
+            updated_at: new Date(),
+          },
         });
       }
-      const inventory = await tx.outlet_product_inventory.update({
-        where: {
-          outlet_id_product_id: {
-            outlet_id: purchase.outlet_id,
-            product_id: item.product_id,
-          },
-        },
-        data: { stock_qty: { increment: item.qty }, ...stamp },
-      });
-      await tx.inventory_movements.create({
-        data: {
-          merchant_id: purchase.merchant_id,
-          outlet_id: purchase.outlet_id,
-          product_id: item.product_id,
-          change_qty: item.qty,
-          stock_after: inventory.stock_qty,
-          reason: 'purchase',
-          ref_type: 'purchase',
-          ref_id: purchase.id,
-          created_by: userId,
-          updated_by: userId,
-        },
-      });
+      await this.moveStock(tx, purchase, item.product_id, item.qty, userId);
     }
+  }
+
+  private async moveStock(
+    tx: Prisma.TransactionClient,
+    purchase: { id: string; merchant_id: string; outlet_id: string },
+    productId: string,
+    change: number,
+    userId: string,
+  ) {
+    const inventory = await tx.outlet_product_inventory.update({
+      where: {
+        outlet_id_product_id: {
+          outlet_id: purchase.outlet_id,
+          product_id: productId,
+        },
+      },
+      data: {
+        stock_qty: { increment: change },
+        updated_by: userId,
+        updated_at: new Date(),
+      },
+    });
+    await tx.inventory_movements.create({
+      data: {
+        merchant_id: purchase.merchant_id,
+        outlet_id: purchase.outlet_id,
+        product_id: productId,
+        change_qty: change,
+        stock_after: inventory.stock_qty,
+        reason: change > 0 ? 'purchase' : 'purchase_cancel',
+        ref_type: 'purchase',
+        ref_id: purchase.id,
+        created_by: userId,
+        updated_by: userId,
+      },
+    });
   }
 }

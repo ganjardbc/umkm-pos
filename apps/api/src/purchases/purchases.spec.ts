@@ -13,6 +13,8 @@ const dto = (over: object = {}) =>
     ...over,
   }) as never;
 
+jest.mock('../common/utils/lock-products');
+
 describe('purchases', () => {
   it('averages the cost, or takes the price when there is nothing to average', () => {
     expect(averageCost(10, 5000, 30, 180000)).toBe(5750);
@@ -54,6 +56,7 @@ describe('purchases', () => {
       prisma as never,
       {} as never,
       {} as never,
+      {} as never,
     );
     const refuse = (over: object, message: string) =>
       expect(service.create('m1', 'u1', dto(over))).rejects.toThrow(message);
@@ -67,5 +70,77 @@ describe('purchases', () => {
       'Total',
     );
     expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  describe('cancel', () => {
+    const run = async (stock: number, cost: number) => {
+      const tx = {
+        $queryRaw: jest.fn(),
+        purchases: {
+          findFirst: jest.fn().mockResolvedValue({ id: 'b1', outlet_id: 'o1' }),
+          update: jest.fn(),
+        },
+        wallet_entries: { findMany: jest.fn().mockResolvedValue([]) },
+        purchase_items: {
+          findMany: jest.fn().mockResolvedValue([
+            {
+              product_id: 'p1',
+              product_name_snapshot: 'Kopi',
+              qty: 30,
+              cost_before: '5000',
+              cost_after: '5750',
+            },
+          ]),
+        },
+        outlet_product_inventory: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([{ product_id: 'p1', stock_qty: stock }]),
+          update: jest.fn().mockResolvedValue({ stock_qty: stock - 30 }),
+        },
+        inventory_movements: { create: jest.fn() },
+        products: {
+          findMany: jest
+            .fn()
+            .mockResolvedValue([{ id: 'p1', name: 'Kopi', cost }]),
+          update: jest.fn(),
+        },
+      };
+      const prisma = {
+        ...tx,
+        $transaction: (work: (t: unknown) => unknown) => work(tx),
+      };
+      const service = new PurchasesService(
+        prisma as never,
+        { lockWallets: jest.fn().mockResolvedValue([]) } as never,
+        {} as never,
+        { reverseLocked: jest.fn() } as never,
+      );
+      jest.spyOn(service, 'findOne').mockResolvedValue({} as never);
+      return { tx, result: await service.cancel('b1', 'm1', 'u1', 'salah') };
+    };
+
+    it('takes the stock back and restores an untouched cost', async () => {
+      const { tx, result } = await run(40, 5750);
+      expect(tx.products.update.mock.calls[0][0].data.cost).toBe(5000);
+      expect(tx.inventory_movements.create.mock.calls[0][0].data).toMatchObject(
+        {
+          change_qty: -30,
+          stock_after: 10,
+          reason: 'purchase_cancel',
+        },
+      );
+      expect(result.cost_kept).toEqual([]);
+    });
+
+    it('leaves a cost that changed since, and says which', async () => {
+      const { tx, result } = await run(40, 6000);
+      expect(tx.products.update).not.toHaveBeenCalled();
+      expect(result.cost_kept).toEqual(['Kopi']);
+    });
+
+    it('refuses when the goods are already sold', async () => {
+      await expect(run(29, 5750)).rejects.toThrow('Kopi');
+    });
   });
 });

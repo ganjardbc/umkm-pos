@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { Prisma } from '@prisma/client';
+import type { Prisma, wallet_entries } from '@prisma/client';
 import { PrismaService } from '../database/prisma.service';
 import { REAL_COUNT, WalletsService } from './wallets.service';
 import type { EntryCategory, EntryDirection } from './wallet.constants';
@@ -58,9 +58,35 @@ export class EntryReversalService {
       merchantId,
       userId,
     );
+    const wallets = await this.reversibleWallets(originals, merchantId, scope);
+
+    return this.prisma.$transaction(async (tx) => {
+      const openSessions = await this.wallets.lockWallets(tx, wallets);
+      const reversals = await this.reverseLocked(
+        tx,
+        originals,
+        wallets,
+        openSessions,
+        userId,
+        note,
+      );
+      return this.wallets.movementResult(
+        tx,
+        found.wallet_id,
+        reversals[originals.findIndex((o) => o.id === entryId)],
+      );
+    });
+  }
+
+  /** The wallet of each entry, if the user may correct it. */
+  async reversibleWallets(
+    entries: { wallet_id: string }[],
+    merchantId: string,
+    scope: 'all' | string[],
+  ) {
     const wallets = await Promise.all(
-      originals.map((o) =>
-        this.wallets.getScopedWallet(o.wallet_id, merchantId, scope),
+      entries.map((e) =>
+        this.wallets.getScopedWallet(e.wallet_id, merchantId, scope),
       ),
     );
     const inactive = wallets.find((w) => w.is_active === false);
@@ -69,54 +95,61 @@ export class EntryReversalService {
         `${inactive.name} sudah nonaktif. Aktifkan dulu untuk mengoreksi.`,
       );
     }
+    return wallets;
+  }
 
-    return this.prisma.$transaction(async (tx) => {
-      const openSessions = await this.wallets.lockWallets(tx, wallets);
-      const done = await tx.wallet_entries.count({
-        where: { reverses_entry_id: { in: originals.map((o) => o.id) } },
-      });
-      if (done) throw new ConflictException('Catatan ini sudah dikoreksi');
-
-      let result: Prisma.PromiseReturnType<WalletsService['recordEntry']> =
-        null;
-      for (const [i, original] of originals.entries()) {
-        const countedBy = await this.countedSince(tx, wallets[i], original);
-        const shared = {
-          merchantId,
-          walletId: original.wallet_id,
-          outletId: original.outlet_id ?? undefined,
-          amount: Number(original.amount),
-          userId,
-        };
-        const reversal = (await this.wallets.recordEntry(tx, {
-          ...shared,
-          direction: opposite(original.direction),
-          category: original.category as EntryCategory,
-          categoryId: original.category_id ?? undefined,
-          note: note?.trim() || 'Koreksi',
-          reversesEntryId: original.id,
-          // Only the running session may change; a closed one stays as counted.
-          linkSession:
-            original.cash_session_id !== null &&
-            openSessions.includes(original.cash_session_id),
-        }))!;
-        await this.wallets.auditSessionEntry(tx, reversal, userId);
-        // The count already absorbed the mistake: offset it, so the balance
-        // is not corrected twice.
-        if (countedBy) {
-          await this.wallets.recordEntry(tx, {
-            ...shared,
-            direction: original.direction as EntryDirection,
-            category: countedBy,
-            note: 'Penyeimbang koreksi',
-            reversesEntryId: reversal.id,
-            linkSession: false,
-          });
-        }
-        if (original.id === entryId) result = reversal;
-      }
-      return this.wallets.movementResult(tx, found.wallet_id, result);
+  /** Writes the opposite entries; `wallets[i]` holds entry i and is locked. */
+  async reverseLocked(
+    tx: Prisma.TransactionClient,
+    originals: wallet_entries[],
+    wallets: { id: string; type: string }[],
+    openSessions: (string | null)[],
+    userId: string,
+    note?: string,
+  ) {
+    const done = await tx.wallet_entries.count({
+      where: { reverses_entry_id: { in: originals.map((o) => o.id) } },
     });
+    if (done) throw new ConflictException('Catatan ini sudah dikoreksi');
+
+    const reversals: wallet_entries[] = [];
+    for (const [i, original] of originals.entries()) {
+      const countedBy = await this.countedSince(tx, wallets[i], original);
+      const shared = {
+        merchantId: original.merchant_id,
+        walletId: original.wallet_id,
+        outletId: original.outlet_id ?? undefined,
+        amount: Number(original.amount),
+        userId,
+      };
+      const reversal = (await this.wallets.recordEntry(tx, {
+        ...shared,
+        direction: opposite(original.direction),
+        category: original.category as EntryCategory,
+        categoryId: original.category_id ?? undefined,
+        note: note?.trim() || 'Koreksi',
+        reversesEntryId: original.id,
+        // Only the running session may change; a closed one stays as counted.
+        linkSession:
+          original.cash_session_id !== null &&
+          openSessions.includes(original.cash_session_id),
+      }))!;
+      await this.wallets.auditSessionEntry(tx, reversal, userId);
+      // The count already absorbed the mistake: offset it, so the balance
+      // is not corrected twice.
+      if (countedBy) {
+        await this.wallets.recordEntry(tx, {
+          ...shared,
+          direction: original.direction as EntryDirection,
+          category: countedBy,
+          note: 'Penyeimbang koreksi',
+          reversesEntryId: reversal.id,
+          linkSession: false,
+        });
+      }
+      reversals.push(reversal);
+    }
+    return reversals;
   }
 
   /**

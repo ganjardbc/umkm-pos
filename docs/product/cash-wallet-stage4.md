@@ -1,6 +1,6 @@
 # Tahap 4: Pembelian ke supplier (API dan web merchant)
 
-Status: 4a sedang dikerjakan (tugas 1–4 selesai). Tanggal: 2026-12-31.
+Status: 4a sedang dikerjakan (tugas 1–5 selesai). Tanggal: 2026-12-31.
 Induk: [cash-wallet-plan.md](cash-wallet-plan.md). Mobile tidak termasuk.
 
 ## 1. Tujuan
@@ -102,6 +102,7 @@ Memakai **rata-rata tertimbang**.
 - Stok dikurangi sebanyak yang dibeli. Bila stok sekarang tidak cukup karena sudah terjual, pembatalan **ditolak** dan layar menyebut produknya.
 - Harga modal dikembalikan ke `cost_before` hanya bila nilainya masih sama dengan `cost_after`. Bila sudah berubah oleh pembelian lain atau diubah manual, nilainya dibiarkan dan pengguna diberi tahu untuk memeriksanya.
 - Pembelian yang dibatalkan tetap terlihat di daftar.
+- Pembelian tanpa supplier yang pembayarannya dikoreksi menjadi utang tanpa supplier. Utang itu tetap dihitung dalam total, pada baris tanpa nama supplier.
 
 ### Mencegah pencatatan ganda
 Kasir tetap bisa mencatat "Belanja stok" dari laci, tanpa mengubah stok. Bila manajer lalu mencatat pembelian yang sama sebagai lunas, uangnya keluar dua kali.
@@ -119,6 +120,7 @@ Penyesuaian stok dengan alasan "restock" tetap ada, misalnya untuk barang titipa
 | `purchase.manage` | Membatalkan dan mengubah pembelian | Owner, manager |
 
 - Membayar juga membutuhkan `wallet.create`, sama seperti mencatat pengeluaran.
+- Membatalkan pembelian yang sudah dibayar juga membutuhkan `wallet.manage` di wallet asalnya. Jadi manajer tidak bisa membatalkan pembelian yang dibayar dari rekening bersama.
 - Kasir tidak diberi akses, karena layar ini memperlihatkan harga modal.
 - Pembatasan outlet mengikuti Tahap 3: manajer satu outlet tidak melihat pembelian outlet lain dan tidak bisa membayar dari rekening bersama. Utang supplier yang dilihat manajer hanya dari outletnya.
 - Setelah migrasi izin, pengguna harus login ulang.
@@ -167,7 +169,7 @@ Menu baru **Inventori → Pembelian**.
 - [x] 2. Migrasi tabel, izin `purchase.*`, dan seeder.
 - [x] 3. API supplier dan sisa utang.
 - [x] 4. API catat, daftar, dan rincian pembelian: stok, harga modal, dan pembayaran.
-- [ ] 5. API bayar utang dan pembatalan.
+- [x] 5. API bayar utang dan pembatalan.
 - [ ] 6. Web: supplier dan daftar pembelian.
 - [ ] 7. Web: catat pembelian, rincian, bayar, batalkan.
 - [ ] 8. Pemeriksaan akhir di browser.

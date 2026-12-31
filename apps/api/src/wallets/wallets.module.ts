@@ -29,6 +29,6 @@ import { DatabaseModule } from '../database';
     CashFlowService,
     ExcelExportService,
   ],
-  exports: [WalletsService],
+  exports: [WalletsService, EntryReversalService],
 })
 export class WalletsModule {}

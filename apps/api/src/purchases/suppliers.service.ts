@@ -25,8 +25,8 @@ const FIELDS = {
 } as const;
 
 interface PayableRow {
-  supplier_id: string;
-  name: string;
+  supplier_id: string | null;
+  name: string | null;
   phone: string | null;
   is_active: number | boolean;
   purchase_count: bigint;
@@ -110,7 +110,8 @@ export class SuppliersService {
 
   /**
    * What is still owed per supplier, at the outlets the user may read. Inactive
-   * suppliers stay listed: deactivating one does not settle its debt.
+   * suppliers stay listed: deactivating one does not settle its debt. The row
+   * without a supplier is a cash purchase whose payment was corrected.
    */
   async payables(merchantId: string, userId: string, outletId?: string) {
     const scope = await this.wallets.outletsWith(
@@ -126,7 +127,7 @@ export class SuppliersService {
       outlets !== 'all' && !outlets.length
         ? []
         : await this.prisma.$queryRaw<PayableRow[]>`
-      SELECT s.id AS supplier_id, s.name, s.phone, s.is_active,
+      SELECT d.supplier_id, s.name, s.phone, s.is_active,
         COUNT(*) AS purchase_count,
         SUM(d.debt) AS debt,
         SUM(IF(d.due_on < ${businessDayKey(new Date())}, d.debt, 0)) AS overdue,
@@ -142,9 +143,9 @@ export class SuppliersService {
           ${outlets === 'all' ? Prisma.empty : Prisma.sql`AND p.outlet_id IN (${Prisma.join(outlets)})`}
         GROUP BY p.id, p.supplier_id, p.due_on, p.total
       ) d
-      JOIN suppliers s ON s.id = d.supplier_id
+      LEFT JOIN suppliers s ON s.id = d.supplier_id
       WHERE d.debt > 0
-      GROUP BY s.id, s.name, s.phone, s.is_active
+      GROUP BY d.supplier_id, s.name, s.phone, s.is_active
       ORDER BY MIN(d.due_on) IS NULL, MIN(d.due_on), s.name`;
 
     const suppliers = rows.map((row) => ({
