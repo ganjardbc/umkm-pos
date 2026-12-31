@@ -13,6 +13,7 @@ import {
   AdminOutletsQueryDto,
 } from './dto/admin-outlets.dto';
 import { createDefaultWallets } from '../../wallets/default-wallets';
+import { assignOwnersToOutlet } from '../../outlets/assign-owners';
 
 const OUTLET_MERCHANT = {
   merchants: { select: { id: true, name: true, slug: true } },
@@ -119,6 +120,11 @@ export class AdminOutletsService {
         },
       });
       await createDefaultWallets(tx, {
+        merchantId: dto.merchant_id,
+        outletId: outlet.id,
+        userId,
+      });
+      await assignOwnersToOutlet(tx, {
         merchantId: dto.merchant_id,
         outletId: outlet.id,
         userId,

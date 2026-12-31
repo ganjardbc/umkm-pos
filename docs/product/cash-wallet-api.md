@@ -149,7 +149,7 @@ Skenario uji menyeluruh, laci baru dengan kas awal Rp200.000:
 
 Hasil 2026-12-31: lint, 317 tes, dan build lolos. Semua langkah skenario cocok, dijalankan lewat API di salinan database lokal yang dimigrasi, pada outlet baru.
 
-**Temuan, sudah ada sebelum tahap ini:** `POST /outlets` tidak memberi pemilik peran di outlet baru. Pemeriksaan izin di `PermissionGuard` tetap lolos untuk `owner`, tetapi melihat kas seharusnya dan menyetujui pembatalan hanya melihat peran di outlet itu. Akibatnya pemilik diminta PIN manajer sampai perannya ditambahkan. Skenario di atas dijalankan dengan peran itu ditambahkan.
+**Peran pemilik di outlet baru (diperbaiki):** dulu `POST /outlets` tidak memberi pemilik peran di outlet baru, sehingga outlet itu tidak ada di data login, `X-Outlet-Id` ditolak, kas seharusnya tersembunyi, dan pembatalan meminta PIN. Sekarang perannya dibuat bersama outlet, dan migrasi `20261231020000_owner_roles_all_outlets` melengkapi outlet yang sudah ada. Pemilik perlu login ulang agar outlet baru muncul.
 
 ## 5. Rilis
 1. **Periksa isi database produksi.** Bila ada data nyata, berhenti dan rancang migrasi datanya lebih dulu.

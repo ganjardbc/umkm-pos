@@ -11,6 +11,7 @@ import { UpdateOutletDto } from './dto/update-outlet.dto';
 import { OutletsQueryDto } from './dto/outlets-query.dto';
 import { PaginationDto } from '../common/dto/pagination.dto';
 import { createDefaultWallets } from '../wallets/default-wallets';
+import { assignOwnersToOutlet } from './assign-owners';
 
 @Injectable()
 export class OutletsService {
@@ -116,6 +117,11 @@ export class OutletsService {
         },
       });
       await createDefaultWallets(tx, {
+        merchantId,
+        outletId: outlet.id,
+        userId,
+      });
+      await assignOwnersToOutlet(tx, {
         merchantId,
         outletId: outlet.id,
         userId,
