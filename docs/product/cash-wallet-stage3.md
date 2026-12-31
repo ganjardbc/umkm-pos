@@ -1,6 +1,6 @@
 # Tahap 3: Kas & Rekening (API dan web merchant)
 
-Status: 3a selesai, belum dirilis. 3b selesai, belum dirilis. 3c selesai kecuali pemeriksaan akhir (tugas 17). Tanggal: 2026-12-31.
+Status: 3a selesai, belum dirilis. 3b selesai, belum dirilis. 3c selesai, belum dirilis. Tanggal: 2026-12-31.
 Induk: [cash-wallet-plan.md](cash-wallet-plan.md). Mobile tidak termasuk.
 
 ## 1. Tujuan
@@ -31,7 +31,7 @@ Tahap ini dipecah tiga agar bisa dirilis satu per satu.
 | **3b** | Kategori buatan sendiri, koreksi catatan, laporan arus kas | Butuh data dan layar dari 3a |
 | **3c** | Lebih dari satu laci per outlet | Mengubah alur jualan, refund, dan buka kasir. Paling berisiko |
 
-Selama 3c belum ada, aplikasi menolak menambah wallet tunai kedua pada outlet yang sama.
+Sejak 3c, outlet boleh punya lebih dari satu wallet tunai (lihat bagian 7).
 
 ## 4. Data
 
@@ -150,8 +150,8 @@ Untuk outlet dengan dua meja kasir atau lebih, masing-masing dengan laci dan hit
 ### Yang sudah siap
 Sesi kasir, catatan uang, tutup otomatis, laporan harian, refund tunai ke laci pilihan, dan hitungan "laci buka" di dashboard sudah bekerja per laci. Tidak perlu migrasi database.
 
-### Yang masih menganggap satu laci
-| Tempat | Sekarang |
+### Yang sebelumnya menganggap satu laci
+| Tempat | Sebelum 3c |
 |---|---|
 | Kelola wallet | Menolak laci kedua |
 | Jualan dan bayar pesanan | Memakai sesi laci tujuan metode `cash`; uang tunai selalu masuk ke laci itu |
@@ -217,7 +217,16 @@ Kategori diuji 2026-12-31 di browser tanpa tampilan pada salinan database lokal:
 - [x] 14. API: laci pada jualan dan bayar, status per laci.
 - [x] 15. API: izinkan lebih dari satu laci.
 - [x] 16. Web: pilih laci di kasir, Buka/Tutup Kasir, kas laci, dashboard.
-- [ ] 17. Uji di browser: dua laci berjalan bersamaan, dan satu laci tidak berubah.
+- [x] 17. Uji di browser: dua laci berjalan bersamaan, dan satu laci tidak berubah.
+
+Diuji 2026-12-31 di browser tanpa tampilan pada salinan database lokal:
+- Outlet satu laci: tanpa pilihan laci, jualan seperti biasa.
+- Dua perangkat berjualan bersamaan di dua laci; tunai, QRIS, dan bayar pesanan tercatat di sesi yang benar.
+- Refund ke laci asal, ke laci lain, saat laci asal tutup (ditolak), dan ke laci outlet lain (ditolak).
+- Batas kas keluar per laci, tutup satu laci tanpa mengganggu laci lain, laporan harian memuat kedua sesi.
+- Outlet yang tidak mewajibkan buka kasir, laci dinonaktifkan, pindah outlet, akun manajer, lebar ponsel, tema gelap.
+
+Belum diuji: ponsel asli, pesanan dari katalog pelanggan dengan dua laci.
 
 ## 9. Selesai bila (3a dan 3b)
 | Skenario | Hasil |
