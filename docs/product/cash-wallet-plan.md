@@ -4,7 +4,7 @@ Status: SEDANG DIKERJAKAN di branch `feat/cash-wallet`, belum dirilis. Tanggal: 
 
 | Tahap | Status |
 |---|---|
-| 1. Kartu "Kasir aktif hari ini" | Belum dikerjakan |
+| 1. Kartu "Kasir aktif hari ini" | Selesai |
 | 2a. Skema, migrasi, dan API | Selesai |
 | 2b. Web merchant | Selesai |
 | 2c. Mobile | Belum dikerjakan |

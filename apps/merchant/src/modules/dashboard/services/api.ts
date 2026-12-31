@@ -191,3 +191,21 @@ export async function getDashboardData(
     throw error;
   }
 }
+
+export interface CashierToday {
+  cashier_id: string;
+  name: string;
+  total_transactions: number;
+  last_transaction_at: string;
+}
+
+/**
+ * Fetch the cashiers who took payments today at one outlet
+ */
+export async function getCashiersToday(outletId: string): Promise<CashierToday[]> {
+  const response = await api.get<{ data: CashierToday[] }>(
+    `${REPORTS_BASE_PATH}/cashiers-today`,
+    { params: { outlet_id: outletId } }
+  );
+  return response.data.data;
+}

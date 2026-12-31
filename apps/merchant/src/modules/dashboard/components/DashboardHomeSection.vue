@@ -178,6 +178,34 @@
       </div>
     </div>
 
+    <!-- Who has been selling today, with or without a cash drawer -->
+    <UiCard v-if="cashiers">
+      <div class="space-y-3">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+          Kasir aktif hari ini
+        </h2>
+
+        <p v-if="!cashiers.length" class="text-sm text-gray-500 dark:text-gray-400">
+          Belum ada transaksi hari ini.
+        </p>
+        <ul v-else class="divide-y divide-gray-100 dark:divide-gray-700">
+          <li
+            v-for="cashier in cashiers"
+            :key="cashier.cashier_id"
+            class="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0"
+          >
+            <span class="min-w-0 truncate text-sm font-semibold text-gray-900 dark:text-gray-50">
+              {{ cashier.name }}
+            </span>
+            <span class="shrink-0 text-xs text-gray-500 dark:text-gray-400">
+              {{ cashier.total_transactions }} transaksi · terakhir
+              {{ dayjs(cashier.last_transaction_at).format('HH:mm') }}
+            </span>
+          </li>
+        </ul>
+      </div>
+    </UiCard>
+
     <!-- Onboarding Steps: check per step, disappears once every step is done -->
     <UiCard v-if="hasPendingSteps">
       <div class="space-y-3">
@@ -241,7 +269,7 @@ import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 import { getCurrency } from '@umkm-pos/ui/helpers/utils';
 import { showToast } from '@umkm-pos/ui/helpers/toast';
 import { getMerchant, getOutlet, getUser, isHasPermission } from '@/helpers/auth.ts';
-import { getSalesSummary } from '@/modules/dashboard/services/api.ts';
+import { getCashiersToday, getSalesSummary, type CashierToday } from '@/modules/dashboard/services/api.ts';
 import { getListInventory } from '@/modules/stock/services/api.ts';
 import { READ as STOCK_READ } from '@/modules/stock/services/rbac.ts';
 import { PREFIX_ROUTE_PATH as PRP_STOCK } from '@/modules/stock/services/constants.ts';
@@ -402,6 +430,14 @@ const loadToday = async () => {
   };
 };
 
+const cashiers = ref<CashierToday[] | null>(null);
+
+const loadCashiers = async () => {
+  if (!outlet?.id) return;
+  // Stays hidden on failure, like the other dashboard snapshots.
+  cashiers.value = await getCashiersToday(outlet.id).catch(() => null);
+};
+
 const loadDrawer = async () => {
   if (!canCashSession.value || !outlet?.id) return;
   try {
@@ -447,6 +483,7 @@ const loadOnboardingCounts = async () => {
 
 onMounted(() => {
   loadToday();
+  loadCashiers();
   loadDrawer();
   loadOnboardingCounts();
 });

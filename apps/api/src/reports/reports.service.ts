@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import type { Response } from 'express';
 import { PrismaService } from '../database/prisma.service';
 import { QueryReportDto } from './dto/query-report.dto';
@@ -6,6 +10,7 @@ import {
   DATE_ONLY,
   businessDayKey,
   businessDayRange,
+  startOfBusinessDay,
 } from '../common/utils/business-day';
 import { CsvExportService } from '../common/services/csv-export.service';
 
@@ -43,6 +48,54 @@ export class ReportsService {
       select: { id: true },
     });
     return outlets.map((o) => o.id);
+  }
+
+  /** Who has taken payments at one outlet since 00:00 WIB, newest first. */
+  async getCashiersToday(merchantId: string, outletId?: string) {
+    if (!outletId) throw new BadRequestException('outlet_id is required');
+    await this.resolveOutletIds(merchantId, outletId);
+
+    // The ledger holds the payment time; a pay-later order's created_at does not.
+    const sales = await this.prisma.wallet_entries.findMany({
+      where: {
+        merchant_id: merchantId,
+        outlet_id: outletId,
+        category: 'penjualan',
+        occurred_at: { gte: startOfBusinessDay() },
+        transactions: { is_cancelled: false },
+      },
+      select: {
+        occurred_at: true,
+        transactions: {
+          select: { cashier_id: true, cashier: { select: { name: true } } },
+        },
+      },
+      orderBy: { occurred_at: 'desc' },
+    });
+
+    const cashiers = new Map<
+      string,
+      {
+        cashier_id: string;
+        name: string;
+        total_transactions: number;
+        last_transaction_at: Date;
+      }
+    >();
+    for (const sale of sales) {
+      const id = sale.transactions?.cashier_id;
+      if (!id) continue;
+      const row = cashiers.get(id);
+      if (row) row.total_transactions += 1;
+      else
+        cashiers.set(id, {
+          cashier_id: id,
+          name: sale.transactions?.cashier?.name ?? '-',
+          total_transactions: 1,
+          last_transaction_at: sale.occurred_at,
+        });
+    }
+    return [...cashiers.values()];
   }
 
   /** Parse optional date string; a date-only string (YYYY-MM-DD) starts at 00:00 WIB */
