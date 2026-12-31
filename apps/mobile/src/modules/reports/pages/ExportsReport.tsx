@@ -1,6 +1,4 @@
-import { File, Paths } from 'expo-file-system';
 import { Redirect } from 'expo-router';
-import * as Sharing from 'expo-sharing';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 
@@ -12,10 +10,10 @@ import { FilterChips } from '../../../components/FilterChips';
 import { Screen } from '../../../components/Screen';
 import { useAuth } from '../../../helpers/auth';
 import { lastDays, sameDay, ymd, type Range } from '../../../helpers/calendar';
+import { shareDownload, XLSX_MIME } from '../../../helpers/shareDownload';
 import { common } from '../../../styles/common';
 import { EXPORT } from '../services/rbac';
 
-const XLSX_MIME = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const CSV_MIME = 'text/csv';
 
 const PERIODS = [
@@ -100,16 +98,13 @@ export default function ExportsReport() {
     setBusyKey(item.key);
     setErrors((prev) => ({ ...prev, [item.key]: '' }));
     try {
-      if (!(await Sharing.isAvailableAsync())) {
-        throw new Error('Perangkat ini tidak mendukung berbagi file.');
-      }
       const query = `date_from=${ymd(range.from)}&date_to=${ymd(range.to)}&outlet_id=${outlet.id}`;
-      const buffer = await download(item.path(query));
-      const file = new File(Paths.cache, item.filename(ymd(new Date())));
-      if (file.exists) file.delete();
-      file.create();
-      await file.write(new Uint8Array(buffer));
-      await Sharing.shareAsync(file.uri, { mimeType: item.mimeType, dialogTitle: item.title });
+      await shareDownload(download, {
+        path: item.path(query),
+        filename: item.filename(ymd(new Date())),
+        title: item.title,
+        mimeType: item.mimeType,
+      });
     } catch (e) {
       setErrors((prev) => ({ ...prev, [item.key]: e instanceof Error ? e.message : 'Gagal mengunduh file.' }));
     } finally {

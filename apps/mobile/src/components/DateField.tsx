@@ -10,32 +10,63 @@ import { Sheet } from './Sheet';
 const DAYS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 const short = (d: Date) => d.toLocaleDateString('id-ID', { dateStyle: 'medium' });
 
-/** Single-day DatePicker ("Tanggal"). No future days. */
-export function DateField({ title, value, onChange }: { title: string; value: Date; onChange: (date: Date) => void }) {
+/** Single-day DatePicker ("Tanggal"). No future days, unless `min` is given: then any day from there on. */
+export function DateField({
+  title,
+  value,
+  onChange,
+  min,
+  showLabel,
+  onClear,
+}: {
+  title: string;
+  value: Date | null;
+  onChange: (date: Date) => void;
+  min?: Date;
+  /** Name the field above it, as in a form. */
+  showLabel?: boolean;
+  /** Makes the date optional. */
+  onClear?: () => void;
+}) {
   const [open, setOpen] = useState(false);
-  const [month, setMonth] = useState(() => startOfDay(value));
+  const [month, setMonth] = useState(() => startOfDay(value ?? new Date()));
   const move = (by: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + by, 1));
   const today = startOfDay(new Date());
-  const lastMonth = month.getFullYear() === today.getFullYear() && month.getMonth() === today.getMonth();
+  const lastMonth = !min && month.getFullYear() === today.getFullYear() && month.getMonth() === today.getMonth();
+  const label = value ? short(value) : null;
 
   return (
-    <>
+    <View style={{ gap: 8 }}>
+      {showLabel && <Text style={common.label}>{title}</Text>}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`${title}: ${short(value)}`}
+        accessibilityLabel={`${title}: ${label ?? 'belum dipilih'}`}
         onPress={() => {
-          setMonth(startOfDay(value));
+          setMonth(startOfDay(value ?? min ?? new Date()));
           setOpen(true);
         }}
         style={[common.input, common.between, { backgroundColor: colors.white }]}
       >
-        <Text style={common.message}>{short(value)}</Text>
+        <Text style={label ? common.message : common.placeholder}>{label ?? 'Pilih tanggal'}</Text>
       </Pressable>
       {open && (
         <Sheet
           title={title}
           onClose={() => setOpen(false)}
-          footer={<Button title="Batal" variant="secondary" onPress={() => setOpen(false)} />}
+          footer={
+            onClear && value ? (
+              <Button
+                title="Kosongkan"
+                variant="secondary"
+                onPress={() => {
+                  onClear();
+                  setOpen(false);
+                }}
+              />
+            ) : (
+              <Button title="Batal" variant="secondary" onPress={() => setOpen(false)} />
+            )
+          }
         >
           <View style={common.between}>
             <Button small title="‹" variant="secondary" onPress={() => move(-1)} />
@@ -49,19 +80,19 @@ export function DateField({ title, value, onChange }: { title: string; value: Da
             {monthCells(month.getFullYear(), month.getMonth()).map((day, i) => {
               if (!day) return <View key={`pad-${i}`} style={styles.cell} />;
               const selected = sameDay(day, value);
-              const future = day > today;
+              const blocked = min ? day < startOfDay(min) : day > today;
               return (
                 <Pressable
                   key={day.getTime()}
                   accessibilityRole="button"
                   accessibilityLabel={short(day)}
-                  accessibilityState={{ selected, disabled: future }}
-                  disabled={future}
+                  accessibilityState={{ selected, disabled: blocked }}
+                  disabled={blocked}
                   onPress={() => {
                     onChange(day);
                     setOpen(false);
                   }}
-                  style={[styles.cell, selected && styles.selected, future && common.disabled]}
+                  style={[styles.cell, selected && styles.selected, blocked && common.disabled]}
                 >
                   <Text style={[common.message, selected && { color: colors.white }]}>{day.getDate()}</Text>
                 </Pressable>
@@ -70,7 +101,7 @@ export function DateField({ title, value, onChange }: { title: string; value: Da
           </View>
         </Sheet>
       )}
-    </>
+    </View>
   );
 }
 

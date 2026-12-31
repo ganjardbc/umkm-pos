@@ -17,7 +17,7 @@ export const MANUAL_CATEGORIES: Record<Direction, { value: string; label: string
   ],
 };
 
-export const CATEGORY_HINTS: Record<string, string> = {
+const CATEGORY_HINTS: Record<string, string> = {
   belanja_stok: 'Untuk barang yang dijual lagi. Menjadi biaya saat barangnya terjual.',
   belanja_bahan: 'Untuk bahan yang diolah, misalnya kopi atau tepung. Langsung menjadi biaya, tanpa mengubah stok.',
 };
@@ -32,11 +32,15 @@ const LABELS: Record<string, string> = {
   koreksi: 'Koreksi',
 };
 
+/** Explains a built-in category, or a custom one by the category it is built on. */
+export const categoryHint = (value: string, custom: CustomCategory[] = []): string | undefined =>
+  CATEGORY_HINTS[custom.find((c) => c.id === value)?.base_category ?? value];
+
 export const categoryLabel = (category: string) => LABELS[category] ?? category.replace(/_/g, ' ');
 
 /** Built-in choices plus the merchant's active ones built on them; a custom one is chosen by id. */
-export function categoryOptions(custom: CustomCategory[], direction: Direction) {
-  const builtIn = MANUAL_CATEGORIES[direction];
+export function categoryOptions(custom: CustomCategory[], direction: Direction, choices = MANUAL_CATEGORIES) {
+  const builtIn = choices[direction];
   return [
     ...builtIn.map((c) => ({ id: c.value, label: c.label })),
     ...custom

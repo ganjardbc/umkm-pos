@@ -8,7 +8,7 @@ Perilaku, istilah, dan kategori sama dengan web merchant saat ini. [Dokumen web 
 
 **Termasuk:** buka/tutup kasir, kas laci, refund dari wallet lain, memilih laci bila outlet punya lebih dari satu, diskon untuk Bayar Nanti, dan setelan "Lacak proses pesanan" per outlet (bagian 2, tugas M6b).
 
-**Tidak termasuk di rilis ini:** menu "Kas & Rekening" (saldo wallet, tambah wallet, arus kas, koreksi, kelola kategori) dan Pembelian ke supplier.
+**Menyusul (2027-01-01), di luar M1–M8:** menu "Kas & Rekening" (saldo, catat, pindah dana, sesuaikan, koreksi, kelola wallet dan kategori, arus kas) dan Pembelian (catat, detail, bayar, ubah, batal, hubungkan belanja, supplier, laporan, utang jatuh tempo, riwayat harga beli). Kode di `modules/wallet` dan `modules/purchase`. `typecheck`, `check`, bundle Android, dan payload ke API lokal sudah; layar daftar dan form sudah dilihat di simulator iOS; detail, lembar isian, dan perangkat fisik belum diuji.
 
 ## 2. Perubahan layar
 

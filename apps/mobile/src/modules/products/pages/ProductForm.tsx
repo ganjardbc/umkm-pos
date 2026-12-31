@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { AlertInfo } from '../../../components/AlertInfo';
 import { Button } from '../../../components/Button';
@@ -16,6 +16,8 @@ import { useAuth } from '../../../helpers/auth';
 import { rupiah } from '../../../helpers/format';
 import { toNumber } from '../../../helpers/number';
 import { ApiError, lostAnswer } from '../../../services/api';
+import { common } from '../../../styles/common';
+import { colors } from '../../../styles/theme';
 import { OptionGroupsEditor } from '../components/OptionGroupsEditor';
 import { optionError, slugify, toOptionGroups, type OptionGroup } from '../helpers/form';
 
@@ -153,6 +155,13 @@ export default function ProductForm() {
                 {moneyField('Modal', values.cost, (d) => set({ cost: d ? Number(d) : 0 }))}
               </View>
             </View>
+            {values.price !== null && !!values.cost && (
+              <Text style={[common.muted, values.cost > values.price && { color: colors.danger }]}>
+                {values.cost > values.price
+                  ? `Modal lebih besar dari harga jual, rugi ${rupiah(values.cost - values.price)} per item.`
+                  : `Laba per item ${rupiah(values.price - values.cost)}${values.price > 0 ? ` (${Math.round(((values.price - values.cost) / values.price) * 100)}% dari harga jual)` : ''}`}
+              </Text>
+            )}
             {!id ? (
               <>
                 <View style={styles.row}>

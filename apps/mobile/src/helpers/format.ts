@@ -17,5 +17,10 @@ export function thousands(value: string | number): string {
 
 export const dateTime = (value: string) => new Date(value).toLocaleString('id-ID', { dateStyle: 'short', timeStyle: 'short' });
 
+/** A calendar date (YYYY-MM-DD...) as that local day, whatever the time zone. */
+export const localDay = (iso: string) => new Date(`${iso.slice(0, 10)}T00:00:00`);
+
+export const shortDate = (iso: string) => localDay(iso).toLocaleDateString('id-ID', { dateStyle: 'medium' });
+
 export const time = (value?: string | null) =>
   value ? new Date(value).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '-';

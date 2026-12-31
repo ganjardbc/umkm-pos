@@ -27,7 +27,13 @@ type Movement = {
 };
 
 const PAGE_SIZE = 20;
-const LABELS = Object.fromEntries([...REASONS.increase, ...REASONS.decrease].map((r) => [r.value, r.label]));
+const LABELS: Record<string, string> = {
+  ...Object.fromEntries([...REASONS.increase, ...REASONS.decrease].map((r) => [r.value, r.label])),
+  sale: 'Penjualan',
+  sale_cancel: 'Penjualan dibatalkan',
+  purchase: 'Pembelian',
+  purchase_cancel: 'Pembelian dibatalkan',
+};
 
 /** Stock movements at the active outlet. */
 export function History({ header }: { header: ReactElement }) {

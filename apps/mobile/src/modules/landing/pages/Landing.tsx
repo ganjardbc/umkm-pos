@@ -16,6 +16,9 @@ import { DASHBOARD_READ, STOCK_READ } from '../../dashboard/services/rbac';
 import { READ as MERCHANT_READ } from '../../merchants/services/rbac';
 import { READ as OUTLET_READ } from '../../outlet/services/rbac';
 import { EXPORT as REPORT_EXPORT, READ as REPORT_READ } from '../../reports/services/rbac';
+import { DueCard } from '../../purchase/components/DueCard';
+import { READ as PURCHASE_READ } from '../../purchase/services/rbac';
+import { READ as WALLET_READ } from '../../wallet/services/rbac';
 import { OpenSessionSheet } from '../../cash-session/components/OpenSessionSheet';
 import { loadDrawer } from '../../cash-session/services/api';
 import { CASH_SESSION_CREATE, CASH_SESSION_READ } from '../../cash-session/services/rbac';
@@ -167,6 +170,13 @@ export default function Home() {
       ],
     },
     {
+      title: 'Keuangan',
+      items: [
+        { show: can(WALLET_READ), label: 'Kas & Rekening', icon: 'wallet', tint: TINT.green.fg, bg: TINT.green.bg, route: '/wallets' },
+        { show: can(PURCHASE_READ), label: 'Pembelian', icon: 'shoppingBag', tint: TINT.amber.fg, bg: TINT.amber.bg, route: '/purchases' },
+      ],
+    },
+    {
       title: 'Kelola Usaha',
       items: [
         { show: can(MERCHANT_READ), label: 'Merchant', icon: 'shop', tint: TINT.purple.fg, bg: TINT.purple.bg, route: '/merchant' },
@@ -188,6 +198,8 @@ export default function Home() {
         { show: can(REPORT_READ), label: 'Penjualan', icon: 'chartLine', tint: TINT.purple.fg, bg: TINT.purple.bg, route: '/reports/sales' },
         { show: can(REPORT_READ), label: 'Outlet', icon: 'chartBar', tint: TINT.green.fg, bg: TINT.green.bg, route: '/reports/outlets' },
         { show: canDrawer, label: 'Kasir Harian', icon: 'clock', tint: TINT.amber.fg, bg: TINT.amber.bg, route: '/reports/cash-daily' },
+        { show: can(WALLET_READ), label: 'Arus Kas', icon: 'transfer', tint: TINT.brand.fg, bg: TINT.brand.bg, route: '/reports/cash-flow' },
+        { show: can(PURCHASE_READ), label: 'Pembelian', icon: 'shoppingBag', tint: TINT.slate.fg, bg: TINT.slate.bg, route: '/reports/purchases' },
         { show: can(REPORT_EXPORT), label: 'Export', icon: 'download', tint: TINT.blue.fg, bg: TINT.blue.bg, route: '/reports/exports' },
       ],
     },
@@ -376,6 +388,8 @@ export default function Home() {
         </Pressable>
         );
       })()}
+
+      <DueCard />
 
       {/* Quick Actions */}
       {(() => {

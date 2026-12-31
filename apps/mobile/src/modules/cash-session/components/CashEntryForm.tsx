@@ -13,7 +13,7 @@ import { toNumber } from '../../../helpers/number';
 import { lostAnswer } from '../../../services/api';
 import { common } from '../../../styles/common';
 import { uuid } from '../../cashier/helpers/cart';
-import { CATEGORY_HINTS, categoryOptions, categoryPayload, isTransfer, type CustomCategory, type Direction } from '../helpers/categories';
+import { categoryHint, categoryOptions, categoryPayload, isTransfer, type CustomCategory, type Direction } from '../helpers/categories';
 
 type Wallet = { id: string; name: string; type: string };
 
@@ -109,7 +109,7 @@ export function CashEntryForm({
         }}
       />
       <SelectField title="Kategori" placeholder="Pilih kategori" items={categoryOptions(custom, type)} value={category} onChange={setCategory} />
-      {!!CATEGORY_HINTS[category] && <Text style={common.muted}>{CATEGORY_HINTS[category]}</Text>}
+      {!!categoryHint(category, custom) && <Text style={common.muted}>{categoryHint(category, custom)}</Text>}
       {transfer &&
         (targets.length ? (
           <SelectField
@@ -120,7 +120,7 @@ export function CashEntryForm({
             onChange={setDestination}
           />
         ) : (
-          <ErrorText>Belum ada rekening tujuan. Tambahkan dari web, menu Kas & Rekening.</ErrorText>
+          <ErrorText>Belum ada rekening tujuan. Tambahkan di menu Kas & Rekening.</ErrorText>
         ))}
       <Field
         label="Nominal (Rp)"

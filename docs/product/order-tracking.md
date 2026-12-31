@@ -57,7 +57,7 @@ Tombol "Terima" dan "Selesai" sekarang ada di dalam stepper, jadi perlu tempat s
 - [x] 3. Web: form dan detail outlet.
 - [x] 4. Web: daftar dan detail transaksi.
 - [x] 5. Web: halaman pesanan pelanggan. Tanpa perubahan kode: halaman hanya menampilkan status saat ini, jadi otomatis mengikuti aturan server.
-- [ ] 6. Mobile: form outlet, daftar, dan detail transaksi. Digabung dengan [Tahap 2c](cash-wallet-mobile.md) supaya layar transaksi diubah sekali.
+- [x] 6. Mobile: form outlet, daftar, dan detail transaksi. Digabung dengan [Tahap 2c](cash-wallet-mobile.md) supaya layar transaksi diubah sekali.
 - [ ] 7. Pemeriksaan akhir di browser dan perangkat. Browser sudah (2027-01-01); perangkat menunggu tugas 6.
 
 Aplikasi mobile lama tetap jalan: di outlet yang setelannya mati, pesanan yang dibayar langsung tampil sebagai Selesai.

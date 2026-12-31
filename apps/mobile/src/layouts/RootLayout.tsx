@@ -93,6 +93,16 @@ function Screens() {
         <Stack.Screen name="categories/index" options={{ title: 'Kategori' }} />
         <Stack.Screen name="stock/index" options={{ title: 'Stok' }} />
         <Stack.Screen name="stock/opname" options={{ title: 'Opname' }} />
+        <Stack.Screen name="wallets/index" options={{ title: 'Kas' }} />
+        <Stack.Screen name="wallets/[id]" options={{ title: 'Detail' }} />
+        <Stack.Screen name="wallets/manage" options={{ title: 'Kelola' }} />
+        <Stack.Screen name="wallets/categories" options={{ title: 'Kategori' }} />
+        <Stack.Screen name="purchases/index" options={{ title: 'Pembelian' }} />
+        <Stack.Screen name="purchases/new" options={{ title: 'Catat' }} />
+        <Stack.Screen name="purchases/[id]" options={{ title: 'Detail' }} />
+        <Stack.Screen name="purchases/suppliers" options={{ title: 'Supplier' }} />
+        <Stack.Screen name="reports/cash-flow" options={{ title: 'Arus Kas' }} />
+        <Stack.Screen name="reports/purchases" options={{ title: 'Pembelian' }} />
         <Stack.Screen name="dashboard" options={{ title: 'Dashboard' }} />
         <Stack.Screen name="reports/sales" options={{ title: 'Penjualan' }} />
         <Stack.Screen name="reports/outlets" options={{ title: 'Outlet' }} />
