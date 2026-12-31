@@ -2,8 +2,11 @@
   <Dialog v-model:visible="visible" modal header="Batalkan Pembelian" class="w-full max-w-md" :closable="!submitting">
     <div class="space-y-3">
       <p class="text-sm text-gray-500 dark:text-gray-400">
-        Stok barang dikurangi lagi{{ purchase.paid ? `, dan ${formatCash(purchase.paid)} dikembalikan ke asalnya` : '' }}.
+        Stok barang dikurangi lagi{{ purchase.paid ? `, dan pembayaran ${formatCash(purchase.paid)} dikoreksi` : '' }}.
         Pembelian yang dibatalkan tidak bisa dipulihkan.
+      </p>
+      <p v-if="purchase.paid" class="text-sm text-gray-500 dark:text-gray-400">
+        Saldo asal uangnya naik lagi, kecuali sudah dihitung sejak pembayaran, misalnya kasirnya sudah ditutup.
       </p>
       <UiFormGroup label="Alasan" variant="vertical">
         <Textarea
