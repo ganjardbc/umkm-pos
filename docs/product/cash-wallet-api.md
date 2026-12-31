@@ -1,6 +1,6 @@
 # Tahap 2a: API untuk Kas dan Wallet
 
-Status: SEDANG DIKERJAKAN di branch `feat/cash-wallet` (A1 sampai A3 selesai). Tanggal: 2026-12-31.
+Status: SEDANG DIKERJAKAN di branch `feat/cash-wallet` (A1 sampai A4 selesai). Tanggal: 2026-12-31.
 Aturan bisnis ada di [cash-wallet-plan.md](cash-wallet-plan.md). Dokumen ini hanya mengatur cara mengerjakannya. Lanjutannya: [web merchant (2b)](cash-wallet-web-merchant.md) dan [mobile (2c)](cash-wallet-mobile.md).
 
 ## 1. Hasil yang dituju
@@ -96,12 +96,12 @@ Kerjakan berurutan kecuali disebutkan lain.
 - Daftar kasir di respons detail tidak memuat penjualan, supaya kas seharusnya tidak bisa dihitung dari daftar itu.
 - Diuji di salinan database: dari empat permintaan buka bersamaan hanya satu yang berhasil.
 
-### [ ] A4. Pembayaran
-- Bergantung pada A3. Ubah buat transaksi POS dan `payTransaction` di `transactions.service.ts`.
-- Bila sesi diwajibkan dan laci belum dibuka, tolak seperti sekarang. Pesanan bayar-nanti juga tetap membutuhkan kasir terbuka saat dibuat.
-- Tolak metode bayar yang tidak ada di `outlet_payment_wallets`. Sekarang API menerima teks apa pun.
-- Hapus pemeriksaan peserta. Simpan `cost_snapshot` di setiap item.
-- **Selesai bila:** tes mencakup tunai, non-tunai, bayar-nanti lintas sesi, Rp0, permintaan ganda, outlet tanpa sesi, dan kegagalan stok yang membatalkan catatannya.
+### [x] A4. Pembayaran
+- Penjualan POS dan pembayaran pesanan mencatat `penjualan` di wallet sesuai metode bayar, dalam transaksi database yang sama. Sesi laci dikunci di dalam transaksi itu.
+- Metode bayar di luar `outlet_payment_wallets` ditolak. `shift_id` dari aplikasi lama ditolak.
+- Pesanan katalog pelanggan kini mengecek sesi kasir, bukan shift. Status katalog tidak lagi memuat `shift_id`.
+- Harga modal disimpan di `transaction_items.cost_snapshot`.
+- Pembatalan penjualan **belum** mengurangi wallet sampai A5.
 
 ### [ ] A5. Refund
 - Bergantung pada A4. Ganti `resolveRefundShift` dengan catatan `refund` lewat `recordEntry`.

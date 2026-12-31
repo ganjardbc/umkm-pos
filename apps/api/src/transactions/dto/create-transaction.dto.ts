@@ -63,14 +63,6 @@ export class CreateTransactionDto {
   @IsUUID()
   outlet_id: string;
 
-  @ApiPropertyOptional({
-    example: '550e8400-e29b-41d4-a716-446655440041',
-    description: 'Shift ID (nullable)',
-  })
-  @IsOptional()
-  @IsUUID()
-  shift_id?: string;
-
   @ApiProperty({
     example: 'cash',
     description: 'Payment method (e.g. cash, qris, transfer)',

@@ -61,6 +61,16 @@ export class WalletsService {
   }
 
   /**
+   * Id of the drawer's open session, row-locked until the transaction ends so it
+   * cannot close while money is being added to it.
+   */
+  async lockOpenSession(tx: Prisma.TransactionClient, walletId: string) {
+    const open = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM cash_sessions WHERE open_wallet_id = ${walletId} FOR UPDATE`;
+    return open[0]?.id ?? null;
+  }
+
+  /**
    * The only way money is written to the ledger. Runs inside the caller's
    * database transaction. Returns null for a zero amount.
    */
@@ -115,13 +125,10 @@ export class WalletsService {
       throw new BadRequestException('Wallet is not active');
     }
 
-    // Row lock: a session cannot close while money is being added to it.
-    let sessionId: string | null = null;
-    if (wallet.type === 'cash' && input.linkSession !== false) {
-      const open = await tx.$queryRaw<{ id: string }[]>`
-        SELECT id FROM cash_sessions WHERE open_wallet_id = ${wallet.id} FOR UPDATE`;
-      sessionId = open[0]?.id ?? null;
-    }
+    const sessionId =
+      wallet.type === 'cash' && input.linkSession !== false
+        ? await this.lockOpenSession(tx, wallet.id)
+        : null;
 
     try {
       return await tx.wallet_entries.create({

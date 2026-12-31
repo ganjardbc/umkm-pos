@@ -9,11 +9,12 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../database/prisma.service';
 import { CreateTransactionDto } from './dto/create-transaction.dto';
 import { CancelTransactionDto } from './dto/cancel-transaction.dto';
 import { PaginationDto } from '../common/dto/pagination.dto';
-import { ShiftsService } from '../shifts/shifts.service';
+import { WalletsService } from '../wallets/wallets.service';
 import { UpdateTransactionStatusDto } from './dto/update-transaction-status.dto';
 
 // A type alias (not an interface) so it is assignable to Prisma's Json input.
@@ -58,7 +59,7 @@ export class TransactionsService {
 
   constructor(
     private prisma: PrismaService,
-    private shiftsService: ShiftsService,
+    private walletsService: WalletsService,
   ) {}
 
   async findAll(
@@ -254,7 +255,6 @@ export class TransactionsService {
         data: {
           outlet_id: orderDto.outlet_id,
           user_id: null,
-          shift_id: orderDto.shift_id ?? null,
           cashier_id: null,
           payment_method: 'pending',
           total_amount: prepared.totalAmount,
@@ -278,6 +278,7 @@ export class TransactionsService {
           product_id: item.product_id,
           product_name_snapshot: item.product_name_snapshot,
           price_snapshot: item.price_snapshot,
+          cost_snapshot: item.cost_snapshot,
           options_snapshot: item.options_snapshot ?? undefined,
           qty: item.qty,
           subtotal: item.subtotal,
@@ -354,6 +355,7 @@ export class TransactionsService {
           product_id: item.product_id,
           product_name_snapshot: item.product_name_snapshot,
           price_snapshot: item.price_snapshot,
+          cost_snapshot: item.cost_snapshot,
           options_snapshot: item.options_snapshot ?? undefined,
           qty: item.qty,
           subtotal: item.subtotal,
@@ -580,14 +582,10 @@ export class TransactionsService {
     userId: string,
   ) {
     const payNow = dto.pay_now !== false;
-    // Shift off: ignore any client shift_id and store null (no shift attached)
-    const shiftId = await this.resolveShiftIdForOutlet(
+    const outlet = await this.assertOutletBelongsToMerchant(
       dto.outlet_id,
-      dto.shift_id,
       merchantId,
     );
-    dto = { ...dto, shift_id: shiftId ?? undefined };
-    const cashierId = await this.resolveCashierForPos(dto, merchantId, userId);
     const hasDiscount = dto.discount_type != null || dto.discount_value != null;
     if (hasDiscount) {
       if (!payNow) {
@@ -621,15 +619,20 @@ export class TransactionsService {
       await this.assertTableBelongsToOutlet(tableId, dto.outlet_id, merchantId);
     }
 
+    const walletId = payNow
+      ? await this.getPaymentWalletId(dto.outlet_id, dto.payment_method)
+      : null;
+
     const result = await this.prisma.$transaction(async (tx) => {
+      // Pay-later orders also need an open drawer, as before.
+      const sessionId = await this.claimDrawer(tx, outlet, true);
       const transaction = await tx.transactions.create({
         data: {
           outlet_id: dto.outlet_id,
           table_id: tableId,
           user_id: userId,
-          shift_id: dto.shift_id ?? null,
-          paid_shift_id: payNow ? (dto.shift_id ?? null) : null,
-          cashier_id: cashierId,
+          cash_session_id: payNow ? sessionId : null,
+          cashier_id: userId,
           payment_method: payNow ? dto.payment_method : 'pending',
           total_amount: prepared.totalAmount,
           customer_id: customer?.id ?? null,
@@ -657,6 +660,7 @@ export class TransactionsService {
           product_id: item.product_id,
           product_name_snapshot: item.product_name_snapshot,
           price_snapshot: item.price_snapshot,
+          cost_snapshot: item.cost_snapshot,
           options_snapshot: item.options_snapshot ?? undefined,
           qty: item.qty,
           subtotal: item.subtotal,
@@ -665,6 +669,19 @@ export class TransactionsService {
           updated_by: userId,
         })),
       });
+
+      if (walletId) {
+        await this.walletsService.recordEntry(tx, {
+          merchantId,
+          walletId,
+          outletId: dto.outlet_id,
+          transactionId: transaction.id,
+          userId,
+          direction: 'in',
+          amount: prepared.totalAmount,
+          category: 'penjualan',
+        });
+      }
 
       if (payNow) {
         await this.applyInventorySale(
@@ -693,7 +710,6 @@ export class TransactionsService {
       cash_received?: number;
       change_amount?: number;
       is_offline?: boolean;
-      shift_id?: string;
     },
     merchantId: string,
     userId: string,
@@ -708,23 +724,14 @@ export class TransactionsService {
       throw new BadRequestException('Transaction has already been paid');
     }
 
-    const shiftRequired = await this.shiftsService.isShiftRequired(
+    const outlet = await this.assertOutletBelongsToMerchant(
       transaction.outlet_id,
       merchantId,
     );
-    if (!shiftRequired) {
-      dto = { ...dto, shift_id: undefined };
-    } else if (dto.payment_method === 'cash' && !dto.shift_id) {
-      throw new BadRequestException('shift_id is required for cash payment');
-    }
-    if (dto.shift_id) {
-      // same shift rules as POS creation: open shift, active participant, outlet of merchant
-      await this.resolveCashierForPos(
-        { shift_id: dto.shift_id, outlet_id: transaction.outlet_id } as any,
-        merchantId,
-        userId,
-      );
-    }
+    const walletId = await this.getPaymentWalletId(
+      transaction.outlet_id,
+      dto.payment_method,
+    );
 
     const itemsPayload = transaction.transaction_items
       .filter((item) => item.product_id)
@@ -751,6 +758,13 @@ export class TransactionsService {
     );
 
     await this.prisma.$transaction(async (tx) => {
+      // Only cash needs an open drawer; other payments join it when there is one.
+      const sessionId = await this.claimDrawer(
+        tx,
+        outlet,
+        dto.payment_method === 'cash',
+      );
+
       // Claim the pending row first: of two concurrent pay calls only one may deduct stock.
       const claimed = await tx.transactions.updateMany({
         where: {
@@ -763,7 +777,7 @@ export class TransactionsService {
           cash_received: prepared.cashReceived,
           change_amount: prepared.changeAmount,
           is_offline: dto.is_offline ?? false,
-          paid_shift_id: dto.shift_id ?? null,
+          cash_session_id: sessionId,
           cashier_id: userId,
           updated_by: userId,
           updated_at: new Date(),
@@ -772,6 +786,17 @@ export class TransactionsService {
       if (claimed.count !== 1) {
         throw new ConflictException('Transaction has already been paid');
       }
+
+      await this.walletsService.recordEntry(tx, {
+        merchantId,
+        walletId,
+        outletId: transaction.outlet_id,
+        transactionId: transaction.id,
+        userId,
+        direction: 'in',
+        amount: Number(transaction.total_amount),
+        category: 'penjualan',
+      });
 
       await this.applyInventorySale(
         tx,
@@ -868,6 +893,7 @@ export class TransactionsService {
       qty: number;
       subtotal: number;
       stock_after: number;
+      cost_snapshot: number | null;
       customer_note?: string;
       options_snapshot?: ItemOptionSnapshot[];
     }> = [];
@@ -924,6 +950,7 @@ export class TransactionsService {
         qty: item.qty,
         subtotal,
         stock_after: stockAfter,
+        cost_snapshot: product.cost == null ? null : Number(product.cost),
         customer_note: item.customer_note,
         options_snapshot: optionsSnapshot.length ? optionsSnapshot : undefined,
       });
@@ -1198,54 +1225,41 @@ export class TransactionsService {
     return { cashReceived, changeAmount };
   }
 
-  /** Required: shift_id mandatory (400 if missing). Off: always null. */
-  private async resolveShiftIdForOutlet(
-    outletId: string,
-    shiftId: string | undefined,
-    merchantId: string,
+  /**
+   * Session a sale belongs to, locked for the rest of the database transaction.
+   * Null when the outlet does not use drawer sessions, or none is open and the
+   * payment does not need one.
+   */
+  private async claimDrawer(
+    tx: Prisma.TransactionClient,
+    outlet: { id: string; shift_required: boolean },
+    needed: boolean,
   ) {
-    const required = await this.shiftsService.isShiftRequired(
-      outletId,
-      merchantId,
-    );
-    if (!required) return null;
-    if (!shiftId) {
-      throw new BadRequestException(
-        'shift_id is required for POS transactions',
-      );
+    // shortcut: reads shift_required until the column is renamed (A8).
+    if (!outlet.shift_required) return null;
+    const mapping = await tx.outlet_payment_wallets.findFirst({
+      where: { outlet_id: outlet.id, payment_method: 'cash' },
+    });
+    const sessionId = mapping
+      ? await this.walletsService.lockOpenSession(tx, mapping.wallet_id)
+      : null;
+    if (!sessionId && needed) {
+      throw new BadRequestException('Kasir belum dibuka');
     }
-    return shiftId;
+    return sessionId;
   }
 
-  private async resolveCashierForPos(
-    dto: CreateTransactionDto,
-    merchantId: string,
-    userId: string,
-  ) {
-    if (!dto.shift_id) return userId;
-
-    try {
-      await this.shiftsService.validateShiftOpen(dto.shift_id);
-    } catch (error) {
-      if (error instanceof NotFoundException) {
-        throw new BadRequestException(
-          'Shift is not available for transactions',
-        );
-      }
-      throw error;
+  /** The wallet that receives a payment method at this outlet. */
+  private async getPaymentWalletId(outletId: string, paymentMethod: string) {
+    const mapping = await this.prisma.outlet_payment_wallets.findFirst({
+      where: { outlet_id: outletId, payment_method: paymentMethod },
+    });
+    if (!mapping) {
+      throw new BadRequestException(
+        `Payment method "${paymentMethod}" is not available at this outlet`,
+      );
     }
-
-    const isActiveParticipant = await this.shiftsService.isActiveParticipant(
-      dto.shift_id,
-      userId,
-    );
-
-    if (!isActiveParticipant) {
-      throw new ForbiddenException('User is not a participant in this shift');
-    }
-
-    await this.assertOutletBelongsToMerchant(dto.outlet_id, merchantId);
-    return userId;
+    return mapping.wallet_id;
   }
 
   private async applyInventorySale(

@@ -2,10 +2,10 @@ import { Module } from '@nestjs/common';
 import { TransactionsService } from './transactions.service';
 import { TransactionsController } from './transactions.controller';
 import { DatabaseModule } from '../database';
-import { ShiftsModule } from '../shifts/shifts.module';
+import { WalletsModule } from '../wallets/wallets.module';
 
 @Module({
-  imports: [DatabaseModule, ShiftsModule],
+  imports: [DatabaseModule, WalletsModule],
   controllers: [TransactionsController],
   providers: [TransactionsService],
   exports: [TransactionsService],

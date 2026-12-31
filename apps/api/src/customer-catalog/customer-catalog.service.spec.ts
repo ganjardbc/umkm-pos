@@ -10,7 +10,7 @@ describe('CustomerCatalogService', () => {
 
   const mockPrisma = {
     outlets: { findFirst: jest.fn() },
-    shifts: { findFirst: jest.fn() },
+    cash_sessions: { findFirst: jest.fn() },
     customer_sessions: { findFirst: jest.fn() },
     transactions: { findFirst: jest.fn() },
     products: { findMany: jest.fn(), count: jest.fn() },
@@ -61,11 +61,10 @@ describe('CustomerCatalogService', () => {
       shift_required: false,
     });
 
-    await service.createOrder('token', { ...dto, shift_id: 'client-shift' });
+    await service.createOrder('token', dto);
 
-    expect(mockPrisma.shifts.findFirst).not.toHaveBeenCalled();
-    const arg = mockTransactions.createCatalogOrder.mock.calls[0][0];
-    expect(arg.shift_id ?? null).toBeNull();
+    expect(mockPrisma.cash_sessions.findFirst).not.toHaveBeenCalled();
+    expect(mockTransactions.createCatalogOrder).toHaveBeenCalled();
   });
 
   // AC-9
@@ -87,7 +86,7 @@ describe('CustomerCatalogService', () => {
       id: 'outlet-1',
       shift_required: true,
     });
-    mockPrisma.shifts.findFirst.mockResolvedValue(null);
+    mockPrisma.cash_sessions.findFirst.mockResolvedValue(null);
 
     await expect(service.createOrder('token', dto)).rejects.toThrow(
       BadRequestException,
@@ -95,18 +94,16 @@ describe('CustomerCatalogService', () => {
     expect(mockTransactions.createCatalogOrder).not.toHaveBeenCalled();
   });
 
-  it('shift on + open shift: order carries the shift id', async () => {
+  it('shift on + open drawer: order is created', async () => {
     mockPrisma.outlets.findFirst.mockResolvedValue({
       id: 'outlet-1',
       shift_required: true,
     });
-    mockPrisma.shifts.findFirst.mockResolvedValue({ id: 'shift-1' });
+    mockPrisma.cash_sessions.findFirst.mockResolvedValue({ id: 'session-1' });
 
     await service.createOrder('token', dto);
 
-    expect(mockTransactions.createCatalogOrder.mock.calls[0][0].shift_id).toBe(
-      'shift-1',
-    );
+    expect(mockTransactions.createCatalogOrder).toHaveBeenCalled();
   });
 
   it('getShiftStatus includes shift_required', async () => {
@@ -114,12 +111,11 @@ describe('CustomerCatalogService', () => {
       id: 'outlet-1',
       shift_required: false,
     });
-    mockPrisma.shifts.findFirst.mockResolvedValue(null);
+    mockPrisma.cash_sessions.findFirst.mockResolvedValue(null);
 
     await expect(service.getShiftStatus('outlet-1')).resolves.toEqual({
       shift_required: false,
       is_open: false,
-      shift_id: null,
       status: 'closed',
     });
   });
