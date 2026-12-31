@@ -66,6 +66,7 @@ export class ReportsService {
       },
       select: {
         occurred_at: true,
+        amount: true,
         transactions: {
           select: { cashier_id: true, cashier: { select: { name: true } } },
         },
@@ -79,6 +80,7 @@ export class ReportsService {
         cashier_id: string;
         name: string;
         total_transactions: number;
+        total_sales: number;
         last_transaction_at: Date;
       }
     >();
@@ -86,12 +88,15 @@ export class ReportsService {
       const id = sale.transactions?.cashier_id;
       if (!id) continue;
       const row = cashiers.get(id);
-      if (row) row.total_transactions += 1;
-      else
+      if (row) {
+        row.total_transactions += 1;
+        row.total_sales += Number(sale.amount);
+      } else
         cashiers.set(id, {
           cashier_id: id,
           name: sale.transactions?.cashier?.name ?? '-',
           total_transactions: 1,
+          total_sales: Number(sale.amount),
           last_transaction_at: sale.occurred_at,
         });
     }

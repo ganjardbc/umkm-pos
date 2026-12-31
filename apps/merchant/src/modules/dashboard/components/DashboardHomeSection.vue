@@ -184,26 +184,36 @@
     <!-- Who has been selling today, with or without a cash drawer -->
     <UiCard v-if="cashiers">
       <div class="space-y-3">
-        <h2 class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-          Kasir aktif hari ini
-        </h2>
+        <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <h2 class="text-base font-bold text-gray-900 dark:text-gray-50">Kasir aktif hari ini</h2>
+          <p class="text-xs text-gray-500 dark:text-gray-400 tabular-nums">
+            {{ cashiers.length }} kasir · {{ cashierSales }} transaksi
+          </p>
+        </div>
 
-        <p v-if="!cashiers.length" class="text-sm text-gray-500 dark:text-gray-400">
-          Belum ada transaksi hari ini.
-        </p>
-        <ul v-else class="divide-y divide-gray-100 dark:divide-gray-700">
+        <ul class="divide-y divide-gray-100 dark:divide-gray-800">
+          <!-- The figures line up as columns, and drop below the name on phones -->
           <li
-            v-for="cashier in cashiers"
+            v-for="cashier in cashierRows"
             :key="cashier.cashier_id"
-            class="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0"
+            class="flex flex-wrap items-center gap-x-3 gap-y-3 py-3 first:pt-0 last:pb-0"
           >
-            <span class="min-w-0 truncate text-sm font-semibold text-gray-900 dark:text-gray-50">
+            <div
+              aria-hidden="true"
+              class="w-10 h-10 shrink-0 rounded-full bg-primary-50 dark:bg-primary-900 flex items-center justify-center font-bold text-primary dark:text-primary-200"
+            >
+              {{ cashier.name.trim().charAt(0).toUpperCase() }}
+            </div>
+            <div class="min-w-0 flex-1 truncate text-sm font-bold text-gray-900 dark:text-gray-50" :title="cashier.name">
               {{ cashier.name }}
-            </span>
-            <span class="shrink-0 text-xs text-gray-500 dark:text-gray-400">
-              {{ cashier.total_transactions }} transaksi · terakhir
-              {{ dayjs(cashier.last_transaction_at).format('HH:mm') }}
-            </span>
+            </div>
+
+            <dl class="grid w-full grid-cols-2 gap-3 sm:w-auto sm:grid-cols-[6rem_9rem_9rem_5rem] sm:text-right tabular-nums">
+              <div v-for="stat in cashierStats(cashier)" :key="stat.label">
+                <dt class="text-[11px] text-gray-500 dark:text-gray-400">{{ stat.label }}</dt>
+                <dd class="text-sm font-bold text-gray-900 dark:text-gray-50">{{ stat.value }}</dd>
+              </div>
+            </dl>
           </li>
         </ul>
       </div>
@@ -449,6 +459,25 @@ const loadToday = async () => {
 };
 
 const cashiers = ref<CashierToday[] | null>(null);
+
+const cashierSales = computed(() =>
+  (cashiers.value ?? []).reduce((sum, c) => sum + c.total_transactions, 0),
+);
+// Before the first sale a blank row keeps the card's shape.
+const cashierRows = computed(() =>
+  cashiers.value?.length
+    ? cashiers.value
+    : [{ cashier_id: '-', name: '-', total_transactions: 0, total_sales: 0, last_transaction_at: '' }],
+);
+const cashierStats = (cashier: CashierToday) => {
+  const count = cashier.total_transactions;
+  return [
+    { label: 'Transaksi', value: count },
+    { label: 'Penjualan', value: formatCash(cashier.total_sales) },
+    { label: 'Rata-rata', value: formatCash(count ? cashier.total_sales / count : 0) },
+    { label: 'Terakhir', value: cashier.last_transaction_at ? dayjs(cashier.last_transaction_at).format('HH:mm') : '-' },
+  ];
+};
 
 const loadCashiers = async () => {
   if (!outlet?.id) return;

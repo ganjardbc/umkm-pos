@@ -196,6 +196,7 @@ export interface CashierToday {
   cashier_id: string;
   name: string;
   total_transactions: number;
+  total_sales: number;
   last_transaction_at: string;
 }
 
