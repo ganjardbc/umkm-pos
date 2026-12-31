@@ -77,7 +77,12 @@ export class WalletsService {
    * Active wallets the user may read, with their ledger balance. PermissionGuard
    * cannot scope a list or a merchant-level wallet, so it is done here.
    */
-  async findBalances(merchantId: string, userId: string, outletId?: string) {
+  async findBalances(
+    merchantId: string,
+    userId: string,
+    outletId?: string,
+    includeInactive = false,
+  ) {
     const scope = await this.outletsWith('wallet.read', merchantId, userId);
     if (outletId && scope !== 'all' && !scope.includes(outletId)) {
       throw new ForbiddenException('You do not have access to this outlet');
@@ -85,7 +90,7 @@ export class WalletsService {
     const wallets = await this.prisma.wallets.findMany({
       where: {
         merchant_id: merchantId,
-        is_active: true,
+        ...(!includeInactive && { is_active: true }),
         // Only an owner sees merchant-level wallets (no outlet).
         ...(outletId
           ? {
@@ -101,6 +106,7 @@ export class WalletsService {
         name: true,
         type: true,
         outlet_id: true,
+        is_active: true,
         outlets: { select: { name: true } },
       },
       orderBy: [{ type: 'desc' }, { name: 'asc' }],
@@ -173,7 +179,7 @@ export class WalletsService {
     };
   }
 
-  private async getScopedWallet(
+  async getScopedWallet(
     walletId: string,
     merchantId: string,
     scope: 'all' | string[],
@@ -194,7 +200,7 @@ export class WalletsService {
   }
 
   /** Outlets where the user holds the permission; an owner holds it everywhere. */
-  private async outletsWith(
+  async outletsWith(
     permission: string,
     merchantId: string,
     userId: string,
@@ -373,7 +379,7 @@ export class WalletsService {
    * Locks drawers' open sessions, then the wallet rows, each in id order so two
    * opposite transfers cannot deadlock. Returns the open session ids.
    */
-  private async lockWallets(
+  async lockWallets(
     tx: Prisma.TransactionClient,
     wallets: { id: string; type: string }[],
   ) {

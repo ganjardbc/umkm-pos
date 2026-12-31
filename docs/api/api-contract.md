@@ -211,6 +211,9 @@ GET    /wallets/balances?outlet_id=                   — saldo wallet (wallet.r
 GET    /wallets/:id/entries?date_from&date_to&page&limit — riwayat wallet, terbaru dulu (wallet.read)
 POST   /wallets/:id/movements                        — pemasukan, pengeluaran, pindah dana (wallet.create)
 POST   /wallets/:id/adjust                           — isi saldo sebenarnya: saldo awal atau penyesuaian (wallet.create)
+POST   /wallets, PATCH /wallets/:id                  — tambah, ubah, nonaktifkan wallet (wallet.manage)
+GET    /outlets/:outlet_id/payment-wallets           — tujuan tiap metode bayar (wallet.manage)
+PUT    /outlets/:outlet_id/payment-wallets           — {methods:[{payment_method, wallet_id}]}, hanya yang dikirim berubah
 ```
 
 Izinnya `cash_session.create`, `.read`, `.update`, dan `.view_expected`. Bentuk permintaan, kategori, dan aturannya ada di [cash-wallet-api.md](../product/cash-wallet-api.md) dan [cash-wallet-plan.md](../product/cash-wallet-plan.md).

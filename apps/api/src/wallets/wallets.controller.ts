@@ -3,12 +3,15 @@ import {
   Controller,
   Get,
   Param,
+  Patch,
   Post,
   Query,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { WalletsService } from './wallets.service';
+import { WalletManageService } from './wallet-manage.service';
+import { CreateWalletDto, UpdateWalletDto } from './dto/wallet-manage.dto';
 import { FindWalletsDto } from './dto/find-wallets.dto';
 import { RecordCashEntryDto } from './dto/record-cash-entry.dto';
 import { WalletBalancesDto, WalletEntriesDto } from './dto/wallet-queries.dto';
@@ -27,7 +30,33 @@ import { PermissionGuard } from '../common/guards/permission.guard';
 @UseGuards(PermissionGuard)
 @OutletFrom('wallets')
 export class WalletsController {
-  constructor(private readonly walletsService: WalletsService) {}
+  constructor(
+    private readonly walletsService: WalletsService,
+    private readonly manage: WalletManageService,
+  ) {}
+
+  @Post()
+  @RequirePermission('wallet.manage')
+  @ApiOperation({ summary: 'Add a wallet' })
+  create(
+    @Body() dto: CreateWalletDto,
+    @CurrentUser('merchant_id') merchantId: string,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.manage.create(merchantId, userId, dto);
+  }
+
+  @Patch(':id')
+  @RequirePermission('wallet.manage')
+  @ApiOperation({ summary: 'Rename, retype or deactivate a wallet' })
+  update(
+    @Param('id') id: string,
+    @Body() dto: UpdateWalletDto,
+    @CurrentUser('merchant_id') merchantId: string,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.manage.update(id, merchantId, userId, dto);
+  }
 
   @Get()
   @RequirePermission('cash_session.read', 'transaction.cancel')
@@ -51,6 +80,7 @@ export class WalletsController {
       merchantId,
       userId,
       query.outlet_id,
+      query.include_inactive === 'true',
     );
   }
 

@@ -1,5 +1,7 @@
 export const PAYMENT_METHODS = ['cash', 'qris', 'e-wallet', 'debit'] as const;
 
+export const WALLET_TYPES = ['cash', 'bank', 'ewallet'] as const;
+
 export type EntryDirection = 'in' | 'out';
 
 /** Which way each category may move money, and whether it counts toward profit. */
