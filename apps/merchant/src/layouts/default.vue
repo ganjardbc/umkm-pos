@@ -17,7 +17,7 @@
       />
     </template>
 
-    <template v-if="showShiftFooter" #sidebar-footer="{ isCollapsed, navigate }">
+    <template v-if="showCashFooter" #sidebar-footer="{ isCollapsed, navigate }">
       <UiSidebarShiftStatus
         :is-collapsed="isCollapsed"
         @navigate="navigate"
@@ -34,10 +34,6 @@
           :login-path="PRP_AUTH"
           :profile-path="PRP_PROFILE"
           :is-collapsed="isCollapsed"
-          :status-tag="shiftRequired ? {
-            severity: isUserInShift ? 'success' : 'secondary',
-            value: isUserInShift ? 'Bertugas' : 'Tidak Bertugas',
-          } : null"
           @navigate="navigate"
         >
           <template #actions="{ close }">
@@ -76,7 +72,7 @@
 </template>
 
 <script lang="ts" setup>
-import { onMounted, computed, watch } from "vue";
+import { onMounted, computed } from "vue";
 import { useRoute } from 'vue-router';
 import { storeToRefs } from 'pinia';
 
@@ -96,11 +92,10 @@ import { canInstall, installApp } from '@/helpers/pwa.ts';
 import menus from '@/services/menus.ts';
 import { getOutlet, isHasPermission } from '@/helpers/auth.ts';
 import { useAuthStore } from '@/modules/auth/stores/index.ts';
-import { useShift } from '@/modules/cash-session/composables/useShift.ts';
-import { getOutletShift } from '@/modules/cash-session/services/api.ts';
+import { useCashSession } from '@/modules/cash-session/composables/useCashSession.ts';
 import { PREFIX_ROUTE_PATH as PRP_AUTH } from '@/modules/auth/services/constants.ts';
 import { PREFIX_ROUTE_PATH as PRP_PROFILE } from '@/modules/profile/services/constants.ts';
-import { READ as SHIFT_READ } from '@/modules/cash-session/services/rbac.ts';
+import { READ as CASH_SESSION_READ } from '@/modules/cash-session/services/rbac.ts';
 
 const route = useRoute();
 const isBack = computed(() => Boolean(route.meta.isBack));
@@ -115,8 +110,8 @@ const showPageTitle = computed(() => {
     || name === 'profile'
     || name === 'notification'
     || name === 'cash-session'
-    || name === 'shift-history'
-    || name === 'shift-cash'
+    || name === 'cash-session-history'
+    || name === 'cash-session-cash'
     || name === 'stock-opname'
   ) return false;
   if (/(?:-create|-edit|-detail)$/.test(name)) return false;
@@ -132,44 +127,12 @@ const { initializeTheme } = useDarkMode();
 const authStore = useAuthStore();
 const { deviceType } = storeToRefs(authStore);
 
-// Computed for Shift
-const {
-  isUserInShift,
-  shiftRequired,
-  fetchShiftSetting,
-  fetchShift,
-  fetchShiftParticipants,
-} = useShift();
+const { cashSessionRequired, load } = useCashSession();
 
-const showShiftFooter = computed(() => shiftRequired.value && isHasPermission(SHIFT_READ));
-
-const fetchOutletShift = async () => {
-  fetchShiftSetting(outlet.id);
-  try {
-    const response = await getOutletShift(outlet.id);
-    const shiftData = response?.data?.data || {};
-    if (shiftData?.id) {
-      await fetchShift({ shiftId: shiftData.id });
-      await fetchShiftParticipants({ shiftId: shiftData.id });
-    }
-  } catch (error) {
-    console.error('Failed to fetch outlet shift:', error);
-  }
-};
-
-// Watch for outlet changes
-watch(
-  () => outlet?.id,
-  (newOutletId) => {
-    if (newOutletId) {
-      fetchOutletShift();
-    }
-  },
-  { immediate: true },
-);
+const showCashFooter = computed(() => cashSessionRequired.value && isHasPermission(CASH_SESSION_READ));
 
 onMounted(() => {
   initializeTheme();
-  fetchOutletShift();
+  if (isHasPermission(CASH_SESSION_READ)) load(outlet?.id);
 });
 </script>

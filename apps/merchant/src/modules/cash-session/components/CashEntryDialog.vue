@@ -31,24 +31,34 @@
       </UiFormGroup>
       <UiFormGroup label="Kategori" variant="vertical">
         <Select
-          v-model="reasonCode"
+          v-model="category"
           :options="codeOptions"
           option-label="label"
           option-value="value"
-          show-clear
           fluid
           :disabled="submitting"
-          placeholder="Pilih kategori (opsional)"
+          placeholder="Pilih kategori"
         />
       </UiFormGroup>
-      <UiFormGroup label="Alasan" variant="vertical">
+      <UiFormGroup v-if="category === 'pindah_dana'" label="Rekening Tujuan" variant="vertical">
+        <Select
+          v-model="destinationId"
+          :options="destinations"
+          option-label="name"
+          option-value="id"
+          fluid
+          :disabled="submitting"
+          placeholder="Pilih rekening"
+        />
+      </UiFormGroup>
+      <UiFormGroup label="Catatan" variant="vertical">
         <Textarea
-          v-model="reason"
+          v-model="note"
           rows="3"
           maxlength="255"
           fluid
           :disabled="submitting"
-          placeholder="Alasan wajib diisi, kecuali kategori dipilih"
+          placeholder="Catatan (opsional)"
         />
       </UiFormGroup>
       <Message v-if="errorMessage" severity="error" size="small">
@@ -70,7 +80,7 @@
           label="Simpan"
           fluid
           :loading="submitting"
-          :disabled="submitting || !amount || !finalReason"
+          :disabled="submitting || !isComplete"
           @click="onSubmit"
         />
       </div>
@@ -81,12 +91,25 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { getErrorMessage } from '@umkm-pos/ui/helpers/utils';
+import { getWallets } from '@/modules/cash-session/services/api.ts';
+import { MANUAL_CATEGORIES } from '@/modules/cash-session/services/categories.ts';
+import { uuid } from '@/modules/cashier/helpers/cart.ts';
+
+type Entry = {
+  direction: 'in' | 'out';
+  category: string;
+  amount: number;
+  note?: string;
+  to_wallet_id?: string;
+  client_ref: string;
+};
 
 const props = defineProps<{
+  outletId: string;
   // Preselected type when the dialog opens (default: Kas Masuk).
   initialType?: 'in' | 'out';
   // Calls the API. Rejects => error shown, dialog stays open with inputs kept.
-  submit: (data: { type: 'in' | 'out'; amount: number; reason: string; reason_code?: string }) => Promise<any>;
+  submit: (data: Entry) => Promise<any>;
 }>();
 
 const emit = defineEmits<{ (e: 'saved'): void }>();
@@ -100,56 +123,57 @@ const typeOptions = [
 
 const type = ref<'in' | 'out'>('in');
 const amount = ref<number | null>(null);
-const reason = ref('');
-const reasonCode = ref<string | null>(null);
-
-// Codes match the API's shift-cash.constants.ts.
-const CODE_OPTIONS = {
-  in: [
-    { label: 'Modal tambahan', value: 'modal_tambahan' },
-    { label: 'Uang kembalian', value: 'kembalian' },
-    { label: 'Lainnya', value: 'lainnya' },
-  ],
-  out: [
-    { label: 'Beli bahan', value: 'beli_bahan' },
-    { label: 'Biaya operasional', value: 'operasional' },
-    { label: 'Setoran ke pemilik', value: 'setoran_pemilik' },
-    { label: 'Lainnya', value: 'lainnya' },
-  ],
-};
-const codeOptions = computed(() => CODE_OPTIONS[type.value]);
-// Typed text wins; otherwise a specific category's label stands in as the reason.
-const finalReason = computed(() => {
-  if (reason.value.trim()) return reason.value.trim();
-  const picked = codeOptions.value.find((o) => o.value === reasonCode.value);
-  return picked && picked.value !== 'lainnya' ? picked.label : '';
-});
+const category = ref<string | null>(null);
+const note = ref('');
+const destinationId = ref<string | null>(null);
+const destinations = ref<{ id: string; name: string; type: string }[]>([]);
+const codeOptions = computed(() => MANUAL_CATEGORIES[type.value]);
+const isComplete = computed(
+  () => Boolean(amount.value && category.value) && (category.value !== 'pindah_dana' || Boolean(destinationId.value)),
+);
 const submitting = ref(false);
 const errorMessage = ref('');
+let clientRef = '';
 
 // Reset only when opening, so a failed submit keeps the inputs.
 watch(visible, (v) => {
   if (v) {
     type.value = props.initialType ?? 'in';
     amount.value = null;
-    reason.value = '';
-    reasonCode.value = null;
+    category.value = null;
+    note.value = '';
+    destinationId.value = null;
     errorMessage.value = '';
   }
 });
-// A code of the other type would be rejected as meaningless: reset when the type changes.
-watch(type, () => { reasonCode.value = null; });
+// A category of the other direction would be rejected.
+watch(type, () => { category.value = null; });
+// Retrying the same entry keeps its ref (recorded once); changing it is a new entry.
+watch([visible, type, amount, category, note, destinationId], () => { clientRef = uuid(); });
+
+watch(category, async (value) => {
+  if (value !== 'pindah_dana') return;
+  try {
+    const response = await getWallets(props.outletId);
+    destinations.value = (response?.data?.data || []).filter((w: any) => w.type !== 'cash');
+    destinationId.value = destinations.value[0]?.id ?? null;
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error) || 'Daftar rekening gagal dimuat';
+  }
+});
 
 const onSubmit = async () => {
-  if (!amount.value || !finalReason.value || submitting.value) return;
+  if (!isComplete.value || submitting.value) return;
   submitting.value = true;
   errorMessage.value = '';
   try {
     await props.submit({
-      type: type.value,
-      amount: amount.value,
-      reason: finalReason.value,
-      ...(reasonCode.value ? { reason_code: reasonCode.value } : {}),
+      direction: type.value,
+      category: category.value!,
+      amount: amount.value!,
+      note: note.value.trim() || undefined,
+      to_wallet_id: category.value === 'pindah_dana' ? destinationId.value! : undefined,
+      client_ref: clientRef,
     });
     visible.value = false;
     emit('saved');

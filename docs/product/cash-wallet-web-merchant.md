@@ -1,6 +1,6 @@
 # Tahap 2b: Web Merchant untuk Kas dan Wallet
 
-Status: DIKERJAKAN (W1 selesai). Tanggal: 2026-12-31.
+Status: DIKERJAKAN (W1 sampai W4 selesai). Tanggal: 2026-12-31.
 Aturan bisnis: [cash-wallet-plan.md](cash-wallet-plan.md). Kontrak API: [cash-wallet-api.md](cash-wallet-api.md). Path di bawah relatif terhadap `apps/merchant/src`.
 
 ## 1. Hasil yang dituju
@@ -32,21 +32,21 @@ Mulai setelah kontrak API disepakati. Uji akhir membutuhkan 2a selesai.
 - Pindahkan `modules/shift` ke `modules/cash-session`. Sesuaikan route, konstanta, izin, menu, dan path di skrip `check` pada `package.json`.
 - Ganti isi `services/api.ts` dengan endpoint baru. Hapus fungsi peserta, serah terima, metrik, setelan outlet, dan `getLastClosingCash`.
 - **Selesai bila:** tidak ada lagi pemanggilan `/api/v1/shifts`.
-- **Catatan:** setelah W1, build web merchant gagal dengan sengaja sampai W4, karena layar lama masih memanggil fungsi yang sudah dihapus. Nama file dan komponen di dalam modul diganti di W2–W7.
+- **Catatan:** build web merchant sempat gagal setelah W1 dan hijau lagi setelah W4. Sisa nama file `Shift*` diganti di W7.
 
-### [ ] W2. State kasir
+### [x] W2. State kasir
 - Bergantung pada W1. Ganti `useShift` menjadi `useCashSession`, bersumber dari satu panggilan `/active`.
 - Sisakan: sesi aktif, `cash_session_required`, kas akhir terakhir, `suggested_opening_cash` (untuk mengisi kas awal), `previous_uncounted`, dan satu nilai `canSell`.
 - Bila status gagal dimuat, tampilkan "Coba Lagi". Jangan menganggap kasir terbuka.
 - **Selesai bila:** state peserta, serah terima, dan metrik sudah tidak ada.
 
-### [ ] W3. Layar kasir
+### [x] W3. Layar kasir
 - Bergantung pada W2. Ubah `modules/cashier`: `pages/index.vue`, `Cart.vue`, `Product.vue`, `OpenShift.vue`, `ShiftBar.vue`, `helpers/cart.ts`, dan `helpers/cart.check.ts`.
 - Hapus `shift_id` dari permintaan dan mode "dipakai orang lain".
 - Bila sesi ditutup dari perangkat lain, tampilkan pesan server, muat ulang status, dan **pertahankan isi keranjang**.
 - **Selesai bila:** kasir kedua bisa langsung berjualan di laci yang terbuka.
 
-### [ ] W4. Halaman Buka/Tutup Kasir
+### [x] W4. Halaman Buka/Tutup Kasir
 - Bergantung pada W2. Ubah halaman Hari Ini, Riwayat, Kas Laci, dan detail.
 - Hapus `ParticipantManagement.vue`, `ShiftHandoff.vue`, `UserShift.vue`, `MetricsDisplay.vue`, dan bagian yang memakainya.
 - Tampilkan `opened_by` dan `closed_by` sebagai pengganti penanggung jawab.
@@ -54,6 +54,7 @@ Mulai setelah kontrak API disepakati. Uji akhir membutuhkan 2a selesai.
 - **Selesai bila:** buka, tutup, bagikan ringkasan, dan riwayat berjalan tanpa data peserta.
 
 ### [ ] W5. Catat uang laci
+- **Sudah ikut di W4:** kategori baru, setor ke Rekening, ambil pribadi, dan `client_ref`. **Sisa:** tombol "Setor / Ambil Uang" setelah tutup kasir.
 - Bergantung pada W4. Ubah `CashEntryDialog.vue` dan `CashEntryList.vue` ke kategori baru.
 - Tambah "Setor ke Rekening" dan "Ambil untuk Pribadi". Keduanya juga tersedia setelah tutup kasir.
 - Kirim `client_ref` yang tetap sama saat permintaan yang gagal diulang.

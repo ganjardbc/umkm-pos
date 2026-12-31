@@ -21,37 +21,37 @@
     <UiLoading v-if="loading" message="Memuat laporan..." />
 
     <UiEmptyState
-      v-else-if="report && report.shifts.length === 0"
+      v-else-if="report && report.sessions.length === 0"
       icon="pi pi-clock"
       title="Tidak ada shift pada tanggal ini"
       description="Pilih tanggal lain untuk melihat ringkasan shift kasir."
     />
 
     <template v-else-if="report">
-      <Message v-if="report.open_shifts" severity="info" icon="pi pi-lock">
-        {{ report.open_shifts }} kasir masih buka. Kas seharusnya dan penjualan tunainya baru muncul setelah ditutup, dan belum masuk total.
+      <Message v-if="report.open_sessions" severity="info" icon="pi pi-lock">
+        {{ report.open_sessions }} kasir masih buka. Kas seharusnya dan penjualan tunainya baru muncul setelah ditutup, dan belum masuk total.
       </Message>
 
       <ReportTotals :items="totalCards" />
 
       <div class="space-y-3">
         <h2 class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-          Per Kasir Dibuka ({{ report.shifts.length }})
+          Per Kasir Dibuka ({{ report.sessions.length }})
         </h2>
 
         <div class="grid gap-3 md:grid-cols-2">
           <UiCard
-            v-for="shift in report.shifts"
-            :key="shift.id || shift.start_time"
+            v-for="shift in report.sessions"
+            :key="shift.id || shift.opened_at"
           >
             <div class="space-y-3">
               <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0 space-y-0.5">
                   <div class="text-sm font-bold text-gray-900 dark:text-gray-50 truncate">
-                    {{ shift.shift_owner?.name || 'Kasir' }}
+                    {{ shift.opened_by?.name || 'Kasir' }}
                   </div>
                   <div class="text-xs text-gray-500 dark:text-gray-400">
-                    {{ formatRangeTime(shift.start_time, shift.end_time) }}
+                    {{ formatRangeTime(shift.opened_at, shift.closed_at) }}
                   </div>
                 </div>
 

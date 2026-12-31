@@ -11,7 +11,7 @@
           @click="onBack"
         />
         <h1 class="text-2xl font-extrabold tracking-tight text-gray-900 dark:text-gray-50">
-          Detail Shift
+          Detail Sesi Kasir
         </h1>
         <Tag
           v-if="currentShift?.id"
@@ -35,7 +35,7 @@
       />
     </div>
 
-    <UiLoading v-if="loading" message="Memuat detail shift..." />
+    <UiLoading v-if="loading" message="Memuat detail sesi..." />
 
     <template v-else-if="currentShift?.id">
       <!-- 2-Column Layout -->
@@ -45,12 +45,6 @@
           <Information :current-shift="currentShift" />
 
           <CashEntryList :entries="currentShift.cash_entries || []" />
-
-          <MetricsDisplay
-            :shift-id="currentShift?.id"
-            :participants="participants"
-            :show-removed-status="false"
-          />
         </div>
 
         <!-- Sticky Cash Summary Column (Right) -->
@@ -61,7 +55,8 @@
 
       <CashEntryDialog
         v-model:visible="showCashEntry"
-        :submit="(data) => addCashEntry(shiftID, data)"
+        :outlet-id="currentShift.outlet_id"
+        :submit="(data) => addWalletEntry(currentShift.wallet.id, data)"
         @saved="fetchDetailShift"
       />
     </template>
@@ -71,27 +66,26 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import MetricsDisplay from '@/modules/cash-session/components/MetricsDisplay.vue';
 import CashEntryDialog from '@/modules/cash-session/components/CashEntryDialog.vue';
 import CashEntryList from '@/modules/cash-session/components/CashEntryList.vue';
 import Information from '@/modules/cash-session/components/Information.vue';
 import ShiftCashSummary from '@/modules/cash-session/components/ShiftCashSummary.vue';
 import UiLoading from '@umkm-pos/ui/components/UiLoading.vue';
 import { isHasPermission } from '@/helpers/auth.ts';
-import { addCashEntry, getDetailShift, getOutletShiftSetting, getShiftParticipants } from '@/modules/cash-session/services/api';
+import { addWalletEntry, getDetailCashSession } from '@/modules/cash-session/services/api';
 
 const route = useRoute();
 const router = useRouter();
 const shiftID = computed(() => route.params.id as string);
 
-// Fetch Detail Shift
+// Fetch Detail Sesi Kasir
 const loading = ref(true);
 const currentShift = ref<any>();
 
 const fetchDetailShift = async () => {
   loading.value = true;
   try {
-    const response = await getDetailShift(shiftID.value);
+    const response = await getDetailCashSession(shiftID.value);
     const { data, success } = response?.data || {};
     if (success) {
       currentShift.value = data;
@@ -103,44 +97,15 @@ const fetchDetailShift = async () => {
   }
 };
 
-// Record cash: open shift + cash_session.update + outlet setting not off (API stays the final guard).
+// Record cash: only into a drawer whose session is still open (the API stays the final guard).
 const showCashEntry = ref(false);
-const shiftRequired = ref(true);
 const canRecordCash = computed(
-  () => currentShift.value?.status === 'open' && isHasPermission('cash_session.update') && shiftRequired.value,
+  () => currentShift.value?.status === 'open' && isHasPermission('cash_session.update'),
 );
-
-const fetchShiftSetting = async (outletId: string) => {
-  try {
-    const response = await getOutletShiftSetting(outletId);
-    shiftRequired.value = response?.data?.data?.shift_required !== false;
-  } catch {
-    shiftRequired.value = true;
-  }
-};
-
-// Fetch Participant Shift
-const participants = ref<any[]>([]);
-
-const fetchParticipantShift = async () => {
-  try {
-    const response = await getShiftParticipants(shiftID.value);
-    const { data, success } = response?.data || {};
-    if (success) {
-      participants.value = data.data || [];
-    }
-  } catch (error) {
-    console.error('Failed to fetch shift:', error);
-  }
-};
 
 const onBack = () => {
   router.back();
 };
 
-onMounted(async () => {
-  await fetchDetailShift();
-  if (currentShift.value?.outlet_id) await fetchShiftSetting(currentShift.value.outlet_id);
-  await fetchParticipantShift();
-});
+onMounted(fetchDetailShift);
 </script>

@@ -268,6 +268,7 @@
 </template>
 
 <script setup lang="ts">
+import { useCashSession } from '@/modules/cash-session/composables/useCashSession.ts';
 import { onMounted, onUnmounted, ref, computed } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useAuthStore } from '@/modules/auth/stores/index.ts';
@@ -289,12 +290,9 @@ import { getActiveCategories } from '@/modules/product-categories/services/api';
 const VIEW_MODE_KEY = 'umkm_pos_cashier_view_mode';
 
 const posStore = useCashierStore();
+const { canSell } = useCashSession();
 
 const props = defineProps({
-  isUserInShift: {
-    type: Boolean,
-    default: false,
-  },
   useQueueEntry: {
     type: Boolean,
     default: false,
@@ -446,11 +444,11 @@ const isProductSoldOut = (product: any) =>
 const addProductToCart = (product: any) => {
   if (posStore.hasPendingCheckout) return;
 
-  if (!props.isUserInShift) {
+  if (!canSell.value) {
     showToast({
       type: 'warn',
       title: 'Tidak Dapat Menambah',
-      message: 'Anda bukan kasir yang bertugas pada shift saat ini.',
+      message: 'Kasir belum dibuka.',
     });
     return;
   }

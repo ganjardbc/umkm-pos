@@ -170,7 +170,7 @@
               <i class="pi pi-clock text-base!" />
             </div>
             <div class="min-w-0">
-              <div class="text-sm font-bold text-gray-900 dark:text-gray-50 truncate">Shift Kasir</div>
+              <div class="text-sm font-bold text-gray-900 dark:text-gray-50 truncate">Buka/Tutup Kasir</div>
               <div class="text-xs text-gray-500 dark:text-gray-400 truncate">Kelola kas aktif</div>
             </div>
           </button>
@@ -227,6 +227,7 @@
       v-model:visible="showOpenDialog"
       mode="open"
       :suggested-opening="suggestedOpening"
+      :previous-uncounted="previousUncounted"
       :submit="onOpenShift"
     />
   </div>
@@ -254,11 +255,8 @@ import { getListTransaction } from '@/modules/transaction/services/api.ts';
 import { CREATE as TRANSACTION_CREATE } from '@/modules/cashier/services/rbac.ts';
 import { PREFIX_ROUTE_PATH as PRP_CASHIER } from '@/modules/cashier/services/constants.ts';
 import {
-  getDetailShift,
-  getLastClosingCash,
-  getListShift,
-  getOutletShiftSetting,
-  openShift,
+  getActiveCashSession,
+  openCashSession,
 } from '@/modules/cash-session/services/api.ts';
 import { CREATE as SHIFT_CREATE, READ as SHIFT_READ } from '@/modules/cash-session/services/rbac.ts';
 import { PREFIX_ROUTE_NAME as SHIFT_ROUTE_NAME, PREFIX_ROUTE_PATH as PRP_SHIFT } from '@/modules/cash-session/services/constants.ts';
@@ -297,7 +295,7 @@ const today = ref<{ sales: number; transactions: number; lowStock: number } | nu
 const lowStockCount = computed(() => today.value?.lowStock ?? 0);
 
 // Cash drawer snapshot
-const shiftOff = ref(false);
+const cashSessionOff = ref(false);
 const drawer = ref<{
   open: boolean;
   expectedCash: number | null;
@@ -305,13 +303,13 @@ const drawer = ref<{
   cashOut: number;
 } | null>(null);
 
-const showCashDrawer = computed(() => canShift.value && !shiftOff.value);
+const showCashDrawer = computed(() => canShift.value && !cashSessionOff.value);
 
 const drawerHeadline = computed(() => {
   if (!drawer.value) return 'Rp—';
   if (!drawer.value.open) return 'Kasir Belum Dibuka';
   if (drawer.value.expectedCash != null) return formatCash(drawer.value.expectedCash);
-  return 'Shift Sedang Buka';
+  return 'Kasir Sedang Buka';
 });
 
 // Onboarding counts
@@ -359,11 +357,11 @@ const hasRightColumn = computed(() => showCashDrawer.value || showQuickActions.v
 // Open shift modal directly from Kas Laci card when closed
 const showOpenDialog = ref(false);
 const suggestedOpening = ref<number | null>(null);
+const previousUncounted = ref(false);
 
 const onTapCashDrawer = async () => {
   if (drawer.value?.open === false) {
     if (canOpenShift.value && outlet?.id) {
-      suggestedOpening.value = await getLastClosingCash(outlet.id);
       showOpenDialog.value = true;
     } else {
       router.push(PRP_SHIFT);
@@ -374,9 +372,9 @@ const onTapCashDrawer = async () => {
 };
 
 const onOpenShift = async (openingCash: number) => {
-  const response = await openShift({ outlet_id: outlet.id, opening_cash: openingCash });
-  const newShift = response?.data?.data;
-  if (newShift?.id) {
+  const response = await openCashSession({ outlet_id: outlet.id, opening_cash: openingCash });
+  const opened = response?.data?.data;
+  if (opened?.id) {
     showToast({
       type: 'success',
       title: 'Sukses',
@@ -384,7 +382,7 @@ const onOpenShift = async (openingCash: number) => {
     });
     await loadDrawer();
   }
-  return newShift;
+  return opened;
 };
 
 const loadToday = async () => {
@@ -407,29 +405,19 @@ const loadToday = async () => {
 const loadDrawer = async () => {
   if (!canShift.value || !outlet?.id) return;
   try {
-    const settingRes = await getOutletShiftSetting(outlet.id).catch(() => null);
-    if (settingRes?.data?.data?.shift_required === false) {
-      shiftOff.value = true;
-      drawer.value = null;
-      return;
-    }
-    shiftOff.value = false;
-
-    const listRes = await getListShift({ outlet_id: outlet.id, status: 'open', page: 1, limit: 1 });
-    const openId = listRes?.data?.data?.data?.[0]?.id;
-    if (!openId) {
-      drawer.value = { open: false, expectedCash: null, cashIn: 0, cashOut: 0 };
-      return;
-    }
-
-    const detailRes = await getDetailShift(openId);
-    const detail = detailRes?.data?.data;
-    drawer.value = {
-      open: true,
-      expectedCash: detail?.expected_cash_live != null ? Number(detail.expected_cash_live) : null,
-      cashIn: Number(detail?.total_cash_in ?? 0),
-      cashOut: Number(detail?.total_cash_out ?? 0),
-    };
+    const data = (await getActiveCashSession(outlet.id))?.data?.data;
+    cashSessionOff.value = !data.cash_session_required;
+    suggestedOpening.value = data.suggested_opening_cash;
+    previousUncounted.value = data.previous_uncounted;
+    const session = data.session;
+    drawer.value = cashSessionOff.value
+      ? null
+      : {
+          open: Boolean(session),
+          expectedCash: session?.expected_cash_live ?? null,
+          cashIn: Number(session?.total_cash_in ?? 0),
+          cashOut: Number(session?.total_cash_out ?? 0),
+        };
   } catch {
     // Keep silent on dashboard snapshot failure
   }

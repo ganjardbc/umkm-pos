@@ -35,7 +35,7 @@
 
             <div class="min-w-0">
               <div class="text-sm font-semibold text-gray-900 dark:text-gray-50 truncate">
-                {{ entry.reason || (entry.type === 'in' ? 'Kas masuk' : 'Kas keluar') }}
+                {{ categoryLabel(entry.category) }}{{ entry.note ? ` · ${entry.note}` : '' }}
               </div>
               <div class="text-xs text-gray-500 dark:text-gray-400 truncate">
                 {{ entry.created_by_name || '-' }} · {{ formatDateTime(entry.created_at) }}
@@ -68,6 +68,7 @@
 
 <script setup lang="ts">
 import { formatCash } from '@/modules/cash-session/services/cash.ts';
+import { categoryLabel } from '@/modules/cash-session/services/categories.ts';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 import { formatDateTime } from '@umkm-pos/ui/helpers/utils';
 

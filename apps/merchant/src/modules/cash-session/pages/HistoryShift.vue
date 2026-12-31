@@ -10,7 +10,7 @@
         @click="router.push({ name: PREFIX_ROUTE_NAME })"
       />
       <h1 class="text-2xl font-extrabold tracking-tight text-gray-900 dark:text-gray-50 truncate">
-        Riwayat Shift
+        Riwayat Kasir
       </h1>
     </div>
 
@@ -19,7 +19,7 @@
       <UiSearch
         v-model="form.search"
         type="search"
-        placeholder="Cari nama penanggung jawab..."
+        placeholder="Cari nama pembuka kasir..."
         class="flex-1 min-w-0"
         @input="search"
       />
@@ -54,7 +54,7 @@
 
     <p v-if="hasFilter" class="flex items-center gap-1.5 text-xs text-gray-400 dark:text-gray-500">
       <i class="pi pi-info-circle text-[11px]!" />
-      <span>Filter periode &amp; selisih memeriksa 100 catatan shift terbaru.</span>
+      <span>Filter periode &amp; selisih memeriksa 100 sesi terbaru.</span>
     </p>
 
     <UiLoading
@@ -66,7 +66,7 @@
       v-else-if="shifts.length === 0"
       icon="pi pi-history"
       :title="hasAnyFilter ? 'Riwayat tidak ditemukan' : 'Riwayat masih kosong'"
-      :description="hasAnyFilter ? 'Ubah pencarian atau filter periode untuk melihat data lainnya.' : 'Shift yang telah dibuka dan ditutup akan tercatat di sini.'"
+      :description="hasAnyFilter ? 'Ubah pencarian atau filter periode untuk melihat data lainnya.' : 'Sesi kasir yang dibuka dan ditutup akan tercatat di sini.'"
     />
 
     <div v-else class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -88,16 +88,16 @@
                   : 'bg-primary-50 text-primary dark:bg-primary-900 dark:text-primary-200'
               "
             >
-              {{ getInitial(item.shift_owner?.name) }}
+              {{ getInitial(item.opened_by?.name) }}
             </div>
             <div class="min-w-0 space-y-0.5">
               <div class="text-sm font-extrabold text-gray-900 dark:text-gray-50 truncate">
-                {{ formatDate(item.start_time) }}
+                {{ formatDate(item.opened_at) }}
               </div>
               <div class="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400 min-w-0">
-                <span class="shrink-0">{{ formatRangeTime(item.start_time, item.end_time) }}</span>
+                <span class="shrink-0">{{ formatRangeTime(item.opened_at, item.closed_at) }}</span>
                 <span class="text-gray-300 dark:text-white/20">·</span>
-                <span class="truncate">{{ item.shift_owner?.name || '-' }}</span>
+                <span class="truncate">{{ item.opened_by?.name || '-' }}</span>
               </div>
             </div>
           </div>
@@ -124,7 +124,7 @@
         >
           <span class="inline-flex items-center gap-1.5 text-xs font-semibold">
             <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
-            Shift sedang berjalan
+            Kasir sedang buka
           </span>
         </div>
         <div
@@ -177,7 +177,7 @@ import { onMounted, onUnmounted, ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { getErrorMessage, formatDate, formatRangeTime } from '@umkm-pos/ui/helpers/utils';
 import { PREFIX_ROUTE_NAME } from '@/modules/cash-session/services/constants.ts';
-import { getListShift } from '@/modules/cash-session/services/api.ts';
+import { getListCashSession } from '@/modules/cash-session/services/api.ts';
 import {
   formatCash,
   differenceDisplay,
@@ -233,13 +233,13 @@ const form = ref<{ search: string; dateRange: Date[] | null; onlyDifference: boo
 });
 
 // The list endpoint has no period or difference filter, so when one is active we load the
-// latest 100 shifts and filter/paginate here. shortcut: older history is not reached while filtering.
+// latest 100 sessions and filter/paginate here. shortcut: older history is not reached while filtering.
 const hasFilter = computed(() => Boolean(form.value.onlyDifference) || Boolean(form.value.dateRange?.[0]));
 const hasAnyFilter = computed(() => hasFilter.value || Boolean(form.value.search.trim()));
 
 const matchesFilter = (s: any) => {
   const [from, to] = form.value.dateRange || [];
-  const start = new Date(s.start_time).getTime();
+  const start = new Date(s.opened_at).getTime();
   if (from && start < new Date(from).setHours(0, 0, 0, 0)) return false;
   if (to && start > new Date(to).setHours(23, 59, 59, 999)) return false;
   if (form.value.onlyDifference && !(Number(s.cash_difference) !== 0 && s.cash_difference != null)) return false;
@@ -256,7 +256,7 @@ const fetchShift = async () => {
       limit: filtering ? 100 : pagination.value.rows,
       search: form.value.search ? form.value.search.trim() : undefined,
     };
-    const response = await getListShift(payload);
+    const response = await getListCashSession(payload);
     const { data, meta } = response?.data?.data || {};
 
     if (filtering) {

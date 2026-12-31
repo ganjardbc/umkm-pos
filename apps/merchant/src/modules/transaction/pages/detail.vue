@@ -294,7 +294,6 @@ import { getErrorMessage, getCurrency, formatDateTime, formatPrice } from '@umkm
 import { showConfirm, showToast } from '@umkm-pos/ui/helpers/toast';
 import { showLoading, hideLoading } from '@umkm-pos/ui/helpers/loading';
 import { isHasPermission } from '@/helpers/auth.ts';
-import { useShift } from '@/modules/cash-session/composables/useShift.ts';
 import {
   getDetailTransaction,
   postCancelTransaction,
@@ -320,7 +319,6 @@ import UiLoading from '@umkm-pos/ui/components/UiLoading.vue';
 import Tag from 'primevue/tag';
 import Button from 'primevue/button';
 
-const { currentShift } = useShift();
 const route = useRoute();
 const router = useRouter();
 const transactionID = computed(() => route.params.id as string);
@@ -486,7 +484,6 @@ const onPayTransaction = async () => {
         : undefined,
     };
 
-    payload.shift_id = currentShift.id || undefined;
     const response = await patchTransactionPay(transactionID.value, payload);
     if (response.data) {
       showToast({

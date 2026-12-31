@@ -303,7 +303,6 @@ import {
 import { showConfirm, showToast } from '@umkm-pos/ui/helpers/toast';
 import { showLoading, hideLoading } from '@umkm-pos/ui/helpers/loading';
 import { getOutlet, isHasPermission } from '@/helpers/auth.ts';
-import { useShift } from '@/modules/cash-session/composables/useShift.ts';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 import UiSearch from '@umkm-pos/ui/components/UiSearch.vue';
 import UiPagination from '@umkm-pos/ui/components/UiPagination.vue';
@@ -323,7 +322,6 @@ import {
   orderStatusSeverity,
 } from '@/modules/transaction/helpers/order.ts';
 
-const { currentShift } = useShift();
 const router = useRouter();
 const outlet = getOutlet();
 
@@ -576,7 +574,6 @@ const confirmPayment = async () => {
       payload.cash_received = Number(paymentPayload.value.cash_received);
       payload.change_amount = Math.max(0, payload.cash_received - paymentPayload.value.total_amount);
     }
-    payload.shift_id = currentShift.id || undefined;
     await patchTransactionPay(paymentTarget.value.id, payload);
     showPaymentModal.value = false;
     showToast({

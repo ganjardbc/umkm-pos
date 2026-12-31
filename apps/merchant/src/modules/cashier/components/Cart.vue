@@ -330,7 +330,7 @@
     <Divider class="m-0!" />
 
     <div
-      v-if="isUserInShift"
+      v-if="canSell"
       class="post-cart__footer"
       :class="{
         'post-cart__footer--mobile': isMobile,
@@ -468,7 +468,7 @@ import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 import UiLazyImage from '@umkm-pos/ui/components/UiLazyImage.vue';
 import UiEmptyState from '@umkm-pos/ui/components/UiEmptyState.vue';
 import UiQtyStepper from '@umkm-pos/ui/components/UiQtyStepper.vue';
-import { useShift } from '@/modules/cash-session/composables/useShift.ts';
+import { useCashSession } from '@/modules/cash-session/composables/useCashSession.ts';
 import PaymentModal from '@/modules/transaction/components/PaymentModal.vue';
 import ReceiptModal from '@/modules/transaction/components/ReceiptModal.vue';
 import CustomerFormDialog from '@/modules/customers/components/CustomerFormDialog.vue';
@@ -498,7 +498,7 @@ const getDeviceId = (): string => {
   }
 };
 
-const { shiftRequired } = useShift();
+const { canSell, refresh: refreshCashSession } = useCashSession();
 
 // Receipt shown right after a successful payment
 const isCanPrint = computed(() => isHasPermission(PRINT));
@@ -528,14 +528,6 @@ const showReceiptModal = ref(false);
 const receiptData = ref({} as ReceiptData);
 
 const props = defineProps({
-  isUserInShift: {
-    type: Boolean,
-    default: false,
-  },
-  shiftId: {
-    type: String,
-    default: ''
-  },
   outletId: {
     type: String,
     default: ''
@@ -565,7 +557,6 @@ const isAddingItems = ref(false);
 
 const transactionForm = ref({
   outlet_id: '',
-  shift_id: '',
   table_id: '',
   payment_method: 'cash',
   is_offline: true,
@@ -654,7 +645,7 @@ const isCanCheckout = computed(() => {
   return (
     posStore.cartItems.length === 0 ||
     isCheckingOut.value ||
-    (shiftRequired.value && !transactionForm.value.shift_id) ||
+    !canSell.value ||
     !transactionForm.value.outlet_id ||
     !transactionForm.value.payment_method
   );
@@ -679,7 +670,7 @@ const onCheckout = async () => {
       return;
     }
 
-    if (shiftRequired.value && !transactionForm.value.shift_id) {
+    if (!canSell.value) {
       showToast({
         type: 'error',
         title: 'Validasi Gagal',
@@ -714,7 +705,6 @@ const onCheckout = async () => {
     const payload = resolveCheckoutPayload(posStore.pendingCheckout, () =>
       buildCheckoutPayload({
         outletId: transactionForm.value.outlet_id,
-        shiftId: transactionForm.value.shift_id || undefined,
         paymentMethod: transactionForm.value.payment_method,
         isOffline: transactionForm.value.is_offline,
         deviceId: transactionForm.value.device_id,
@@ -768,6 +758,7 @@ const onCheckout = async () => {
     const rejected = isCheckoutRejected(error?.response?.status);
     if (rejected) {
       posStore.clearPendingCheckout();
+      refreshCashSession();
     }
     showToast({
       type: 'error',
@@ -805,7 +796,6 @@ const submitCreateOrder = async () => {
     const payload = resolveCheckoutPayload(posStore.pendingCheckout, () =>
       buildCheckoutPayload({
         outletId: transactionForm.value.outlet_id,
-        shiftId: transactionForm.value.shift_id || undefined,
         paymentMethod: 'pending',
         isOffline: transactionForm.value.is_offline,
         deviceId: transactionForm.value.device_id,
@@ -837,6 +827,7 @@ const submitCreateOrder = async () => {
     const rejected = isCheckoutRejected(error?.response?.status);
     if (rejected) {
       posStore.clearPendingCheckout();
+      refreshCashSession();
     }
     showToast({
       type: 'error',
@@ -918,10 +909,6 @@ const openCloseCart = () => {
 watch(() => props.outletId, (newVal: string) => {
   transactionForm.value.outlet_id = newVal;
   fetchTables(newVal);
-}, { immediate: true });
-
-watch(() => props.shiftId, (newVal: string) => {
-  transactionForm.value.shift_id = newVal;
 }, { immediate: true });
 
 watch(() => transactionForm.value.payment_method, (method: string) => {

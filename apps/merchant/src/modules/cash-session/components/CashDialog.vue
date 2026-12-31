@@ -19,7 +19,7 @@
           />
         </div>
         <div class="text-lg font-extrabold text-gray-900 dark:text-gray-50">
-          Shift Berhasil Ditutup
+          Kasir Berhasil Ditutup
         </div>
         <p class="text-xs text-gray-500 dark:text-gray-400">
           {{
@@ -125,6 +125,10 @@
         </div>
       </div>
 
+      <Message v-if="previousUncounted" severity="warn" size="small">
+        Sesi sebelumnya belum dihitung. Hitung uang di laci dengan teliti.
+      </Message>
+
       <!-- Opening Cash Input Card -->
       <div class="rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-dark-secondary p-4 space-y-3">
         <div class="flex items-center justify-between gap-2">
@@ -173,7 +177,7 @@
             "
             @click="amount = suggestedRounded"
           >
-            Kas Akhir ({{ formatCash(suggestedRounded) }})
+            Saldo Laci ({{ formatCash(suggestedRounded) }})
           </button>
           <button
             v-for="preset in OPENING_PRESETS"
@@ -198,7 +202,7 @@
         >
           <i class="pi pi-info-circle text-xs! shrink-0" />
           <span>
-            Selisih dari kas akhir sebelumnya:
+            Selisih dari saldo laci tercatat:
             {{ diffFromSuggested > 0 ? `+${formatCash(diffFromSuggested)}` : `−${formatCash(Math.abs(diffFromSuggested))}` }}
           </span>
         </div>
@@ -320,12 +324,14 @@ const props = defineProps<{
   mode: 'open' | 'close';
   // Calls the API; resolves with the response data. Rejects => error shown, dialog stays open.
   submit: (amount: number) => Promise<any>;
-  // Open mode: last closing cash of the outlet, prefilled into the input.
+  // Open mode: recorded drawer balance, prefilled into the input.
   suggestedOpening?: number | null;
   // Open mode: optional outlet name override for the hero pill.
   outletName?: string;
   // Close mode: unpaid orders found at the outlet; warns but never blocks.
   unpaidCount?: number | null;
+  // Open mode: the last session was closed by the system without counting.
+  previousUncounted?: boolean;
 }>();
 
 const OPENING_PRESETS = [

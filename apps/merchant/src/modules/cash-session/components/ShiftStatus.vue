@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-4">
     <!-- Loading -->
-    <UiCard v-if="!loaded">
+    <UiCard v-if="loadedOutletId !== outletId">
       <UiLoading message="Memuat..." />
     </UiCard>
 
@@ -10,36 +10,14 @@
       <div class="flex flex-col items-center gap-3">
         <i class="pi pi-exclamation-circle text-3xl text-red-500" />
         <p class="text-sm text-gray-600 dark:text-gray-300">
-          Data shift gagal dimuat. Periksa koneksi lalu coba lagi.
+          Data kasir gagal dimuat. Periksa koneksi lalu coba lagi.
         </p>
-        <Button label="Coba Lagi" icon="pi pi-refresh" size="small" @click="retryFetch" />
+        <Button label="Coba Lagi" icon="pi pi-refresh" size="small" @click="fetchStatus" />
       </div>
     </UiCard>
 
     <!-- Shift Open -->
-    <template v-else-if="isOpen">
-      <Message
-        v-if="!isUserInShift && !isUserRemovedFromShift"
-        severity="info"
-        icon="pi pi-info-circle"
-      >
-        <b>Anda bukan kasir bertugas saat ini.</b><br>
-        <span class="text-sm">
-          Untuk ikut bertugas, minta penanggung jawab menambahkan Anda.
-        </span>
-      </Message>
-
-      <Message
-        v-if="isUserRemovedFromShift"
-        severity="warn"
-        icon="pi pi-info-circle"
-      >
-        <b>Anda telah dikeluarkan dari kasir bertugas.</b><br>
-        <span class="text-sm">
-          Hubungi penanggung jawab untuk mengaktifkan kembali.
-        </span>
-      </Message>
-
+    <template v-else-if="session">
       <Message
         v-if="overdue"
         severity="warn"
@@ -47,7 +25,7 @@
       >
         <b>Kasir belum ditutup?</b><br>
         <span class="text-sm">
-          Shift ini sudah berjalan {{ durationText }}.
+          Kasir sudah terbuka {{ durationText }}.
         </span>
       </Message>
 
@@ -58,11 +36,11 @@
               <span class="w-3 h-3 rounded-full bg-green-500 shrink-0" />
               <div>
                 <div class="flex flex-wrap items-center gap-2">
-                  <span class="text-base font-semibold">Shift Sedang Berjalan</span>
+                  <span class="text-base font-semibold">Kasir Sedang Buka</span>
                   <Tag :value="durationText" severity="success" class="text-xs!" />
                 </div>
                 <div class="text-sm text-gray-500 dark:text-gray-400">
-                  Dibuka oleh {{ currentShift.shift_owner?.name || '-' }} · pukul {{ formatTime(currentShift.start_time) }}
+                  Dibuka oleh {{ session.opened_by?.name || '-' }} · pukul {{ formatTime(session.opened_at) }}
                 </div>
               </div>
             </div>
@@ -71,7 +49,6 @@
               label="Tutup Kasir"
               severity="danger"
               class="w-full md:w-auto"
-              :disabled="loading"
               @click="startClose"
             />
           </div>
@@ -80,13 +57,13 @@
             <div>
               <div class="text-xs text-gray-500 dark:text-gray-400">Kas Awal</div>
               <div class="text-base font-bold text-gray-900 dark:text-gray-50">
-                {{ formatCash(currentShift.opening_cash) }}
+                {{ formatCash(session.opening_cash) }}
               </div>
             </div>
             <div class="text-right">
-              <div class="text-xs text-gray-500 dark:text-gray-400">Transaksi Aktif</div>
+              <div class="text-xs text-gray-500 dark:text-gray-400">Transaksi</div>
               <div class="text-base font-bold text-gray-900 dark:text-gray-50">
-                {{ currentShift.total_transactions ?? 0 }}
+                {{ session.total_transactions }}
               </div>
             </div>
           </div>
@@ -106,7 +83,7 @@
                   Kas Laci
                 </div>
                 <div class="text-xs text-gray-500 dark:text-gray-400 truncate">
-                  +{{ formatCash(currentShift.total_cash_in ?? 0) }} masuk · −{{ formatCash(currentShift.total_cash_out ?? 0) }} keluar
+                  +{{ formatCash(session.total_cash_in) }} masuk · −{{ formatCash(session.total_cash_out) }} keluar
                 </div>
               </div>
             </div>
@@ -117,7 +94,7 @@
     </template>
 
     <!-- Shift Closed, shift not required -->
-    <UiCard v-else-if="!shiftRequired">
+    <UiCard v-else-if="!cashSessionRequired">
       <UiEmptyState
         class="py-8!"
         icon="pi pi-lock"
@@ -134,7 +111,7 @@
           <div class="space-y-1">
             <div class="flex items-center gap-2">
               <span class="w-2.5 h-2.5 rounded-full bg-gray-400 shrink-0" />
-              <span class="text-base font-semibold">Belum ada shift berjalan</span>
+              <span class="text-base font-semibold">Kasir belum dibuka</span>
             </div>
             <p class="text-sm text-gray-500 dark:text-gray-400">
               {{ closedHint }}
@@ -145,22 +122,23 @@
             label="Buka Kasir"
             icon="pi pi-play"
             class="w-full md:w-auto shrink-0"
-            :disabled="loading"
-            @click="startOpen"
+            @click="cashMode = 'open'"
           />
         </div>
       </UiCard>
 
-      <LastShiftCard v-if="lastShift && lastShift !== 'none'" :shift="lastShift" />
-      <ShiftGuide v-else-if="lastShift === 'none'" />
+      <LastShiftCard v-if="lastSession && lastSession !== 'none'" :shift="lastSession" />
+      <ShiftGuide v-else-if="lastSession === 'none'" />
     </template>
 
     <CashDialog
       v-model:visible="cashVisible"
       :mode="cashMode || 'open'"
       :suggested-opening="suggestedOpening"
+      :previous-uncounted="previousUncounted"
       :unpaid-count="unpaidCount"
-      :submit="cashMode === 'close' ? handleCloseShift : handleOpenShift"
+      :submit="cashMode === 'close' ? handleClose : handleOpen"
+      @update:visible="(v: boolean) => !v && fetchStatus()"
     />
   </div>
 </template>
@@ -171,7 +149,7 @@ import { useRouter } from 'vue-router';
 import CashDialog from '@/modules/cash-session/components/CashDialog.vue';
 import LastShiftCard, { type LastShiftData } from '@/modules/cash-session/components/LastShiftCard.vue';
 import ShiftGuide from '@/modules/cash-session/components/ShiftGuide.vue';
-import { useShift } from '@/modules/cash-session/composables/useShift.ts';
+import { useCashSession } from '@/modules/cash-session/composables/useCashSession.ts';
 import { isHasPermission } from '@/helpers/auth.ts';
 import { CREATE, UPDATE } from '@/modules/cash-session/services/rbac.ts';
 import { PREFIX_ROUTE_NAME } from '@/modules/cash-session/services/constants.ts';
@@ -181,7 +159,12 @@ import { showToast } from '@umkm-pos/ui/helpers/toast';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 import UiEmptyState from '@umkm-pos/ui/components/UiEmptyState.vue';
 import UiLoading from '@umkm-pos/ui/components/UiLoading.vue';
-import * as shiftApi from '@/modules/cash-session/services/api.ts';
+import {
+  closeCashSession,
+  getDetailCashSession,
+  getListCashSession,
+  getUnpaidCount,
+} from '@/modules/cash-session/services/api.ts';
 
 const props = defineProps({
   outletId: {
@@ -190,129 +173,66 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(['shift-loaded']);
 const router = useRouter();
 
 const {
-  shiftRequired,
-  isUserInShift,
-  isUserRemovedFromShift,
-  canCloseShift,
-  currentShift,
-  loading,
-  fetchShiftSetting,
-  fetchShift,
-  fetchShiftParticipants,
-} = useShift();
+  loadedOutletId,
+  session,
+  cashSessionRequired,
+  suggestedOpening,
+  previousUncounted,
+  loadError,
+  load,
+  open,
+} = useCashSession();
 
-const isOpen = computed(() => currentShift.status === 'open');
 const canOpen = computed(() => isHasPermission(CREATE));
-const canClose = computed(() => isHasPermission(UPDATE) && canCloseShift.value);
+const canClose = computed(() => isHasPermission(UPDATE));
 
 // Elapsed time & overdue (>= 12h), refreshed once a minute.
 const nowMs = ref(Date.now());
 let timer: ReturnType<typeof setInterval> | undefined;
-const durationText = computed(() => formatShiftDuration(currentShift.start_time, nowMs.value));
-const overdue = computed(() => isOpen.value && isShiftOverdue(currentShift.start_time, nowMs.value));
+const durationText = computed(() => formatShiftDuration(session.value?.opened_at || '', nowMs.value));
+const overdue = computed(() => isShiftOverdue(session.value?.opened_at || '', nowMs.value));
 
-const loaded = ref(false);
-const loadError = ref(false);
-// 'none' = outlet has never had a closed shift; undefined = not loaded or lookup failed.
-const lastShift = ref<LastShiftData | 'none' | undefined>(undefined);
+// 'none' = outlet has never had a closed session; undefined = not loaded or lookup failed.
+const lastSession = ref<LastShiftData | 'none' | undefined>(undefined);
 
 const closedHint = computed(() => {
   if (!canOpen.value) return 'Anda tidak memiliki akses untuk membuka kasir. Hubungi pemilik outlet.';
-  if (lastShift.value === 'none') return 'Buka kasir untuk memulai shift pertama di outlet ini.';
-  if (lastShift.value) return 'Cocokkan uang di laci dengan kas akhir di bawah, lalu buka kasir.';
-  return 'Buka kasir untuk mulai menerima transaksi. Kas awal terisi dari kas akhir terakhir dan bisa Anda ubah.';
+  if (lastSession.value === 'none') return 'Buka kasir untuk memulai sesi pertama di outlet ini.';
+  if (previousUncounted.value) return 'Sesi sebelumnya belum dihitung. Hitung uang di laci sebelum membuka kasir.';
+  if (lastSession.value) return 'Cocokkan uang di laci dengan catatan di bawah, lalu buka kasir.';
+  return 'Buka kasir untuk mulai menerima transaksi.';
 });
 
-const fetchLastClosedShift = async () => {
+const fetchLastSession = async () => {
   try {
-    const res = await shiftApi.getListShift({
-      outlet_id: props.outletId,
-      status: 'closed',
-      page: 1,
-      limit: 1,
-    });
-    const list: any[] = res?.data?.data?.data || [];
-    const latest = list[0];
+    const res = await getListCashSession({ outlet_id: props.outletId, status: 'closed', page: 1, limit: 1 });
+    const latest = res?.data?.data?.data?.[0];
     if (!latest?.id) {
-      lastShift.value = 'none';
+      lastSession.value = 'none';
       return;
     }
-    const detailRes = await shiftApi.getDetailShift(latest.id);
-    const detail = detailRes?.data?.data || latest;
-    let participants = detail.participants || [];
-    if (!participants.length) {
-      try {
-        const partRes = await shiftApi.getShiftParticipants(latest.id);
-        participants = partRes?.data?.data?.data || [];
-      } catch {
-        participants = [];
-      }
-    }
-    lastShift.value = { ...detail, participants };
+    const detail = await getDetailCashSession(latest.id);
+    lastSession.value = detail?.data?.data || latest;
   } catch {
-    lastShift.value = undefined;
+    lastSession.value = undefined;
   }
 };
 
-const fetchOutletShift = async () => {
-  loadError.value = false;
+const fetchStatus = async () => {
   nowMs.value = Date.now();
-  try {
-    await fetchShiftSetting(props.outletId);
-    let shiftData: any = {};
-    try {
-      const response = await shiftApi.getOutletShift(props.outletId);
-      shiftData = response?.data?.data || {};
-    } catch (error: any) {
-      if (error?.response?.status === 404) {
-        currentShift.status = 'closed';
-        await fetchLastClosedShift();
-        return;
-      }
-      throw error;
-    }
-
-    if (shiftData?.id) {
-      await fetchShift({ shiftId: shiftData.id });
-      await fetchShiftParticipants({ shiftId: shiftData.id });
-      emit('shift-loaded', shiftData);
-    }
-
-    if (currentShift.status !== 'open') {
-      await fetchLastClosedShift();
-    } else {
-      lastShift.value = undefined;
-    }
-  } catch (error) {
-    console.error('Failed to fetch outlet shift:', error);
-    loadError.value = true;
-  } finally {
-    loaded.value = true;
-  }
-};
-
-const retryFetch = () => {
-  loaded.value = false;
-  fetchOutletShift();
+  await load(props.outletId);
+  if (!loadError.value && !session.value && cashSessionRequired.value) await fetchLastSession();
 };
 
 const cashMode = ref<'open' | 'close' | null>(null);
-const suggestedOpening = ref<number | null>(null);
 const unpaidCount = ref<number | null>(null);
 
 const startClose = async () => {
-  unpaidCount.value = await shiftApi.getUnpaidCount(props.outletId);
+  unpaidCount.value = await getUnpaidCount(props.outletId);
   cashMode.value = 'close';
-};
-
-// Load before the dialog shows so the prefill is ready when it opens.
-const startOpen = async () => {
-  suggestedOpening.value = await shiftApi.getLastClosingCash(props.outletId);
-  cashMode.value = 'open';
 };
 
 const cashVisible = computed({
@@ -321,36 +241,17 @@ const cashVisible = computed({
 });
 
 // Errors propagate to CashDialog, which shows them and keeps the form open.
-const handleOpenShift = async (openingCash: number) => {
-  const response = await shiftApi.openShift({
-    outlet_id: props.outletId,
-    opening_cash: openingCash,
-  });
-  const newShift = response?.data?.data;
-  if (newShift?.id) {
-    await fetchOutletShift();
-    showToast({
-      type: 'success',
-      title: 'Sukses',
-      message: 'Kasir berhasil dibuka',
-    });
-  }
-  return newShift;
+const handleOpen = async (openingCash: number) => {
+  const opened = await open(props.outletId, openingCash);
+  showToast({ type: 'success', title: 'Sukses', message: 'Kasir berhasil dibuka' });
+  return opened;
 };
 
-const handleCloseShift = async (closingCash: number) => {
-  const shiftId = currentShift.id;
-  const response = await shiftApi.closeShift(shiftId, { closing_cash: closingCash });
-  const closed = response?.data?.data;
-  // Reload the closed shift itself and refresh lastShift card for the page behind.
-  await fetchShift({ shiftId });
-  await fetchLastClosedShift();
-  showToast({
-    type: 'success',
-    title: 'Sukses',
-    message: 'Kasir berhasil ditutup',
-  });
-  return closed;
+// The status is refreshed when the dialog closes, so its summary stays on screen.
+const handleClose = async (closingCash: number) => {
+  const response = await closeCashSession(session.value!.id, { closing_cash: closingCash });
+  showToast({ type: 'success', title: 'Sukses', message: 'Kasir berhasil ditutup' });
+  return response?.data?.data;
 };
 
 onMounted(() => {
@@ -365,7 +266,7 @@ onBeforeUnmount(() => {
 watch(
   () => props.outletId,
   (newOutletId) => {
-    if (newOutletId) fetchOutletShift();
+    if (newOutletId) fetchStatus();
   },
   { immediate: true },
 );

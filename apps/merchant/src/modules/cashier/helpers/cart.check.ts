@@ -42,7 +42,6 @@ const sampleItems: cart.CartItem[] = [
 const clientRef = cart.uuid();
 const cashPayload = cart.buildCheckoutPayload({
   outletId: 'outlet-1',
-  shiftId: 'shift-1',
   paymentMethod: 'cash',
   isOffline: true,
   deviceId: 'dev-1',
@@ -59,7 +58,6 @@ const cashPayload = cart.buildCheckoutPayload({
 
 assert.equal(cashPayload.client_ref, clientRef);
 assert.equal(cashPayload.outlet_id, 'outlet-1');
-assert.equal(cashPayload.shift_id, 'shift-1');
 assert.equal(cashPayload.is_offline, true);
 assert.equal(cashPayload.cash_received, 60000);
 assert.equal(cashPayload.change_amount, 10000);
@@ -84,7 +82,6 @@ const qrisPayload = cart.buildCheckoutPayload({
 });
 assert.equal(qrisPayload.cash_received, undefined);
 assert.equal(qrisPayload.change_amount, undefined);
-assert.equal(qrisPayload.shift_id, undefined);
 assert.equal(qrisPayload.is_offline, false);
 assert.equal('discount_type' in qrisPayload, false);
 

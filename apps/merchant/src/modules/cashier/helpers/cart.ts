@@ -31,7 +31,6 @@ export interface CheckoutItemPayload {
 
 export interface PendingCheckoutPayload {
   outlet_id: string;
-  shift_id?: string;
   payment_method: string;
   pay_now?: boolean;
   is_offline: boolean;
@@ -97,7 +96,6 @@ export const buildCheckoutItems = (items: CartItem[]): CheckoutItemPayload[] =>
 
 export const buildCheckoutPayload = (input: {
   outletId: string;
-  shiftId?: string;
   paymentMethod: string;
   isOffline: boolean;
   deviceId: string;
@@ -117,7 +115,6 @@ export const buildCheckoutPayload = (input: {
 
   return {
     outlet_id: input.outletId,
-    shift_id: input.shiftId || undefined,
     payment_method: input.paymentMethod,
     ...(held && { pay_now: false }),
     is_offline: input.isOffline,

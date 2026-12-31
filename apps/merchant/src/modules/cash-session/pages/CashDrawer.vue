@@ -21,25 +21,25 @@
         <p class="text-sm text-gray-600 dark:text-gray-300">
           Data kas laci gagal dimuat. Periksa koneksi lalu coba lagi.
         </p>
-        <Button label="Coba Lagi" icon="pi pi-refresh" size="small" @click="load" />
+        <Button label="Coba Lagi" icon="pi pi-refresh" size="small" @click="reload" />
       </div>
     </UiCard>
 
-    <UiCard v-else-if="!isOpen">
+    <UiCard v-else-if="!session">
       <UiEmptyState
         class="py-8!"
         icon="pi pi-wallet"
-        :severity="shiftRequired ? 'warn' : 'info'"
-        :title="shiftRequired ? 'Shift belum dibuka' : 'Kas laci tidak dicatat'"
+        :severity="cashSessionRequired ? 'warn' : 'info'"
+        :title="cashSessionRequired ? 'Kasir belum dibuka' : 'Kas laci tidak dihitung'"
         :description="
-          shiftRequired
-            ? 'Buka shift terlebih dahulu untuk mencatat kas masuk dan kas keluar.'
+          cashSessionRequired
+            ? 'Buka kasir terlebih dahulu untuk mencatat kas masuk dan kas keluar.'
             : 'Outlet ini tidak mewajibkan buka/tutup kasir.'
         "
       >
-        <template v-if="shiftRequired" #actions>
+        <template v-if="cashSessionRequired" #actions>
           <Button
-            label="Buka Halaman Shift"
+            label="Buka Halaman Kasir"
             icon="pi pi-clock"
             class="mt-6"
             @click="router.push(PREFIX_ROUTE_PATH)"
@@ -49,20 +49,6 @@
     </UiCard>
 
     <template v-else>
-      <Message
-        v-if="!isShiftUserCanManage"
-        :severity="isUserRemovedFromShift ? 'error' : 'warn'"
-        icon="pi pi-info-circle"
-      >
-        <span class="text-sm">
-          {{
-            isUserRemovedFromShift
-              ? 'Anda telah dikeluarkan dari shift ini sehingga tidak dapat mencatat kas.'
-              : 'Anda bukan kasir bertugas di shift ini (hanya lihat).'
-          }}
-        </span>
-      </Message>
-
       <!-- Hitung buta: tanpa izin cash_session.view_expected, kas seharusnya tidak tampil sebelum kasir ditutup. -->
       <UiCard v-if="hasLiveExpected">
         <div class="space-y-1">
@@ -73,10 +59,10 @@
             <Tag value="Pemilik" severity="secondary" class="text-xs!" />
           </div>
           <div class="text-3xl font-extrabold text-gray-900 dark:text-gray-50">
-            {{ formatCash(currentShift.expected_cash_live) }}
+            {{ formatCash(session.expected_cash_live) }}
           </div>
           <div class="text-xs text-gray-500 dark:text-gray-400">
-            Kas Awal: {{ formatCash(currentShift.opening_cash) }} · Diperbarui saat halaman dimuat ulang.
+            Kas Awal: {{ formatCash(session.opening_cash) }} · Diperbarui saat halaman dimuat ulang.
           </div>
         </div>
       </UiCard>
@@ -89,7 +75,7 @@
         <div>
           <span class="font-medium">Kas seharusnya disembunyikan</span>
           <span class="text-gray-400"> · </span>
-          <span>Kas Awal {{ formatCash(currentShift.opening_cash) }}</span>
+          <span>Kas Awal {{ formatCash(session.opening_cash) }}</span>
           <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
             Hitung uang di laci dulu. Angka sistem muncul setelah kas akhir diisi.
           </p>
@@ -102,7 +88,7 @@
           <div class="space-y-1">
             <div class="text-xs font-medium text-gray-500 dark:text-gray-400">Kas Awal</div>
             <div class="text-xl font-bold text-gray-900 dark:text-gray-50">
-              {{ formatCash(currentShift.opening_cash) }}
+              {{ formatCash(session.opening_cash) }}
             </div>
             <div class="text-xs text-gray-400">Saat kasir dibuka</div>
           </div>
@@ -112,7 +98,7 @@
           <div class="space-y-1">
             <div class="text-xs font-medium text-gray-500 dark:text-gray-400">Kas Masuk</div>
             <div class="text-xl font-bold text-emerald-600 dark:text-emerald-400">
-              {{ formatCash(currentShift.total_cash_in ?? 0) }}
+              {{ formatCash(session.total_cash_in) }}
             </div>
             <div class="text-xs text-gray-400">{{ countOf('in') }} catatan</div>
           </div>
@@ -122,7 +108,7 @@
           <div class="space-y-1">
             <div class="text-xs font-medium text-gray-500 dark:text-gray-400">Kas Keluar</div>
             <div class="text-xl font-bold text-red-600 dark:text-red-400">
-              {{ formatCash(currentShift.total_cash_out ?? 0) }}
+              {{ formatCash(session.total_cash_out) }}
             </div>
             <div class="text-xs text-gray-400">{{ countOf('out') }} catatan</div>
           </div>
@@ -130,7 +116,7 @@
       </div>
 
       <!-- Cash Entries Log -->
-      <CashEntryList :entries="currentShift.cash_entries || []">
+      <CashEntryList :entries="session.cash_entries">
         <template #action>
           <div v-if="canRecordCash" class="flex gap-2">
             <Button
@@ -154,8 +140,9 @@
       <CashEntryDialog
         v-model:visible="showCashEntry"
         :initial-type="cashEntryType"
-        :submit="(data) => addCashEntry(currentShift.id, data)"
-        @saved="reloadShift"
+        :submit="(data) => addWalletEntry(session!.wallet.id, data)"
+        :outlet-id="outlet.id"
+        @saved="refresh"
       />
     </template>
   </div>
@@ -165,10 +152,10 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { getOutlet, isHasPermission } from '@/helpers/auth.ts';
-import { useShift } from '@/modules/cash-session/composables/useShift.ts';
+import { useCashSession } from '@/modules/cash-session/composables/useCashSession.ts';
 import { UPDATE } from '@/modules/cash-session/services/rbac.ts';
 import { PREFIX_ROUTE_PATH } from '@/modules/cash-session/services/constants.ts';
-import { addCashEntry, getOutletShift } from '@/modules/cash-session/services/api.ts';
+import { addWalletEntry } from '@/modules/cash-session/services/api.ts';
 import { formatCash } from '@/modules/cash-session/helpers/summary.ts';
 import CashEntryDialog from '@/modules/cash-session/components/CashEntryDialog.vue';
 import CashEntryList from '@/modules/cash-session/components/CashEntryList.vue';
@@ -179,73 +166,26 @@ import UiLoading from '@umkm-pos/ui/components/UiLoading.vue';
 const router = useRouter();
 const outlet = getOutlet();
 
-const {
-  currentShift,
-  shiftRequired,
-  isShiftUserCanManage,
-  isUserRemovedFromShift,
-  fetchShiftSetting,
-  fetchShift,
-  fetchShiftParticipants,
-} = useShift();
+const { session, cashSessionRequired, loadError, load, refresh } = useCashSession();
 
 const loading = ref(true);
-const loadError = ref(false);
 const showCashEntry = ref(false);
 const cashEntryType = ref<'in' | 'out'>('in');
 
-const isOpen = computed(() => currentShift.status === 'open');
-const hasLiveExpected = computed(() => isOpen.value && currentShift.expected_cash_live != null);
-const entries = computed(() => currentShift.cash_entries || []);
-const countOf = (type: string) => entries.value.filter((e: any) => e.type === type).length;
-const canRecordCash = computed(
-  () => isOpen.value && isHasPermission(UPDATE) && shiftRequired.value && isShiftUserCanManage.value,
-);
+const hasLiveExpected = computed(() => session.value?.expected_cash_live != null);
+const countOf = (type: string) => (session.value?.cash_entries || []).filter((e: any) => e.type === type).length;
+const canRecordCash = computed(() => Boolean(session.value) && isHasPermission(UPDATE));
 
 const openCashEntry = (type: 'in' | 'out') => {
   cashEntryType.value = type;
   showCashEntry.value = true;
 };
 
-const reloadShift = async () => {
-  if (currentShift.id) {
-    await fetchShift({ shiftId: currentShift.id });
-  }
-};
-
-const load = async () => {
-  if (!outlet?.id) {
-    loading.value = false;
-    return;
-  }
+const reload = async () => {
   loading.value = true;
-  loadError.value = false;
-  try {
-    await fetchShiftSetting(outlet.id);
-    let shiftData: any = {};
-    try {
-      const response = await getOutletShift(outlet.id);
-      shiftData = response?.data?.data || {};
-    } catch (error: any) {
-      if (error?.response?.status === 404) {
-        currentShift.status = 'closed';
-        return;
-      }
-      throw error;
-    }
-    if (shiftData?.id) {
-      await fetchShift({ shiftId: shiftData.id });
-      await fetchShiftParticipants({ shiftId: shiftData.id });
-    }
-  } catch (error) {
-    console.error('Failed to load cash drawer:', error);
-    loadError.value = true;
-  } finally {
-    loading.value = false;
-  }
+  await load(outlet?.id);
+  loading.value = false;
 };
 
-onMounted(() => {
-  load();
-});
+onMounted(reload);
 </script>

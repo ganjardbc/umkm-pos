@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-2">
     <div class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-      Shift Terakhir
+      Sesi Terakhir
     </div>
 
     <UiCard
@@ -46,18 +46,6 @@
           </div>
         </div>
 
-        <!-- Participants -->
-        <div v-if="participantNames.length" class="flex flex-wrap gap-1.5">
-          <span
-            v-for="(name, i) in participantNames"
-            :key="`${name}-${i}`"
-            class="inline-flex items-center gap-1.5 rounded-full border border-gray-200 dark:border-gray-700 px-2.5 py-1 text-xs text-gray-700 dark:text-gray-300"
-          >
-            <i class="pi pi-user text-[10px]! text-gray-400" />
-            {{ name }}
-          </span>
-        </div>
-
         <!-- Cash Breakdown -->
         <div class="pt-3 border-t border-gray-200 dark:border-gray-700 space-y-2 text-sm">
           <div class="flex items-center justify-between gap-2">
@@ -96,7 +84,7 @@
         </div>
 
         <div class="flex items-center justify-center gap-1.5 pt-1 text-xs font-bold text-primary dark:text-primary-400">
-          <span>Lihat detail shift</span>
+          <span>Lihat detail sesi</span>
           <i class="pi pi-chevron-right text-[10px]!" />
         </div>
       </div>
@@ -119,10 +107,9 @@ import {
 
 export interface LastShiftData extends ClosedShiftSummary {
   id: string;
-  end_time?: string | null;
+  closed_at?: string | null;
   closed_by_system?: boolean;
-  shift_owner?: { name?: string } | null;
-  participants?: { user_name?: string; user?: { name?: string } }[];
+  opened_by?: { name?: string } | null;
   total_transactions?: number;
 }
 
@@ -133,9 +120,9 @@ const props = defineProps<{
 const router = useRouter();
 
 const rows = computed(() => Object.fromEntries(closeSummary(props.shift)));
-const ownerName = computed(() => props.shift.shift_owner?.name || '-');
+const ownerName = computed(() => props.shift.opened_by?.name || '-');
 const ownerInitial = computed(() => ownerName.value.trim().charAt(0).toUpperCase() || '?');
-const closedTime = computed(() => (props.shift.end_time ? formatDateTime(props.shift.end_time) : '-'));
+const closedTime = computed(() => (props.shift.closed_at ? formatDateTime(props.shift.closed_at) : '-'));
 const totalIn = computed(() => Number(props.shift.total_cash_in ?? 0));
 const totalOut = computed(() => Number(props.shift.total_cash_out ?? 0));
 const diffSeverity = computed(() => differenceSeverity(props.shift.cash_difference));
@@ -143,12 +130,6 @@ const diffTagValue = computed(() => {
   const diff = Number(props.shift.cash_difference ?? 0);
   return diff === 0 ? 'Kas pas' : differenceDisplay(diff);
 });
-
-const participantNames = computed(() =>
-  (props.shift.participants || [])
-    .map((p) => p.user_name || p.user?.name || '')
-    .filter(Boolean),
-);
 
 const openDetail = () => {
   router.push({ name: `${PREFIX_ROUTE_NAME}-detail`, params: { id: props.shift.id } });

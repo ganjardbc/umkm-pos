@@ -16,10 +16,10 @@
 
         <div class="min-w-0 flex-1 space-y-1">
           <div class="text-[11px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">
-            Penanggung Jawab Shift
+            Dibuka Oleh
           </div>
           <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight text-gray-900 dark:text-gray-50 truncate">
-            {{ currentShift.shift_owner?.name || '-' }}
+            {{ currentShift.opened_by?.name || '-' }}
           </h2>
           <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
             <span class="inline-flex items-center gap-1">
@@ -28,11 +28,11 @@
             </span>
             <span class="inline-flex items-center gap-1">
               <i class="pi pi-calendar text-[11px]!" />
-              <span>{{ currentShift.start_time ? formatDate(currentShift.start_time) : '-' }}</span>
+              <span>{{ currentShift.opened_at ? formatDate(currentShift.opened_at) : '-' }}</span>
             </span>
-            <span v-if="currentShift.created_at" class="inline-flex items-center gap-1">
+            <span v-if="currentShift.closed_at" class="inline-flex items-center gap-1">
               <i class="pi pi-clock text-[11px]!" />
-              <span>Dibuat {{ formatDateTime(currentShift.created_at) }}</span>
+              <span>Ditutup {{ formatDateTime(currentShift.closed_at) }}</span>
             </span>
           </div>
         </div>
@@ -46,12 +46,12 @@
       <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-gray-100 dark:border-white/10">
         <div class="flex items-center gap-3 rounded-xl bg-gray-50 dark:bg-dark px-3.5 py-3">
           <div class="w-9 h-9 shrink-0 rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400 flex items-center justify-center">
-            <i class="pi pi-users text-sm!" />
+            <i class="pi pi-user text-sm!" />
           </div>
           <div class="min-w-0">
-            <div class="text-[11px] text-gray-500 dark:text-gray-400">Kasir Bertugas</div>
+            <div class="text-[11px] text-gray-500 dark:text-gray-400">Ditutup Oleh</div>
             <div class="text-sm font-bold text-gray-900 dark:text-gray-50 tabular-nums">
-              {{ currentShift.participant_count || 0 }} orang
+              {{ currentShift.closed_by?.name || (currentShift.closed_by_system ? 'Sistem' : '-') }}
             </div>
           </div>
         </div>
@@ -75,7 +75,7 @@
           <div class="min-w-0">
             <div class="text-[11px] text-gray-500 dark:text-gray-400">Jam Operasional</div>
             <div class="text-sm font-bold text-gray-900 dark:text-gray-50 truncate">
-              {{ formatRangeTime(currentShift.start_time, currentShift.end_time) }}
+              {{ formatRangeTime(currentShift.opened_at, currentShift.closed_at) }}
             </div>
           </div>
         </div>
@@ -94,6 +94,6 @@ const props = defineProps<{
 }>();
 
 const ownerInitial = computed(() =>
-  props.currentShift?.shift_owner?.name?.trim().charAt(0).toUpperCase() || '?',
+  props.currentShift?.opened_by?.name?.trim().charAt(0).toUpperCase() || '?',
 );
 </script>

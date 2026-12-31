@@ -25,7 +25,7 @@
       />
       <div class="min-w-0 flex-1 text-left">
         <div class="text-xs font-semibold leading-4 truncate">
-          {{ isOpen ? 'Shift Aktif' : 'Kasir Tutup' }}
+          {{ isOpen ? 'Kasir Buka' : 'Kasir Tutup' }}
         </div>
         <div class="text-[11px] leading-4 text-gray-500 dark:text-gray-400 truncate">
           {{ subtitle }}
@@ -38,7 +38,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { useShift } from '@/modules/cash-session/composables/useShift.ts';
+import { useCashSession } from '@/modules/cash-session/composables/useCashSession.ts';
 import { PREFIX_ROUTE_PATH as PRP_SHIFT } from '@/modules/cash-session/services/constants.ts';
 
 defineProps<{
@@ -47,13 +47,11 @@ defineProps<{
 
 const emit = defineEmits<{ navigate: [] }>();
 
-const { currentShift, isShiftClosed } = useShift();
-
-const isOpen = computed(() => !isShiftClosed.value && Boolean(currentShift.id));
+const { session, isOpen } = useCashSession();
 
 const startedLabel = computed(() => {
-  if (!currentShift.start_time) return '';
-  const started = new Date(currentShift.start_time);
+  if (!session.value) return '';
+  const started = new Date(session.value.opened_at);
   if (Number.isNaN(started.getTime())) return '';
   const sameDay = started.toDateString() === new Date().toDateString();
   const timeText = started.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
@@ -68,7 +66,7 @@ const subtitle = computed(() => {
 });
 
 const tooltipText = computed(() =>
-  isOpen.value ? `Shift Aktif · ${subtitle.value}` : `Kasir Tutup · ${subtitle.value}`,
+  isOpen.value ? `Kasir Buka · ${subtitle.value}` : `Kasir Tutup · ${subtitle.value}`,
 );
 </script>
 

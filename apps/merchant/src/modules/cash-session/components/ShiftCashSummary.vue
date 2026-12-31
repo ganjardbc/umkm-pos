@@ -11,7 +11,7 @@
         class="rounded-xl px-4 py-3 flex items-center gap-2 bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
       >
         <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
-        <span class="text-sm font-semibold">Shift sedang berjalan</span>
+        <span class="text-sm font-semibold">Kasir sedang buka</span>
       </div>
       <div
         v-else-if="differenceSeverity(shift.cash_difference)"

@@ -1,7 +1,7 @@
 <template>
   <div class="space-y-2">
     <div class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-      Cara Kerja Shift
+      Cara Kerja Kasir
     </div>
 
     <UiCard>
