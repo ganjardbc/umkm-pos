@@ -210,12 +210,12 @@ export default function Dashboard() {
 
 const styles = StyleSheet.create({
   hero: {
-    backgroundColor: tags.warn.fg,
+    backgroundColor: colors.primary,
     borderRadius: 20,
     padding: 18,
     gap: 6,
     overflow: 'hidden',
-    shadowColor: tags.warn.fg,
+    shadowColor: colors.primary,
     shadowOpacity: 0.1,
     shadowRadius: 6,
     shadowOffset: { width: 0, height: 2 },
