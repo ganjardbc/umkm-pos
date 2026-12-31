@@ -40,6 +40,10 @@ import { PERMISSIONS as REPORTS_PERMISSIONS, EXPORT_PERMISSIONS as REPORTS_EXPOR
 import { PREFIX_ROUTE_PATH as PRP_CASH_SESSION } from '@/modules/cash-session/services/constants';
 import { PERMISSIONS as CASH_SESSION_PERMISSIONS } from '@/modules/cash-session/services/rbac.ts';
 
+// Money
+import { PREFIX_ROUTE_PATH as PRP_WALLET } from '@/modules/wallet/services/constants';
+import { PERMISSIONS as WALLET_PERMISSIONS } from '@/modules/wallet/services/rbac.ts';
+
 export default [
   {
     icon: 'pi pi-objects-column',
@@ -81,6 +85,16 @@ export default [
     featureFlag: DEFAULT_FEATURE_FLAG,
     permissions: CUSTOMER_PERMISSIONS,
     route: PRP_CUSTOMERS,
+  },
+
+  // Keuangan
+  {
+    group: 'Keuangan',
+    icon: 'pi pi-money-bill',
+    label: 'Kas & Rekening',
+    featureFlag: DEFAULT_FEATURE_FLAG,
+    permissions: WALLET_PERMISSIONS,
+    route: PRP_WALLET,
   },
 
   // Inventori
