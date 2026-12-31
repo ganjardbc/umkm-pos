@@ -8,7 +8,7 @@ Status: SEDANG DIKERJAKAN di branch `feat/cash-wallet`, belum dirilis. Tanggal: 
 | 2a. Skema, migrasi, dan API | Selesai |
 | 2b. Web merchant | Selesai |
 | 2c. Mobile | Belum dikerjakan |
-| 3. Kas & Rekening | Sedang dikerjakan (3a) |
+| 3. Kas & Rekening | 3a selesai; 3b dan 3c belum |
 | 4. Pembelian ke supplier | Belum dikerjakan |
 | 5. Kehadiran | Menunggu diminta |
 
