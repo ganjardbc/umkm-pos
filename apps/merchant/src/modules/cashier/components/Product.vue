@@ -253,7 +253,6 @@
     />
 
     <UiPagination
-      v-if="pagination.pageCount > 1"
       v-model="pagination"
       no-padding
       @page="onPageChange"

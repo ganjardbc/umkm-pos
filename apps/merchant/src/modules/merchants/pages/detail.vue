@@ -228,7 +228,6 @@
       </div>
 
       <UiPagination
-        v-if="pagination.pageCount > 1"
         v-model="pagination"
         class="px-0!"
         @page="onPageChange"

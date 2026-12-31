@@ -161,7 +161,6 @@
       </UiCard>
 
       <UiPagination
-        v-if="pagination.totalRecords > pagination.rows"
         v-model="pagination"
         noPadding
         @page="onPageChange"
