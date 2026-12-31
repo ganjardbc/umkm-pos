@@ -164,7 +164,7 @@ export default function Home() {
 
   const groups: { title: string; items: Tile[] }[] = [
     {
-      title: 'Katalog',
+      title: 'Katalog & Stok',
       items: [
         { show: can(PRODUCT_READ), label: 'Produk', icon: 'box', tint: TINT.brand.fg, bg: TINT.brand.bg, route: '/products' },
         { show: can(CATEGORY_READ), label: 'Kategori', icon: 'tags', tint: TINT.purple.fg, bg: TINT.purple.bg, route: '/categories' },
@@ -177,33 +177,28 @@ export default function Home() {
       items: [
         { show: can(WALLET_READ), label: 'Kas & Rekening', truncate: true, icon: 'wallet', tint: TINT.green.fg, bg: TINT.green.bg, route: '/wallets' },
         { show: can(PURCHASE_READ), label: 'Pembelian', icon: 'shoppingBag', tint: TINT.amber.fg, bg: TINT.amber.bg, route: '/purchases' },
-      ],
-    },
-    {
-      title: 'Kelola Usaha',
-      items: [
-        { show: can(MERCHANT_READ), label: 'Merchant', icon: 'shop', tint: TINT.purple.fg, bg: TINT.purple.bg, route: '/merchant' },
-        { show: can(OUTLET_READ), label: 'Outlet', icon: 'sitemap', tint: TINT.green.fg, bg: TINT.green.bg, route: '/outlet' },
-        { show: can(USER_READ), label: 'Pengguna', icon: 'users', tint: TINT.blue.fg, bg: TINT.blue.bg, route: '/users' },
-      ],
-    },
-    {
-      title: 'Operasional',
-      items: [
         { show: can(CUSTOMER_READ), label: 'Pelanggan', icon: 'users', tint: TINT.blue.fg, bg: TINT.blue.bg, route: '/customers' },
-        { show: true, label: 'Printer', icon: 'print', tint: TINT.slate.fg, bg: TINT.slate.bg, route: '/printer' },
-        { show: can(OUTLET_READ), label: 'QR Outlet', icon: 'qrcode', tint: TINT.brand.fg, bg: TINT.brand.bg, route: `/outlet/${outlet.id}?qr=1` },
       ],
     },
     {
       title: 'Laporan',
       items: [
         { show: can(REPORT_READ), label: 'Penjualan', icon: 'chartLine', tint: TINT.purple.fg, bg: TINT.purple.bg, route: '/reports/sales' },
-        { show: can(REPORT_READ), label: 'Outlet', icon: 'chartBar', tint: TINT.green.fg, bg: TINT.green.bg, route: '/reports/outlets' },
+        { show: can(REPORT_READ), label: 'Per Outlet', icon: 'chartBar', tint: TINT.green.fg, bg: TINT.green.bg, route: '/reports/outlets' },
         { show: canDrawer, label: 'Kasir Harian', icon: 'clock', tint: TINT.amber.fg, bg: TINT.amber.bg, route: '/reports/cash-daily' },
         { show: can(WALLET_READ), label: 'Arus Kas', icon: 'transfer', tint: TINT.brand.fg, bg: TINT.brand.bg, route: '/reports/cash-flow' },
-        { show: can(PURCHASE_READ), label: 'Pembelian', icon: 'shoppingBag', tint: TINT.slate.fg, bg: TINT.slate.bg, route: '/reports/purchases' },
+        { show: can(PURCHASE_READ), label: 'Belanja', icon: 'shoppingBag', tint: TINT.slate.fg, bg: TINT.slate.bg, route: '/reports/purchases' },
         { show: can(REPORT_EXPORT), label: 'Export', icon: 'download', tint: TINT.blue.fg, bg: TINT.blue.bg, route: '/reports/exports' },
+      ],
+    },
+    {
+      title: 'Pengaturan',
+      items: [
+        { show: can(MERCHANT_READ), label: 'Merchant', icon: 'shop', tint: TINT.purple.fg, bg: TINT.purple.bg, route: '/merchant' },
+        { show: can(OUTLET_READ), label: 'Outlet', icon: 'sitemap', tint: TINT.green.fg, bg: TINT.green.bg, route: '/outlet' },
+        { show: can(USER_READ), label: 'Pengguna', icon: 'users', tint: TINT.blue.fg, bg: TINT.blue.bg, route: '/users' },
+        { show: can(OUTLET_READ), label: 'QR Outlet', icon: 'qrcode', tint: TINT.brand.fg, bg: TINT.brand.bg, route: `/outlet/${outlet.id}?qr=1` },
+        { show: true, label: 'Printer', icon: 'print', tint: TINT.slate.fg, bg: TINT.slate.bg, route: '/printer' },
       ],
     },
   ];
