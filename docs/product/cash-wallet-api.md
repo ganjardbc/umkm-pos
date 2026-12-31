@@ -1,6 +1,6 @@
 # Tahap 2a: API untuk Kas dan Wallet
 
-Status: BELUM DIKERJAKAN. Tanggal: 2026-12-31.
+Status: SEDANG DIKERJAKAN di branch `feat/cash-wallet` (A1 selesai). Tanggal: 2026-12-31.
 Aturan bisnis ada di [cash-wallet-plan.md](cash-wallet-plan.md). Dokumen ini hanya mengatur cara mengerjakannya. Lanjutannya: [web merchant (2b)](cash-wallet-web-merchant.md) dan [mobile (2c)](cash-wallet-mobile.md).
 
 ## 1. Hasil yang dituju
@@ -76,14 +76,12 @@ Semua path diawali `/api/v1`. Izin diperiksa di outlet terkait.
 ## 4. Tugas
 Kerjakan berurutan kecuali disebutkan lain.
 
-### [ ] A1. Skema dan migrasi
-- Ubah `apps/api/prisma/schema.prisma` dan tambah folder migrasi bertanggal.
-- Buat `wallets`, `outlet_payment_wallets`, `wallet_entries`, `cash_sessions`, `cash_session_audit_logs`. Tambah `transactions.cash_session_id` dan `transaction_items.cost_snapshot` (boleh kosong untuk data lama).
-- Ganti nama `outlets.shift_required` tanpa kehilangan nilainya.
-- Buat wallet bawaan dan pemetaan `cash`, `qris`, `e-wallet`, `debit` untuk semua outlet yang ada.
-- Ganti **kode** izin `shift.*` menjadi `cash_session.*` pada baris yang sama, agar izin tiap peran tidak hilang.
-- Hapus tabel dan kolom shift lama sebagai langkah terakhir.
-- **Selesai bila:** migrasi berhasil di database kosong dan di salinan berisi data demo; setiap outlet punya satu laci dan semua metode bayar terpetakan; kasir tetap punya izin yang setara.
+### [x] A1. Skema dan migrasi tambahan
+- Migrasi `20261231000000_add_wallets_and_cash_sessions` hanya **menambah**, sehingga API lama tetap berjalan selama A2 sampai A7 dikerjakan.
+- Tabel baru: `wallets`, `outlet_payment_wallets`, `wallet_entries`, `cash_sessions`, `cash_session_audit_logs`. Kolom baru: `transactions.cash_session_id` dan `transaction_items.cost_snapshot`.
+- Setiap outlet yang ada mendapat "Laci Kasir" dan "Rekening". Metode `cash`, `qris`, `e-wallet`, dan `debit` sudah terpetakan.
+- Database menolak dua sesi terbuka di laci yang sama, nominal nol atau negatif, dan `client_ref` ganda.
+- Diuji di salinan database lokal. Migrasi dari database **kosong** gagal sejak `20261124000000_shift_cash_controls`, sebelum migrasi ini: beberapa berkas `.sql` lama berada langsung di `prisma/migrations`, sehingga tidak dijalankan Prisma. Ini masalah lama dan perlu diperbaiki terpisah.
 
 ### [ ] A2. Modul wallet
 - `recordEntry`, wallet bawaan, `GET /wallets`, dan konstanta kategori beserta pengaruhnya ke laba.
@@ -100,6 +98,7 @@ Kerjakan berurutan kecuali disebutkan lain.
 ### [ ] A4. Pembayaran
 - Bergantung pada A3. Ubah buat transaksi POS dan `payTransaction` di `transactions.service.ts`.
 - Bila sesi diwajibkan dan laci belum dibuka, tolak seperti sekarang. Pesanan bayar-nanti juga tetap membutuhkan kasir terbuka saat dibuat.
+- Tolak metode bayar yang tidak ada di `outlet_payment_wallets`. Sekarang API menerima teks apa pun.
 - Hapus pemeriksaan peserta. Simpan `cost_snapshot` di setiap item.
 - **Selesai bila:** tes mencakup tunai, non-tunai, bayar-nanti lintas sesi, Rp0, permintaan ganda, outlet tanpa sesi, dan kegagalan stok yang membatalkan catatannya.
 
@@ -116,7 +115,14 @@ Kerjakan berurutan kecuali disebutkan lain.
 - Perbarui `docs/api-contract.md`, `docs/api/api-contract.md`, `docs/database/erd.md`, dan bagian shift di `CLAUDE.md`.
 - **Selesai bila:** pencarian `shift` di `apps/api/src` tidak menyisakan nama lama, kecuali yang memang disengaja.
 
-### [ ] A8. Pemeriksaan akhir
+### [ ] A8. Migrasi pembersihan
+- Dikerjakan setelah tidak ada kode yang memakai nama lama.
+- Ganti nama `outlets.shift_required` menjadi `cash_session_required` tanpa kehilangan nilainya. Sampai langkah ini, kode baru membaca kolom lama.
+- Ganti **kode** izin `shift.*` menjadi `cash_session.*` pada baris yang sama, agar izin tiap peran tidak hilang.
+- Hapus `shifts`, `shift_participants`, `shift_cash_entries`, `shift_audit_logs`, serta `transactions.shift_id` dan `transactions.paid_shift_id`.
+- **Selesai bila:** migrasi berhasil di salinan database berisi data, dan izin tiap peran setara dengan sebelumnya.
+
+### [ ] A9. Pemeriksaan akhir
 ```bash
 pnpm --filter umkm-pos-api lint:ci
 pnpm --filter umkm-pos-api test
