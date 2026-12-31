@@ -1,6 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import { ShiftsService } from './shifts.service';
 import { ShiftsAutoCloseService } from './shifts-auto-close.service';
+import { lastOccurrence } from '../common/utils/business-day';
 
 const makePrisma = () => ({
   outlets: { findFirst: jest.fn(), findMany: jest.fn() },
@@ -115,20 +116,20 @@ describe('auto close', () => {
   it('lastOccurrence picks today after the time and yesterday before it', () => {
     // 12:00 WIB on 24 Nov === 05:00Z
     const now = new Date('2026-11-24T05:00:00Z');
-    expect(
-      ShiftsAutoCloseService.lastOccurrence('10:30', now).toISOString(),
-    ).toBe('2026-11-24T03:30:00.000Z');
-    expect(
-      ShiftsAutoCloseService.lastOccurrence('23:00', now).toISOString(),
-    ).toBe('2026-11-23T16:00:00.000Z');
+    expect(lastOccurrence('10:30', now).toISOString()).toBe(
+      '2026-11-24T03:30:00.000Z',
+    );
+    expect(lastOccurrence('23:00', now).toISOString()).toBe(
+      '2026-11-23T16:00:00.000Z',
+    );
   });
 
   it('lastOccurrence is the same whatever the server timezone is', () => {
     // 00:30 WIB on 25 Nov === 17:30Z on 24 Nov; 00:15 WIB today has just passed
     const now = new Date('2026-11-24T17:30:00Z');
-    expect(
-      ShiftsAutoCloseService.lastOccurrence('00:15', now).toISOString(),
-    ).toBe('2026-11-24T17:15:00.000Z');
+    expect(lastOccurrence('00:15', now).toISOString()).toBe(
+      '2026-11-24T17:15:00.000Z',
+    );
   });
 
   it('closes open shifts as the system with no counted cash', async () => {

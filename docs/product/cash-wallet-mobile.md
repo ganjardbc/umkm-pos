@@ -25,7 +25,7 @@ Mulai setelah kontrak API disepakati. Uji akhir membutuhkan 2a selesai. Tidak be
 ### [ ] M1. Modul dan layanan
 - Pindahkan `modules/shift` ke `modules/cash-session`, juga route `app/(tabs)/shift.tsx` dan `app/shift/*`. Sesuaikan `TabsLayout`, `RootLayout`, `TabIcon`, dan path di skrip `check` pada `package.json`.
 - Ganti izin menjadi `cash_session.*`, termasuk di `modules/cashier/services/rbac.ts`.
-- Satu fungsi mengambil `/active`. Hapus `lastClosingCash`.
+- Satu fungsi mengambil `/active`. Hapus `lastClosingCash`. Kas awal diisi dari `suggested_opening_cash`.
 - **Selesai bila:** tidak ada lagi pemanggilan `/shifts`.
 
 ### [ ] M2. Gerbang kasir

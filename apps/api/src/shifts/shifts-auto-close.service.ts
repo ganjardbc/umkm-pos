@@ -5,7 +5,7 @@ import {
   OnModuleInit,
 } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service';
-import { BUSINESS_TZ_OFFSET_MS } from '../common/utils/business-day';
+import { lastOccurrence } from '../common/utils/business-day';
 import { ShiftsService } from './shifts.service';
 
 /**
@@ -33,27 +33,13 @@ export class ShiftsAutoCloseService implements OnModuleInit, OnModuleDestroy {
     if (this.timer) clearInterval(this.timer);
   }
 
-  /** Most recent occurrence of HH:mm (WIB) at or before `now`. */
-  static lastOccurrence(hhmm: string, now: Date) {
-    const [h, m] = hhmm.split(':').map(Number);
-    // Work on a WIB wall-clock copy via the UTC getters/setters, then shift back.
-    const wallNow = new Date(now.getTime() + BUSINESS_TZ_OFFSET_MS);
-    const at = new Date(wallNow);
-    at.setUTCHours(h, m, 0, 0);
-    if (at > wallNow) at.setUTCDate(at.getUTCDate() - 1);
-    return new Date(at.getTime() - BUSINESS_TZ_OFFSET_MS);
-  }
-
   async run(now = new Date()) {
     const outlets = await this.prisma.outlets.findMany({
       where: { auto_close_time: { not: null }, shift_required: true },
       select: { id: true, merchant_id: true, auto_close_time: true },
     });
     for (const outlet of outlets) {
-      const closeAt = ShiftsAutoCloseService.lastOccurrence(
-        outlet.auto_close_time!,
-        now,
-      );
+      const closeAt = lastOccurrence(outlet.auto_close_time!, now);
       // Only shifts opened before the last close time; a later shift waits for the next one.
       const open = await this.prisma.shifts.findMany({
         where: {

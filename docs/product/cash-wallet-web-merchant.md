@@ -35,7 +35,7 @@ Mulai setelah kontrak API disepakati. Uji akhir membutuhkan 2a selesai.
 
 ### [ ] W2. State kasir
 - Bergantung pada W1. Ganti `useShift` menjadi `useCashSession`, bersumber dari satu panggilan `/active`.
-- Sisakan: sesi aktif, `cash_session_required`, kas akhir terakhir, `previous_uncounted`, dan satu nilai `canSell`.
+- Sisakan: sesi aktif, `cash_session_required`, kas akhir terakhir, `suggested_opening_cash` (untuk mengisi kas awal), `previous_uncounted`, dan satu nilai `canSell`.
 - Bila status gagal dimuat, tampilkan "Coba Lagi". Jangan menganggap kasir terbuka.
 - **Selesai bila:** state peserta, serah terima, dan metrik sudah tidak ada.
 

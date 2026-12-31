@@ -1,6 +1,6 @@
 # Tahap 2a: API untuk Kas dan Wallet
 
-Status: SEDANG DIKERJAKAN di branch `feat/cash-wallet` (A1 dan A2 selesai). Tanggal: 2026-12-31.
+Status: SEDANG DIKERJAKAN di branch `feat/cash-wallet` (A1 sampai A3 selesai). Tanggal: 2026-12-31.
 Aturan bisnis ada di [cash-wallet-plan.md](cash-wallet-plan.md). Dokumen ini hanya mengatur cara mengerjakannya. Lanjutannya: [web merchant (2b)](cash-wallet-web-merchant.md) dan [mobile (2c)](cash-wallet-mobile.md).
 
 ## 1. Hasil yang dituju
@@ -18,7 +18,7 @@ Semua path diawali `/api/v1`. Izin diperiksa di outlet terkait.
 | Endpoint | Izin | Keterangan |
 |---|---|---|
 | `GET /cash-sessions/outlet/:outlet_id/active` | `cash_session.read` | Status kasir dalam satu panggilan, lihat di bawah |
-| `GET /cash-sessions` | `cash_session.read` | Riwayat, dengan filter dan halaman seperti `GET /shifts` |
+| `GET /cash-sessions` | `cash_session.read` | Riwayat, dengan filter dan halaman seperti `GET /shifts`. `outlet_id` wajib, supaya izin diperiksa di outlet itu |
 | `GET /cash-sessions/:id` | `cash_session.read` | Detail sesi, catatan, dan total |
 | `POST /cash-sessions` | `cash_session.create` | `{ outlet_id, opening_cash, wallet_id? }` |
 | `PATCH /cash-sessions/:id/close` | `cash_session.update` | `{ closing_cash }` |
@@ -33,10 +33,11 @@ Semua path diawali `/api/v1`. Izin diperiksa di outlet terkait.
   "cash_session_required": true,
   "session": null,
   "last_closing_cash": 250000,
+  "suggested_opening_cash": 150000,
   "previous_uncounted": false
 }
 ```
-`session` berisi sesi yang terbuka atau `null`. `previous_uncounted` bernilai `true` bila sesi terakhir ditutup otomatis.
+`session` berisi sesi yang terbuka atau `null`. `previous_uncounted` bernilai `true` bila sesi terakhir ditutup otomatis. `suggested_opening_cash` adalah saldo laci, termasuk uang yang dipindahkan setelah tutup. Pakai nilai ini untuk mengisi kas awal. Nilainya `null` pada pembukaan pertama dan setelah tutup otomatis, supaya kasir menghitung sendiri.
 
 **Catat uang laci** (`POST /wallets/:id/entries`):
 ```json
@@ -88,12 +89,12 @@ Kerjakan berurutan kecuali disebutkan lain.
 - Panggil pembuatan wallet bawaan dalam transaksi database yang sama di tiga tempat outlet dibuat: `auth/auth.service.ts`, `outlets/outlets.service.ts`, `admin/outlets/admin-outlets.service.ts`.
 - **Selesai bila:** tes membuktikan wallet merchant lain ditolak, catatan Rp0 tidak dibuat, dan `client_ref` yang sama hanya menghasilkan satu catatan.
 
-### [ ] A3. Sesi kasir
-- Bergantung pada A2. Pindahkan `src/shifts` ke `src/cash-sessions`, lalu hapus peserta dan serah terima.
-- Buka, tutup, status aktif, daftar, detail, laporan harian, tutup otomatis, dan audit log.
-- Terapkan `saldo_awal` atau `selisih_kas` saat buka, dan `selisih_kas` saat tutup.
-- Hapus `src/metrics`. Tambahkan `cash_sessions` ke decorator `OutletFrom`.
-- **Selesai bila:** tes mencakup pembukaan pertama, pembukaan berikutnya dengan selisih, dua permintaan buka bersamaan (hanya satu berhasil), dan tutup otomatis tanpa `selisih_kas`.
+### [x] A3. Sesi kasir
+- Modul baru `src/cash-sessions`: buka, tutup, status aktif, daftar, detail, laporan harian, audit log, dan tutup otomatis. `cash_sessions` sudah dikenali decorator `OutletFrom`.
+- Buka mencatat `saldo_awal` atau `selisih_kas`, dan tutup mencatat `selisih_kas`.
+- Modul `shifts` dan `metrics` **belum dihapus**, karena pembayaran masih memakainya. Penghapusan dipindah ke A7.
+- Daftar kasir di respons detail tidak memuat penjualan, supaya kas seharusnya tidak bisa dihitung dari daftar itu.
+- Diuji di salinan database: dari empat permintaan buka bersamaan hanya satu yang berhasil.
 
 ### [ ] A4. Pembayaran
 - Bergantung pada A3. Ubah buat transaksi POS dan `payTransaction` di `transactions.service.ts`.
@@ -111,6 +112,7 @@ Kerjakan berurutan kecuali disebutkan lain.
 - **Selesai bila:** tes mencakup setoran setelah tutup lalu buka lagi tanpa selisih, pindah dana gagal tidak meninggalkan satu sisi, dan refund tidak memakan batas harian.
 
 ### [ ] A7. Bagian yang ikut terdampak
+- Setelah A4 dan A5: hapus `src/shifts`, `src/metrics`, dan `src/audit-logs` yang lama beserta tesnya.
 - `prisma/seed.ts` membuat outlet tanpa lewat layanan, jadi harus memanggil `createDefaultWallets` sendiri.
 - Katalog pelanggan, DTO dan layanan outlet, `prisma/seed.ts`, serta `migrations/backward-compatibility.spec.ts`.
 - Perbarui `docs/api-contract.md`, `docs/api/api-contract.md`, `docs/database/erd.md`, dan bagian shift di `CLAUDE.md`.

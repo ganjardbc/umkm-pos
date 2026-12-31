@@ -155,7 +155,7 @@ Alasan kas yang lama dipetakan sebagai berikut:
 **Sesi kasir**
 - Selama sebuah laci punya sesi terbuka, **semua** catatan di laci itu otomatis masuk ke sesinya, termasuk pindah dana dan pengambilan oleh pemilik. Pengecualiannya hanya catatan hasil hitung dan koreksi untuk sesi lama.
 - Kas seharusnya = kas awal + catatan masuk - catatan keluar selama sesi itu.
-- Bila kas awal berbeda dari saldo wallet, selisihnya dicatat sebagai `saldo_awal` jika wallet belum punya catatan `saldo_awal`. Setelah itu, selisihnya dicatat sebagai `selisih_kas`.
+- Bila kas awal berbeda dari saldo wallet, selisihnya dicatat sebagai `saldo_awal` jika laci itu belum pernah dibuka dan belum punya catatan `saldo_awal`. Setelah itu, selisihnya dicatat sebagai `selisih_kas`.
 - Tambahan uang kembalian dicatat sebagai kas masuk setelah laci dibuka, bukan dengan menaikkan kas awal.
 - Bila kas akhir berbeda dari kas seharusnya, dibuat catatan `selisih_kas`.
 - Catatan hasil hitung kas awal dan kas akhir tidak ditautkan ke sesi agar tidak terhitung dua kali. Angkanya tersimpan di sesi.

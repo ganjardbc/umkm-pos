@@ -45,6 +45,21 @@ export class WalletsService {
     });
   }
 
+  /** Ledger balance: everything in minus everything out. */
+  async balance(tx: Prisma.TransactionClient, walletId: string) {
+    const sums = await tx.wallet_entries.groupBy({
+      by: ['direction'],
+      where: { wallet_id: walletId },
+      _sum: { amount: true },
+    });
+    const total = sums.reduce(
+      (acc, s) =>
+        acc + (s.direction === 'in' ? 1 : -1) * Number(s._sum.amount ?? 0),
+      0,
+    );
+    return Math.round(total * 100) / 100;
+  }
+
   /**
    * The only way money is written to the ledger. Runs inside the caller's
    * database transaction. Returns null for a zero amount.
