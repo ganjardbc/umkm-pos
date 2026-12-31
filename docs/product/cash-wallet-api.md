@@ -53,7 +53,7 @@ Semua path diawali `/api/v1`. Izin diperiksa di outlet terkait.
 - Hanya untuk wallet tunai pada tahap ini.
 - Masuk: `modal_masuk`, `pendapatan_lain`. Keluar: `belanja_stok`, `belanja_bahan`, `operasional`, `ambil_pribadi`, `pindah_dana`, `lainnya`.
 - Boleh dipakai saat sesi terbuka maupun setelah tutup. Server yang menautkannya ke sesi. Tanpa ini, setoran setelah tutup akan terbaca sebagai selisih saat laci dibuka lagi.
-- Jangan mengembalikan saldo atau peringatan "saldo kurang", karena itu membocorkan kas seharusnya ke kasir.
+- Jangan mengembalikan saldo, karena itu membocorkan kas seharusnya ke kasir. Uang keluar yang melebihi isi laci ditolak (400) tanpa menyebut isinya. Kasir masih bisa menebaknya dari penolakan; risiko ini diterima supaya salah ketik tidak membuat laci minus.
 
 **Perubahan endpoint lain**
 
@@ -113,6 +113,7 @@ Kerjakan berurutan kecuali disebutkan lain.
 - `POST /wallets/:id/entries` untuk laci, saat sesi terbuka maupun setelah tutup. `client_ref` opsional berbentuk UUID.
 - Pindah dana menulis dua catatan dengan `transfer_id` yang sama dalam satu transaksi database.
 - Batas harian menghitung uang keluar selain `refund`, `selisih_kas`, `saldo_awal`, dan `penyesuaian_saldo`. Setoran (`pindah_dana`) dan `ambil_pribadi` ikut dihitung.
+- Kas keluar dan setoran yang melebihi isi laci ditolak, tanpa menyebut isinya. Pencatatan owner/manager lewat Kas & Rekening tetap boleh membuat saldo minus.
 - Diuji di salinan database: setoran setelah tutup lalu buka lagi tanpa selisih, dan empat kas keluar bersamaan tidak melewati batas.
 
 ### [x] A7. Bagian yang ikut terdampak

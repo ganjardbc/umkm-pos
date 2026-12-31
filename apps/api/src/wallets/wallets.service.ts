@@ -66,6 +66,8 @@ const signedTotal = (
   return Math.round(total * 100) / 100;
 };
 
+const rupiah = (amount: number) => `Rp${amount.toLocaleString('id-ID')}`;
+
 @Injectable()
 export class WalletsService {
   constructor(private prisma: PrismaService) {}
@@ -557,6 +559,12 @@ export class WalletsService {
         : null;
       if (!replay && dto.direction === 'out') {
         await this.assertWithinCashOutLimit(tx, walletId, outletId, dto.amount);
+        // Without the balance in the message: the expected cash stays hidden.
+        if (dto.amount > (await this.balance(tx, walletId)) + 0.001) {
+          throw new BadRequestException(
+            'Uang di laci tidak cukup untuk kas keluar ini. Periksa nominalnya, atau catat dulu kas masuk yang belum dicatat.',
+          );
+        }
       }
 
       const transferId = isTransfer ? randomUUID() : undefined;
@@ -642,7 +650,7 @@ export class WalletsService {
     const used = Number(today._sum.amount ?? 0);
     if (used + amount > limit + 0.001) {
       throw new BadRequestException(
-        `Batas kas keluar harian terlampaui. Terpakai ${used}, batas ${limit}.`,
+        `Batas kas keluar harian terlampaui. Terpakai ${rupiah(used)}, batas ${rupiah(limit)}.`,
       );
     }
   }

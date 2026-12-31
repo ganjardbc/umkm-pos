@@ -147,6 +147,10 @@ describe('WalletsService.recordCashEntry', () => {
     tx.wallet_entries.aggregate = jest
       .fn()
       .mockResolvedValue({ _sum: { amount: '80000' } });
+    tx.wallet_entries.groupBy = jest.fn().mockResolvedValue([
+      { direction: 'in', _sum: { amount: '95000' } },
+      { direction: 'out', _sum: { amount: '75000' } },
+    ]);
     tx.wallet_entries.create = jest.fn(async ({ data }) => {
       written.push(data);
       return { id: `e${written.length}`, ...data };
@@ -189,13 +193,33 @@ describe('WalletsService.recordCashEntry', () => {
   });
 
   it('enforces the daily limit, without counting refunds or counts', async () => {
-    await expect(record({ amount: 20001 })).rejects.toThrow('Batas kas keluar');
+    await expect(record({ amount: 20001 })).rejects.toThrow(
+      'Terpakai Rp80.000, batas Rp100.000',
+    );
     expect(written).toHaveLength(0);
     expect(tx.wallet_entries.aggregate.mock.calls[0][0].where.category).toEqual(
       {
         notIn: ['refund', 'selisih_kas', 'saldo_awal', 'penyesuaian_saldo'],
       },
     );
+  });
+
+  it('refuses to take out more than the drawer holds, without telling how much that is', async () => {
+    tx.outlets.findFirst.mockResolvedValue({ cash_out_daily_limit: null });
+    await expect(record({ amount: 20001 })).rejects.toThrow(
+      /^Uang di laci tidak cukup[^0-9]*$/,
+    );
+    await expect(
+      record({
+        amount: 20001,
+        category: 'pindah_dana',
+        to_wallet_id: 'bank',
+      }),
+    ).rejects.toThrow('tidak cukup');
+    expect(written).toHaveLength(0);
+    await record({ amount: 20000 });
+    await record({ direction: 'in', category: 'modal_masuk', amount: 90000 });
+    expect(written).toHaveLength(2);
   });
 
   it('lets a repeated client_ref through after the limit is used up', async () => {
