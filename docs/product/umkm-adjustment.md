@@ -38,7 +38,7 @@ Catatan QRIS, debit, e-wallet: layar pembayaran hanya meminta kasir menampilkan 
 
 ## 3. Yang belum ada [kode]
 - SKU, barcode atau pemindai, stok per opsi atau bahan baku (stok tetap per produk);
-- promo otomatis, diskon per item, diskon pada pesanan bayar-nanti, pajak, multi-satuan produk;
+- promo otomatis, diskon per item, pajak, multi-satuan produk;
 - refund sebagian per item, refund non-tunai yang tercatat di kas (QRIS, debit, e-wallet dikembalikan di luar sistem), status "refund" terpisah dari "batal";
 - pisah bayar (split bill);
 - struk digital lewat email, tautan publik, atau lampiran gambar (WhatsApp hanya teks);
@@ -96,7 +96,7 @@ Selisih yang bisa dijual Insell: shift dan kas opsional di paket dasar, refund t
 **Fase 2, kebutuhan harian**
 | # | Butir | Status | Belum ada |
 |---|---|---|---|
-| 8 | Diskon per transaksi | ✅ | Diskon pesanan bayar-nanti, batas maksimum per peran, laporan total diskon |
+| 8 | Diskon per transaksi | ✅ | Batas maksimum per peran, laporan total diskon |
 | 9 | Varian dan modifier (kafe) | ✅ | Ubah satu opsi tanpa mengganti seluruh grup (id opsi ikut berubah, keranjang terbuka perlu diisi ulang), opsi per outlet, stok per opsi, laporan per opsi |
 | 10 | PIN manager untuk pembatalan | ✅ | Entri audit log umum (yang ada khusus shift), nama pembatal dan penyetuju di UI, penguncian PIN tahan restart dan multi-server (sekarang di memori proses), PIN untuk diskon |
 | 11 | Struk digital WhatsApp | ✅ | Tautan publik, lampiran gambar, kirim otomatis, nomor luar negeri |

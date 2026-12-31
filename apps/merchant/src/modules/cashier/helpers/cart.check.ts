@@ -69,7 +69,7 @@ assert.deepEqual(cashPayload.items[0].option_ids, ['opt-1']);
 assert.equal(cashPayload.items[1].customer_note, undefined);
 assert.equal(cashPayload.items[1].option_ids, undefined);
 
-// Non-cash omits cash fields; held order sets pay_now: false and omits discount/cash.
+// Non-cash omits cash fields; held order sets pay_now: false, keeps the discount and omits cash.
 const qrisPayload = cart.buildCheckoutPayload({
   outletId: 'outlet-1',
   paymentMethod: 'qris',
@@ -103,7 +103,8 @@ const heldPayload = cart.buildCheckoutPayload({
 assert.equal(heldPayload.pay_now, false);
 assert.equal(heldPayload.cash_wallet_id, undefined);
 assert.equal(heldPayload.is_offline, true);
-assert.equal('discount_type' in heldPayload, false);
+assert.equal(heldPayload.discount_type, 'percent');
+assert.equal(heldPayload.discount_value, 10);
 assert.equal(heldPayload.cash_received, undefined);
 
 // Retry reuses the exact pending payload and client_ref without calling buildFresh.

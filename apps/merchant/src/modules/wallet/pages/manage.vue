@@ -23,7 +23,13 @@
             <i :class="WALLET_ICONS[wallet.type]" class="text-primary dark:text-primary-400" />
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2 min-w-0">
-                <span class="text-sm font-bold text-gray-900 dark:text-gray-50 truncate">{{ wallet.name }}</span>
+                <RouterLink
+                  :to="{ name: `${PREFIX_ROUTE_NAME}-detail`, params: { id: wallet.id } }"
+                  title="Lihat riwayat"
+                  class="text-sm font-bold text-gray-900 dark:text-gray-50 truncate hover:underline"
+                >
+                  {{ wallet.name }}
+                </RouterLink>
                 <Tag v-if="!wallet.is_active" value="Nonaktif" severity="secondary" />
               </div>
               <div class="text-xs text-gray-500 dark:text-gray-400 truncate">

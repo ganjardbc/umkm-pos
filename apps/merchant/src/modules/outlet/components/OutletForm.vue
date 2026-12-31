@@ -135,7 +135,7 @@
             <UiSwitchCard
               name="cash_session_required"
               title="Wajibkan buka/tutup kasir"
-              description="Bila dimatikan, kasir langsung berjualan tanpa membuka kasir dan kas tidak dicatat. Tidak bisa dimatikan selama kasir sedang buka."
+              description="Bila dimatikan, kasir langsung berjualan tanpa membuka kasir. Penjualan tunai tetap masuk saldo laci, tetapi uangnya tidak dihitung per sesi. Tidak bisa dimatikan selama kasir sedang buka."
             />
           </div>
         </UiCard>

@@ -41,6 +41,7 @@
 
       <UiFormGroup v-if="pickDrawer && drawers.length > 1" label="Laci Kasir" variant="vertical">
         <DrawerSelect fluid />
+        <small v-if="drawerMissing" class="text-xs text-amber-600 dark:text-amber-400">Pilih laci dulu sebelum menerima pembayaran.</small>
       </UiFormGroup>
 
       <!-- Metode Pembayaran: icon tiles -->
@@ -292,7 +293,7 @@
         <Button
           label="Bayar"
           fluid
-          :disabled="isCashInsufficient"
+          :disabled="isCashInsufficient || drawerMissing"
           @click="onConfirm"
         />
       </div>
@@ -334,7 +335,8 @@ const props = defineProps<{
   pickDrawer?: boolean;
 }>();
 
-const { drawers } = useCashSession();
+const { drawers, needsDrawer } = useCashSession();
+const drawerMissing = computed(() => Boolean(props.pickDrawer) && needsDrawer.value);
 
 const emit = defineEmits<{
   confirm: [];
@@ -419,7 +421,7 @@ const toggleDiscountType = (type: DiscountType) => {
 
 // "Bayar" is already the explicit confirmation; no second dialog.
 const onConfirm = () => {
-  if (isCashInsufficient.value) return;
+  if (isCashInsufficient.value || drawerMissing.value) return;
   emit('confirm');
 };
 

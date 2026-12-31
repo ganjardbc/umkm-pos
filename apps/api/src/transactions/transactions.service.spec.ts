@@ -979,16 +979,54 @@ describe('TransactionsService', () => {
       ).rejects.toThrow(ForbiddenException);
     });
 
-    it('rejects a discount on a pay-later order', async () => {
-      setup();
-      await expect(
-        create({
-          pay_now: false,
-          discount_type: 'percent',
-          discount_value: 10,
-        }),
-      ).rejects.toThrow(BadRequestException);
+    it('keeps the discount on a pay-later order', async () => {
+      const created = setup();
+      await create({
+        pay_now: false,
+        discount_type: 'percent',
+        discount_value: 10,
+      });
+      expect(created[0]).toMatchObject({
+        payment_method: 'pending',
+        total_amount: 9000,
+        discount_amount: 1000,
+      });
     });
+
+    it.each([
+      ['percent', 10, 9000, 1000],
+      ['amount', 1000, 10000, 0],
+      [null, null, 10000, 0],
+    ])(
+      'items added to an order with a %s discount',
+      async (discount_type, discount_value, total, discount) => {
+        setup();
+        mockPrisma.transactions.findFirst.mockResolvedValue({
+          id: 'tx-1',
+          outlet_id: 'outlet-1',
+          payment_method: 'pending',
+          discount_type,
+          discount_value,
+        });
+        const update = jest.fn().mockResolvedValue({ id: 'tx-1' });
+        mockPrisma.$transaction.mockImplementation(async (cb: any) =>
+          cb({
+            $queryRaw: jest.fn(),
+            transaction_items: { createMany: jest.fn() },
+            transactions: { update },
+          }),
+        );
+        await service.addItemsToCatalogOrder(
+          'tx-1',
+          [{ product_id: 'product-1', qty: 1 }] as any,
+          merchantId,
+        );
+        expect(update.mock.calls[0][0].data).toMatchObject({
+          total_amount: { increment: total },
+          discount_amount: { increment: discount },
+        });
+      },
+    );
 
     it('no discount keeps the old behaviour and skips the permission check', async () => {
       const created = setup(false);

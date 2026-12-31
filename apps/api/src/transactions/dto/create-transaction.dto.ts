@@ -190,7 +190,7 @@ export class CreateTransactionDto {
     example: 'percent',
     enum: ['amount', 'percent'],
     description:
-      'Discount kind. Only honoured for POS orders paid immediately, and needs the transaction.discount permission',
+      'Discount kind. Only honoured for POS orders (paid now or later), and needs the transaction.discount permission',
   })
   @IsOptional()
   @IsIn(['amount', 'percent'])

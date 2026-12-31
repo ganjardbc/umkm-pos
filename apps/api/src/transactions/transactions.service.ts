@@ -351,6 +351,16 @@ export class TransactionsService {
       false,
     );
 
+    // A percent discount covers the whole order; a fixed amount stays as agreed.
+    const { discountAmount } =
+      transaction.discount_type === 'percent'
+        ? this.computeDiscount(
+            prepared.totalAmount,
+            'percent',
+            Number(transaction.discount_value),
+          )
+        : { discountAmount: 0 };
+
     const result = await this.prisma.$transaction(async (tx) => {
       await lockProducts(
         tx,
@@ -375,7 +385,12 @@ export class TransactionsService {
       return tx.transactions.update({
         where: { id: transaction.id },
         data: {
-          total_amount: { increment: prepared.totalAmount },
+          total_amount: {
+            increment: Number(
+              (prepared.totalAmount - discountAmount).toFixed(2),
+            ),
+          },
+          discount_amount: { increment: discountAmount },
           updated_at: new Date(),
         },
       });
@@ -602,11 +617,6 @@ export class TransactionsService {
     );
     const hasDiscount = dto.discount_type != null || dto.discount_value != null;
     if (hasDiscount) {
-      if (!payNow) {
-        throw new BadRequestException(
-          'Discount can only be applied when paying immediately',
-        );
-      }
       await this.assertCanDiscount(userId, dto.outlet_id);
     }
     const prepared = await this.prepareTransactionPayload(
@@ -993,7 +1003,7 @@ export class TransactionsService {
       });
     }
 
-    // Discounts come only from callers that opted in (POS pay-now); catalog
+    // Discounts come only from callers that opted in (POS orders); catalog
     // and add-items flows never read them from client input.
     const { discountType, discountValue, discountAmount } = allowDiscount
       ? this.computeDiscount(totalAmount, dto.discount_type, dto.discount_value)

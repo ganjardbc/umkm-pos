@@ -24,7 +24,8 @@
             {{ formatCash(wallet.balance) }}
           </div>
         </div>
-        <div v-if="canCreate" class="grid grid-cols-2 gap-2 shrink-0">
+        <Tag v-if="!wallet.is_active" value="Nonaktif" severity="secondary" class="self-start sm:self-center" />
+        <div v-else-if="canCreate" class="grid grid-cols-2 gap-2 shrink-0">
           <Button label="Catat" icon="pi pi-plus" @click="showMovement = true" />
           <Button label="Sesuaikan" severity="secondary" variant="outlined" @click="showAdjust = true" />
         </div>
@@ -92,7 +93,7 @@
     <UiPagination v-model="pagination" class="px-0!" @page="onPage" />
 
     <template v-if="wallet">
-      <MovementDialog v-model:visible="showMovement" :wallets="wallets" :wallet-id="wallet.id" @saved="reload" />
+      <MovementDialog v-model:visible="showMovement" :wallets="activeWallets" :wallet-id="wallet.id" @saved="reload" />
       <AdjustDialog v-model:visible="showAdjust" :wallet="wallet" @saved="reload" />
     </template>
   </div>
@@ -127,6 +128,7 @@ const walletId = String(route.params.id);
 
 const wallets = ref<Wallet[]>([]);
 const wallet = computed(() => wallets.value.find((w) => w.id === walletId));
+const activeWallets = computed(() => wallets.value.filter((w) => w.is_active));
 const entries = ref<WalletEntry[]>([]);
 const loading = ref(true);
 const pagination = ref({ page: 1, pageCount: 0, rows: 20, totalRecords: 0 });
@@ -169,7 +171,8 @@ const onPage = (event: any) => {
 
 const loadWallets = async () => {
   try {
-    wallets.value = await getWalletBalances(outlet.id);
+    // Inactive ones too: their history stays readable.
+    wallets.value = await getWalletBalances(outlet.id, true);
     // Not at this outlet (e.g. after switching outlets): back to the list.
     if (!wallet.value) router.replace({ name: PREFIX_ROUTE_NAME });
   } catch (error) {

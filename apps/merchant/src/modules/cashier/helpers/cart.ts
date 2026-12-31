@@ -113,7 +113,7 @@ export const buildCheckoutPayload = (input: {
 }): PendingCheckoutPayload => {
   const held = input.paymentMethod === 'pending';
   const cash = input.paymentMethod === 'cash';
-  const hasDiscount = !held && (input.discountAmount ?? 0) > 0 && Boolean(input.discountType);
+  const hasDiscount = (input.discountAmount ?? 0) > 0 && Boolean(input.discountType);
 
   return {
     outlet_id: input.outletId,

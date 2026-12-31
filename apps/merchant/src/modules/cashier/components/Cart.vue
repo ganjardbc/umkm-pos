@@ -337,12 +337,16 @@
       }"
     >
       <div class="pos-cart__section space-y-3 bg-gray-50/60 dark:bg-dark">
+        <div v-if="orderDiscount > 0" class="flex items-center justify-between text-sm">
+          <span class="text-gray-500 dark:text-gray-400">Diskon</span>
+          <span class="font-semibold text-emerald-600 dark:text-emerald-400">-{{ getCurrency(orderDiscount) }}</span>
+        </div>
         <div class="flex items-center justify-between">
           <span class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
             Total ({{ posStore.cartItemCount }} item)
           </span>
           <span class="text-xl font-extrabold tracking-tight text-primary dark:text-primary-400">
-            {{ getCurrency(posStore.cartTotal) }}
+            {{ getCurrency(posStore.cartTotal - orderDiscount) }}
           </span>
         </div>
         <div
@@ -353,7 +357,7 @@
             label="Tambah ke Pesanan"
             icon="pi pi-plus"
             fluid
-            :disabled="posStore.cartItems.length === 0 || isAddingItems"
+            :disabled="posStore.cartItems.length === 0 || isAddingItems || posStore.hasPendingCheckout"
             @click="onAddItemsToOrder"
           />
         </div>
@@ -574,11 +578,22 @@ const discountValue = ref<number | null>(null);
 const discountAmount = computed(() =>
   isCanDiscount.value ? calcDiscountAmount(posStore.cartTotal, discountType.value, discountValue.value) : 0,
 );
+// Items added to an existing order take that order's discount.
+const orderDiscount = computed(() => (props.targetTransactionId ? 0 : discountAmount.value));
 const payableTotal = computed(() => posStore.cartTotal - discountAmount.value);
 const hasInsufficientCash = computed(() => isCashPayment.value && cashPaidAmount.value < payableTotal.value);
 const cashChangeAmount = computed(() =>
   isCashPayment.value ? Math.max(0, cashPaidAmount.value - payableTotal.value) : 0,
 );
+
+// Nothing of a finished order may reach the next customer.
+const resetOrder = () => {
+  cashPaidAmount.value = 0;
+  discountType.value = '';
+  discountValue.value = null;
+  customer.value = null;
+  transactionForm.value.table_id = '';
+};
 
 const fetchTables = async (outletId: string) => {
   if (!outletId) {
@@ -631,6 +646,7 @@ const onClearCart = () => {
     type: 'warn',
     accept: () => {
       posStore.clearCart();
+      resetOrder();
       showToast({
         type: 'success',
         title: 'Keranjang Dikosongkan',
@@ -644,6 +660,8 @@ const onClearCart = () => {
 const isCanCheckout = computed(() => {
   return (
     posStore.cartItems.length === 0 ||
+    // An unconfirmed order can only be resent as it was.
+    posStore.hasPendingCheckout ||
     isCheckingOut.value ||
     !canSell.value ||
     !transactionForm.value.outlet_id ||
@@ -749,10 +767,7 @@ const onCheckout = async () => {
 
       // Emit event to parent to handle form clearing
       emit('checkout-success');
-      cashPaidAmount.value = 0;
-      discountType.value = '';
-      discountValue.value = null;
-      customer.value = null;
+      resetOrder();
     }
   } catch (error: any) {
     console.error('Checkout error:', error);
@@ -760,13 +775,16 @@ const onCheckout = async () => {
     if (rejected) {
       posStore.clearPendingCheckout();
       refreshCashSession();
+    } else {
+      // Changes made here would not be in the resent order.
+      showPaymentModal.value = false;
     }
     showToast({
       type: 'error',
       title: 'Transaksi Gagal',
       message: rejected
         ? error.response?.data?.message || 'Gagal memproses transaksi'
-        : 'Koneksi terputus atau server bermasalah. Tekan bayar lagi untuk mengirim ulang tanpa dobel transaksi.',
+        : 'Koneksi terputus atau server bermasalah. Tekan Kirim Ulang di keranjang agar transaksi tidak tercatat dua kali.',
     });
   } finally {
     isCheckingOut.value = false;
@@ -803,6 +821,9 @@ const submitCreateOrder = async () => {
         clientRef: uuid(),
         tableId: transactionForm.value.table_id || undefined,
         customerId: customer.value?.id,
+        discountType: discountType.value || undefined,
+        discountValue: discountValue.value,
+        discountAmount: discountAmount.value,
         items: posStore.cartItems,
       }),
     );
@@ -822,6 +843,7 @@ const submitCreateOrder = async () => {
       openCloseCart();
 
       emit('checkout-success');
+      resetOrder();
     }
   } catch (error: any) {
     console.error('Create order error:', error);

@@ -112,7 +112,7 @@
         icon="pi pi-lock"
         severity="info"
         title="Buka/tutup kasir tidak diwajibkan"
-        description="Outlet ini langsung berjualan tanpa membuka kasir, jadi kas tidak dicatat."
+        description="Outlet ini langsung berjualan tanpa membuka kasir. Penjualan tunai tetap masuk saldo laci, tetapi uangnya tidak dihitung per sesi."
       />
     </UiCard>
 
