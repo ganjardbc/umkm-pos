@@ -1,6 +1,6 @@
 <template>
   <div class="w-full space-y-4">
-    <div class="flex items-center gap-3">
+    <div class="flex flex-wrap items-center gap-3">
       <Button
         severity="secondary"
         icon="pi pi-arrow-left"
@@ -8,12 +8,25 @@
         aria-label="Kembali"
         @click="router.back()"
       />
-      <h1 class="text-2xl font-extrabold tracking-tight text-gray-900 dark:text-gray-50">
-        Kas Laci
-      </h1>
+      <div class="min-w-0 flex-1">
+        <h1 class="text-2xl font-extrabold tracking-tight text-gray-900 dark:text-gray-50">Kas Laci</h1>
+        <p v-if="!loading && session" class="text-xs text-gray-500 dark:text-gray-400 truncate">
+          Dibuka {{ session.opened_by?.name || '-' }} · {{ formatDateTime(session.opened_at) }}
+        </p>
+      </div>
+      <Button
+        v-if="!loading && session"
+        icon="pi pi-refresh"
+        severity="secondary"
+        variant="outlined"
+        size="small"
+        aria-label="Perbarui"
+        title="Perbarui"
+        :loading="refreshing"
+        @click="onRefresh"
+      />
+      <DrawerSelect v-if="!loading" class="w-full sm:w-56" />
     </div>
-
-    <DrawerSelect v-if="!loading" class="w-full sm:w-64" />
 
     <UiLoading v-if="loading" message="Memuat kas laci..." />
 
@@ -46,13 +59,13 @@
         :description="
           cashSessionRequired
             ? 'Buka kasir terlebih dahulu untuk mencatat kas masuk dan kas keluar.'
-            : 'Outlet ini tidak mewajibkan buka/tutup kasir.'
+            : 'Outlet ini tidak mewajibkan buka/tutup kasir. Penjualan tunai tetap masuk saldo laci.'
         "
       >
         <template v-if="cashSessionRequired" #actions>
           <Button
-            label="Buka Halaman Kasir"
-            icon="pi pi-clock"
+            label="Ke Halaman Kasir"
+            icon="pi pi-arrow-right"
             class="mt-6"
             @click="router.push(PREFIX_ROUTE_PATH)"
           />
@@ -61,93 +74,49 @@
     </UiCard>
 
     <template v-else>
-      <!-- Hitung buta: tanpa izin cash_session.view_expected, kas seharusnya tidak tampil sebelum kasir ditutup. -->
-      <UiCard v-if="hasLiveExpected">
-        <div class="space-y-1">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-              Kas Seharusnya
-            </span>
-            <Tag value="Pemilik" severity="secondary" class="text-xs!" />
-          </div>
-          <div class="text-3xl font-extrabold text-gray-900 dark:text-gray-50">
-            {{ formatCash(session.expected_cash_live) }}
-          </div>
-          <div class="text-xs text-gray-500 dark:text-gray-400">
-            Kas Awal: {{ formatCash(session.opening_cash) }} · Diperbarui saat halaman dimuat ulang.
-          </div>
+      <div class="grid gap-4 items-start lg:grid-cols-[minmax(320px,380px)_minmax(0,1fr)]">
+        <div class="lg:sticky lg:top-[80px]">
+          <UiCard class="p-0! gap-0! overflow-hidden">
+            <div class="bg-primary-700 dark:bg-primary-900 text-white p-5 space-y-1">
+              <!-- Hitung buta: tanpa izin cash_session.view_expected, kas seharusnya tidak tampil sebelum kasir ditutup. -->
+              <template v-if="hasLiveExpected">
+                <div class="text-sm text-white/85">Uang yang seharusnya ada di laci</div>
+                <div class="text-3xl font-extrabold tracking-tight tabular-nums break-words">
+                  {{ formatCash(session.expected_cash_live) }}
+                </div>
+              </template>
+              <template v-else>
+                <div class="flex items-center gap-2 text-lg font-extrabold">
+                  <i class="pi pi-eye-slash" aria-hidden="true" />
+                  Hitung uang di laci dulu
+                </div>
+                <p class="text-sm text-white/85">Angka sistem muncul setelah kas akhir diisi saat tutup kasir.</p>
+              </template>
+            </div>
+
+            <dl class="px-5 py-3 text-sm divide-y divide-gray-100 dark:divide-gray-700">
+              <div v-for="row in rows" :key="row.label" class="flex items-center justify-between gap-3 py-2.5">
+                <dt class="text-gray-600 dark:text-gray-300">{{ row.label }}</dt>
+                <dd class="font-bold tabular-nums" :class="row.tone">{{ row.sign }}{{ formatCash(row.amount) }}</dd>
+              </div>
+            </dl>
+
+            <div v-if="canRecordCash" class="grid grid-cols-2 gap-2.5 px-5 pb-5">
+              <Button label="Kas Masuk" icon="pi pi-arrow-down-left" fluid @click="openCashEntry('in')" />
+              <Button
+                label="Kas Keluar"
+                icon="pi pi-arrow-up-right"
+                severity="secondary"
+                variant="outlined"
+                fluid
+                @click="openCashEntry('out')"
+              />
+            </div>
+          </UiCard>
         </div>
-      </UiCard>
 
-      <div
-        v-else
-        class="flex items-center gap-3 rounded-xl border border-dashed border-gray-300 bg-gray-50 px-4 py-3 text-sm text-gray-600 dark:border-gray-600 dark:bg-dark-secondary dark:text-gray-300"
-      >
-        <i class="pi pi-eye-slash shrink-0 text-gray-400" />
-        <div>
-          <span class="font-medium">Kas seharusnya disembunyikan</span>
-          <span class="text-gray-400"> · </span>
-          <span>Kas Awal {{ formatCash(session.opening_cash) }}</span>
-          <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-            Hitung uang di laci dulu. Angka sistem muncul setelah kas akhir diisi.
-          </p>
-        </div>
+        <CashEntryList :entries="session.cash_entries" />
       </div>
-
-      <!-- Summary cards -->
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <UiCard>
-          <div class="space-y-1">
-            <div class="text-xs font-medium text-gray-500 dark:text-gray-400">Kas Awal</div>
-            <div class="text-xl font-bold text-gray-900 dark:text-gray-50">
-              {{ formatCash(session.opening_cash) }}
-            </div>
-            <div class="text-xs text-gray-400">Saat kasir dibuka</div>
-          </div>
-        </UiCard>
-
-        <UiCard>
-          <div class="space-y-1">
-            <div class="text-xs font-medium text-gray-500 dark:text-gray-400">Kas Masuk</div>
-            <div class="text-xl font-bold text-emerald-600 dark:text-emerald-400">
-              {{ formatCash(session.total_cash_in) }}
-            </div>
-            <div class="text-xs text-gray-400">{{ countOf('in') }} catatan</div>
-          </div>
-        </UiCard>
-
-        <UiCard>
-          <div class="space-y-1">
-            <div class="text-xs font-medium text-gray-500 dark:text-gray-400">Kas Keluar</div>
-            <div class="text-xl font-bold text-red-600 dark:text-red-400">
-              {{ formatCash(session.total_cash_out) }}
-            </div>
-            <div class="text-xs text-gray-400">{{ countOf('out') }} catatan</div>
-          </div>
-        </UiCard>
-      </div>
-
-      <!-- Cash Entries Log -->
-      <CashEntryList :entries="session.cash_entries">
-        <template #action>
-          <div v-if="canRecordCash" class="flex gap-2">
-            <Button
-              label="Kas Masuk"
-              icon="pi pi-plus"
-              size="small"
-              severity="success"
-              @click="openCashEntry('in')"
-            />
-            <Button
-              label="Kas Keluar"
-              icon="pi pi-minus"
-              size="small"
-              severity="danger"
-              @click="openCashEntry('out')"
-            />
-          </div>
-        </template>
-      </CashEntryList>
 
       <CashEntryDialog
         v-model:visible="showCashEntry"
@@ -168,7 +137,8 @@ import { useCashSession } from '@/modules/cash-session/composables/useCashSessio
 import { UPDATE } from '@/modules/cash-session/services/rbac.ts';
 import { PREFIX_ROUTE_PATH } from '@/modules/cash-session/services/constants.ts';
 import { addWalletEntry } from '@/modules/cash-session/services/api.ts';
-import { formatCash } from '@/modules/cash-session/helpers/summary.ts';
+import { calcCashSales, formatCash } from '@/modules/cash-session/helpers/summary.ts';
+import { formatDateTime } from '@umkm-pos/ui/helpers/utils';
 import DrawerSelect from '@/modules/cash-session/components/DrawerSelect.vue';
 import CashEntryDialog from '@/modules/cash-session/components/CashEntryDialog.vue';
 import CashEntryList from '@/modules/cash-session/components/CashEntryList.vue';
@@ -186,7 +156,23 @@ const showCashEntry = ref(false);
 const cashEntryType = ref<'in' | 'out'>('in');
 
 const hasLiveExpected = computed(() => session.value?.expected_cash_live != null);
-const countOf = (type: string) => (session.value?.cash_entries || []).filter((e: any) => e.type === type).length;
+const GREEN = 'text-emerald-600 dark:text-emerald-400';
+const RED = 'text-red-600 dark:text-red-400';
+const PLAIN = 'text-gray-900 dark:text-gray-50';
+const rows = computed(() => {
+  const s = session.value;
+  if (!s) return [];
+  const moved = (label: string, amount: number, sign: string, tone: string) =>
+    amount > 0 ? { label, amount, sign, tone } : { label, amount, sign: '', tone: PLAIN };
+  // Sales would give the hidden expected cash away.
+  const sales = hasLiveExpected.value ? calcCashSales({ ...s, expected_cash: s.expected_cash_live }) ?? 0 : null;
+  return [
+    { label: 'Kas awal', amount: s.opening_cash, sign: '', tone: PLAIN },
+    ...(sales === null ? [] : [moved('Penjualan tunai', sales, '+', GREEN)]),
+    moved('Kas masuk', s.total_cash_in, '+', GREEN),
+    moved('Kas keluar', s.total_cash_out, '−', RED),
+  ];
+});
 const canRecordCash = computed(() => Boolean(session.value) && isHasPermission(UPDATE));
 
 const openCashEntry = (type: 'in' | 'out') => {
@@ -198,6 +184,13 @@ const reload = async () => {
   loading.value = true;
   await load(outlet?.id);
   loading.value = false;
+};
+
+const refreshing = ref(false);
+const onRefresh = async () => {
+  refreshing.value = true;
+  await refresh();
+  refreshing.value = false;
 };
 
 onMounted(reload);
