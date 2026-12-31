@@ -10,8 +10,7 @@ import { Sheet } from '../../../components/Sheet';
 import { common } from '../../../styles/common';
 import { colors, font, radius } from '../../../styles/theme';
 import { customerCatalogUrl, formatQrShareText } from '../helpers/qr';
-
-type QrSvgHandle = { toDataURL: (cb: (base64: string) => void) => void };
+import { QrPoster, type PosterHandle } from './QrPoster';
 
 function base64ToBytes(base64: string): Uint8Array {
   // react-native-qrcode-svg may emit line breaks or a data URI prefix; atob rejects both.
@@ -34,7 +33,7 @@ export function QrSheet({
   guestSessionSecret?: string | null;
   onClose: () => void;
 }) {
-  const qrRef = useRef<QrSvgHandle | null>(null);
+  const posterRef = useRef<PosterHandle | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [saved, setSaved] = useState('');
@@ -46,7 +45,7 @@ export function QrSheet({
     setSaved('');
     setBusy(true);
     try {
-      const handle = qrRef.current;
+      const handle = posterRef.current;
       if (!handle) throw new Error('QR belum siap.');
       const base64 = await new Promise<string>((resolve) => handle.toDataURL(resolve));
       const folder = await Directory.pickDirectoryAsync();
@@ -54,11 +53,11 @@ export function QrSheet({
       // The time keeps the name free: creating over an existing file fails.
       const file = folder.createFile(`qr-${slug}-${Date.now()}.png`, 'image/png');
       await file.write(base64ToBytes(base64));
-      setSaved(`Gambar tersimpan: ${decodeURIComponent(file.name)}`);
+      setSaved(`Poster tersimpan: ${decodeURIComponent(file.name)}`);
     } catch (e) {
       const message = e instanceof Error ? e.message : '';
       // Closing the folder picker is not a failure.
-      if (!/cancell?ed/i.test(message)) setError(message || 'Gagal menyimpan gambar QR.');
+      if (!/cancell?ed/i.test(message)) setError(message || 'Gagal menyimpan poster QR.');
     } finally {
       setBusy(false);
     }
@@ -100,9 +99,6 @@ export function QrSheet({
             size={200}
             color="#111827"
             backgroundColor="#ffffff"
-            getRef={(ref: QrSvgHandle | null) => {
-              qrRef.current = ref;
-            }}
           />
         </View>
       </View>
@@ -114,6 +110,11 @@ export function QrSheet({
         <Text selectable style={styles.secret}>{guestSessionSecret || 'BELUM DIATUR'}</Text>
       </View>
 
+      {/* Off screen: only the source of the downloaded image. */}
+      <View style={styles.offscreen} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <QrPoster ref={posterRef} name={outletName} url={url} secret={guestSessionSecret} />
+      </View>
+
       {!!saved && <Text style={common.message}>{saved}</Text>}
       {!!error && <ErrorText>{error}</ErrorText>}
     </Sheet>
@@ -121,6 +122,7 @@ export function QrSheet({
 }
 
 const styles = StyleSheet.create({
+  offscreen: { position: 'absolute', left: -10000 },
   footerRow: { flexDirection: 'row', gap: 10 },
   flexBtn: { flex: 1 },
   qrBox: { alignItems: 'center', gap: 8, paddingVertical: 8 },
