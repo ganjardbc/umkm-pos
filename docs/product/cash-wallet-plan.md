@@ -237,7 +237,7 @@ Saldo wallet adalah catatan aplikasi, bukan saldo bank. Dana QRIS dapat cair bel
 - Aplikasi mobile versi lama tidak akan cocok dengan API baru.
 
 ## 10. Keputusan yang masih terbuka
-1. **[terbuka]** Siapa yang boleh melihat saldo dan mencatat di wallet selain laci? Usulan: owner dan manager. Kasir hanya mencatat kas masuk/keluar di laci.
-2. **[terbuka]** Apakah pengeluaran boleh membuat saldo wallet minus? Usulan: boleh dengan peringatan, karena saldo awal sering belum diisi.
-3. **[terbuka]** Apakah kategori bisa ditambah sendiri? Usulan: daftar tetap dulu, dengan kolom catatan.
+1. **[diputuskan]** Saldo dan catatan wallet selain laci hanya untuk owner dan manager. Kasir hanya mencatat kas masuk/keluar di laci.
+2. **[diputuskan]** Pengeluaran boleh membuat saldo wallet minus, dengan peringatan.
+3. **[diputuskan]** Pemilik bisa menambah kategori sendiri. Karena pengaruh ke laba ditentukan kategori (bagian 4), rancangan Tahap 3 harus menetapkan kelompok tiap kategori baru.
 4. **[terbuka]** Bagaimana belanja bahan baku dihitung di laba rugi? `belanja_stok` baru menjadi biaya lewat harga modal produk. Kafe yang tidak mengisi harga modal akan terlihat terlalu untung. Harus diputuskan sebelum laporan laba rugi dibuat, tidak menghalangi Tahap 2.

@@ -746,16 +746,21 @@ export class TransactionsService {
     const prepared = await this.prepareTransactionPayload(
       {
         outlet_id: transaction.outlet_id,
-        payment_method: dto.payment_method,
-        cash_received: dto.cash_received,
-        change_amount: dto.change_amount,
         items: itemsPayload,
       },
       merchantId,
       userId,
-      true,
+      false,
       false,
       true,
+    );
+    // The customer owes the stored total (order-time prices and discount),
+    // not what the items would cost today.
+    const { cashReceived, changeAmount } = this.validatePayment(
+      dto.payment_method,
+      dto.cash_received,
+      dto.change_amount,
+      Number(transaction.total_amount),
     );
 
     await this.prisma.$transaction(async (tx) => {
@@ -775,8 +780,8 @@ export class TransactionsService {
         },
         data: {
           payment_method: dto.payment_method,
-          cash_received: prepared.cashReceived,
-          change_amount: prepared.changeAmount,
+          cash_received: cashReceived,
+          change_amount: changeAmount,
           is_offline: dto.is_offline ?? false,
           cash_session_id: sessionId,
           cashier_id: userId,

@@ -621,6 +621,7 @@ describe('TransactionsService', () => {
         outlet_id: 'outlet-1',
         is_cancelled: false,
         payment_method: 'pending',
+        total_amount: '15000.00',
         transaction_items: [
           {
             product_id: 'product-1',
@@ -1067,6 +1068,18 @@ describe('TransactionsService', () => {
       );
 
     const entry = () => mockWallets.recordEntry.mock.calls[0][1];
+
+    it('pay-later charges the stored total, not the current product price', async () => {
+      setup();
+      mockPrisma.products.findMany.mockResolvedValue([
+        { id: 'product-1', name: 'P', price: 20000, is_active: true },
+      ]);
+      await expect(
+        pay({ payment_method: 'cash', cash_received: 9000 }),
+      ).rejects.toThrow('cash_received must be');
+      await pay({ payment_method: 'cash' });
+      expect(entry()).toMatchObject({ amount: 10000 });
+    });
 
     it('books a POS cash sale into the drawer and the open session', async () => {
       const { created, items } = setup();
