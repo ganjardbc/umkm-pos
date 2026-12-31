@@ -17,8 +17,8 @@
         <label for="name" class="text-sm text-gray-500 font-semibold">
           {{ props.label || '-' }}
 
-          <span v-if="props.isOptional" class="text-sm font-normal">
-            (Optional)
+          <span v-if="props.isOptional" class="text-xs font-normal text-gray-400">
+            (opsional)
           </span>
         </label>
       </slot>

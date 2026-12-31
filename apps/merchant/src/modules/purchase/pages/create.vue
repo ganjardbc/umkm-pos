@@ -63,20 +63,10 @@
                   :disabled="saving"
                 />
               </UiFormGroup>
-              <UiFormGroup variant="vertical">
-                <template #label>
-                  <span class="text-sm text-gray-500 font-semibold">
-                    No. nota <span class="text-xs font-normal text-gray-400">(opsional)</span>
-                  </span>
-                </template>
+              <UiFormGroup label="No. nota" variant="vertical" is-optional>
                 <InputText v-model="invoiceNo" maxlength="60" placeholder="Contoh: INV-0012" aria-label="No. nota" fluid :disabled="saving" />
               </UiFormGroup>
-              <UiFormGroup variant="vertical">
-                <template #label>
-                  <span class="text-sm text-gray-500 font-semibold">
-                    Catatan <span class="text-xs font-normal text-gray-400">(opsional)</span>
-                  </span>
-                </template>
+              <UiFormGroup label="Catatan" variant="vertical" is-optional>
                 <InputText v-model="note" maxlength="255" placeholder="Contoh: dikirim sore" aria-label="Catatan" fluid :disabled="saving" />
               </UiFormGroup>
             </div>
@@ -185,8 +175,7 @@
                 Sudah ada belanja stok yang tercatat pada tanggal ini. Centang kalau itu untuk pembelian ini, supaya uangnya
                 tidak keluar dua kali.
               </Message>
-              <UiFormGroup variant="vertical" :error="errors.linked">
-                <template #label><span class="text-sm text-gray-500 font-semibold">Belanja tercatat</span></template>
+              <UiFormGroup label="Belanja tercatat" variant="vertical" :error="errors.linked">
                 <SpendingPicker v-model="entryIds" :entries="unlinked" :disabled="saving" />
               </UiFormGroup>
               <div v-if="linked && rest > 0" class="flex items-center justify-between gap-3 text-sm">
@@ -227,12 +216,7 @@
                 :error="errors.wallet"
                 :disabled="saving"
               />
-              <UiFormGroup v-if="mode !== 'full'" variant="vertical">
-                <template #label>
-                  <span class="text-sm text-gray-500 font-semibold">
-                    Jatuh tempo <span class="text-xs font-normal text-gray-400">(opsional)</span>
-                  </span>
-                </template>
+              <UiFormGroup v-if="mode !== 'full'" label="Jatuh tempo" variant="vertical" is-optional>
                 <DatePicker
                   v-model="dueOn"
                   :min-date="date"

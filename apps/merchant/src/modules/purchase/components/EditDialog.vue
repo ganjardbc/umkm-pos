@@ -1,6 +1,6 @@
 <template>
   <Dialog v-model:visible="visible" modal header="Ubah Pembelian" class="w-full max-w-lg" :closable="!submitting">
-    <div class="space-y-3">
+    <div class="space-y-4">
       <UiFormGroup label="Supplier" variant="vertical">
         <Select
           v-model="supplierId"
@@ -16,11 +16,11 @@
           aria-label="Supplier"
         />
       </UiFormGroup>
-      <div class="grid gap-3 sm:grid-cols-2">
-        <UiFormGroup label="No. nota (opsional)" variant="vertical">
-          <InputText v-model="invoiceNo" maxlength="60" fluid :disabled="submitting" aria-label="No. nota" />
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <UiFormGroup label="No. nota" variant="vertical" is-optional>
+          <InputText v-model="invoiceNo" maxlength="60" placeholder="Contoh: INV-0012" fluid :disabled="submitting" aria-label="No. nota" />
         </UiFormGroup>
-        <UiFormGroup v-if="total > purchase.paid" label="Jatuh tempo (opsional)" variant="vertical">
+        <UiFormGroup v-if="total > purchase.paid" label="Jatuh tempo" variant="vertical" is-optional>
           <DatePicker
             v-model="dueOn"
             :min-date="dayjs(purchase.purchased_on).toDate()"
@@ -34,51 +34,62 @@
           />
         </UiFormGroup>
       </div>
-      <UiFormGroup label="Catatan (opsional)" variant="vertical">
-        <InputText v-model="note" maxlength="255" fluid :disabled="submitting" aria-label="Catatan" />
+      <UiFormGroup label="Catatan" variant="vertical" is-optional>
+        <InputText v-model="note" maxlength="255" placeholder="Contoh: dikirim sore" fluid :disabled="submitting" aria-label="Catatan" />
       </UiFormGroup>
 
-      <div class="space-y-1">
-        <div class="text-sm font-bold text-gray-900 dark:text-gray-50">Total dibayar per barang</div>
-        <p class="text-xs text-gray-500 dark:text-gray-400">
+      <div class="border-b border-gray-200 pb-4 pt-2 dark:border-gray-700">
+        <h2 class="text-base font-semibold">Barang</h2>
+        <p class="text-xs text-gray-400">
           Jumlah barang tidak bisa diubah. Bila jumlahnya salah, batalkan lalu catat ulang.
         </p>
       </div>
-      <ul class="max-h-72 overflow-y-auto divide-y divide-gray-100 dark:divide-gray-700">
-        <li v-for="item in items" :key="item.id" class="grid grid-cols-[minmax(0,1fr)_9rem] items-start gap-3 py-2.5">
+      <ul class="divide-y divide-gray-100 dark:divide-gray-700">
+        <li v-for="item in items" :key="item.id" class="grid grid-cols-1 gap-2 py-3 first:pt-0 sm:grid-cols-2 sm:gap-4">
           <div class="min-w-0">
             <div class="text-sm font-semibold text-gray-900 dark:text-gray-50 truncate">{{ item.product_name }}</div>
-            <div class="text-xs text-gray-500 dark:text-gray-400">
-              {{ item.qty }} × {{ formatCash(unitCost(item) ?? 0) }}
-            </div>
-            <div v-if="costOf(item) !== item.cost_after" class="text-xs text-gray-500 dark:text-gray-400">
+            <div class="text-xs text-gray-400">{{ item.qty }} × {{ formatCash(unitCost(item) ?? 0) }}</div>
+            <div v-if="costOf(item) !== item.cost_after" class="text-xs text-gray-400">
               Modal {{ formatCash(item.cost_after) }} →
               <span class="font-semibold text-gray-900 dark:text-gray-50">{{ formatCash(costOf(item) ?? 0) }}</span>
             </div>
           </div>
-          <InputNumber
-            v-model="item.subtotal"
-            mode="currency"
-            currency="IDR"
-            locale="id-ID"
-            :min="0"
-            fluid
-            :disabled="submitting"
-            :aria-label="`Total dibayar ${item.product_name}`"
-          />
+          <UiFormGroup
+            label="Total dibayar"
+            variant="vertical"
+            :error="submitted && item.subtotal === null ? 'Total dibayar wajib diisi.' : undefined"
+          >
+            <InputNumber
+              v-model="item.subtotal"
+              mode="currency"
+              currency="IDR"
+              locale="id-ID"
+              :min="0"
+              fluid
+              placeholder="Rp 0"
+              :disabled="submitting"
+              :aria-label="`Total dibayar ${item.product_name}`"
+            />
+          </UiFormGroup>
         </li>
       </ul>
       <div class="flex items-center justify-between gap-3">
         <span class="text-sm text-gray-500 dark:text-gray-400">Total</span>
-        <span class="text-lg font-extrabold tabular-nums text-gray-900 dark:text-gray-50">{{ formatCash(total) }}</span>
+        <span class="text-xl font-extrabold tabular-nums text-gray-900 dark:text-gray-50">{{ formatCash(total) }}</span>
       </div>
-      <Message v-if="errorMessage" severity="error" size="small">{{ errorMessage }}</Message>
     </div>
 
     <template #footer>
-      <div class="grid grid-cols-2 gap-2.5 w-full">
-        <Button label="Batal" severity="secondary" variant="outlined" fluid :disabled="submitting" @click="visible = false" />
-        <Button label="Simpan" fluid :loading="submitting" @click="onSubmit" />
+      <div class="flex w-full justify-end gap-4">
+        <Button
+          label="Batal"
+          severity="secondary"
+          size="medium"
+          class="w-full md:w-[128px]"
+          :disabled="submitting"
+          @click="visible = false"
+        />
+        <Button label="Simpan" size="medium" class="w-full md:w-[128px]" :loading="submitting" @click="onSubmit" />
       </div>
     </template>
   </Dialog>
@@ -107,7 +118,10 @@ const note = ref('');
 const dueOn = ref<Date | null>(null);
 const items = ref<EditItem[]>([]);
 const submitting = ref(false);
-const errorMessage = ref('');
+const submitted = ref(false);
+
+const fail = (error: unknown, fallback: string) =>
+  showToast({ type: 'error', title: 'Gagal', message: getErrorMessage(error) || fallback });
 
 const total = computed(() => totalOf(items.value));
 const costOf = (item: EditItem) =>
@@ -124,26 +138,25 @@ watch(visible, async (open) => {
   note.value = oldNote ?? '';
   dueOn.value = due_on ? dayjs(due_on).toDate() : null;
   items.value = lines.map((item) => ({ ...item }));
-  errorMessage.value = '';
+  submitted.value = false;
   suppliers.value = supplier ? [supplier] : [];
   try {
     const active = await getActiveSuppliers();
     // The current supplier stays selectable, even when no longer active.
     suppliers.value = [...suppliers.value, ...active.filter((s) => s.id !== supplier?.id)];
   } catch (error) {
-    errorMessage.value = getErrorMessage(error) || 'Supplier gagal dimuat';
+    fail(error, 'Supplier gagal dimuat');
   }
 });
 
 const onSubmit = async () => {
   if (submitting.value) return;
-  const empty = items.value.find((item) => item.subtotal === null);
-  if (empty) {
-    errorMessage.value = `Isi harga ${empty.product_name}.`;
+  submitted.value = true;
+  if (items.value.some((item) => item.subtotal === null)) {
+    showToast({ type: 'warn', title: 'Belum lengkap', message: 'Periksa kolom yang ditandai merah.' });
     return;
   }
   submitting.value = true;
-  errorMessage.value = '';
   try {
     const old = new Map(props.purchase.items.map((item) => [item.id, item.subtotal]));
     // Only prices the user changed, so a colleague's correction is not undone.
@@ -161,7 +174,7 @@ const onSubmit = async () => {
     visible.value = false;
     emit('saved', purchase, costKept);
   } catch (error) {
-    errorMessage.value = getErrorMessage(error) || 'Terjadi kesalahan';
+    fail(error, 'Terjadi kesalahan');
   } finally {
     submitting.value = false;
   }
