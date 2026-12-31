@@ -107,13 +107,13 @@ export default function Cart() {
                     variant="outline"
                     disabled={blocked}
                     onPress={order}
-                    style={styles.secondaryBtn}
+                    style={styles.actionBtn}
                   />
                   <Button
                     title={busy ? 'Memproses...' : 'Lanjut Bayar'}
                     disabled={blocked}
                     onPress={() => router.push('/payment')}
-                    style={styles.primaryBtn}
+                    style={styles.actionBtn}
                   />
                 </View>
               )}
@@ -211,6 +211,5 @@ const styles = StyleSheet.create({
   discountHint: { fontSize: font.caption, color: tags.success.fg, marginTop: 1 },
   totalValue: { fontSize: font.title, fontWeight: '800', color: colors.text },
   actionRow: { flexDirection: 'row', gap: 10 },
-  secondaryBtn: { flex: 1 },
-  primaryBtn: { flex: 1.35 },
+  actionBtn: { flex: 1 },
 });
