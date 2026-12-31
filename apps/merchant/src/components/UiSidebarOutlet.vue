@@ -113,6 +113,11 @@ const activeOutlet = ref(getOutlet());
 
 const opOutletMenu = ref();
 const openOutletMenu = (event) => {
+  // Outlets added since the sidebar mounted.
+  if (getListOutlet().length !== listOutlet.value.length) {
+    listOutlet.value = getListOutlet();
+    hydrateOutletLogos();
+  }
   opOutletMenu.value.toggle(event);
 }
 

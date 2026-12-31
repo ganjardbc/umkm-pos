@@ -30,6 +30,7 @@ import { getErrorMessage } from '@umkm-pos/ui/helpers/utils';
 import { showToast } from '@umkm-pos/ui/helpers/toast';
 import { postOutlet } from '@/modules/outlet/services/api.ts';
 import { setOutletImage } from '@/services/uploads';
+import { addOwnedOutlet } from '@/helpers/auth.ts';
 import OutletForm, {
   type OutletFormSubmit,
   type OutletFormValues,
@@ -69,6 +70,7 @@ const onSubmit = async ({ values, slug, uploadId }: OutletFormSubmit) => {
       await setOutletImage(data?.id, uploadId);
     }
     if (success) {
+      addOwnedOutlet({ ...data, logo_upload_id: uploadId || data?.logo_upload_id });
       showToast({ type: 'success', title: 'Outlet ditambahkan', message: `${values.name} siap dipakai.` });
       router.back();
     }
