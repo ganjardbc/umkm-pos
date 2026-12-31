@@ -9,9 +9,11 @@
 
         <DrawerSelect size="small" />
 
-        <div
+        <RouterLink
           v-if="session"
-          class="hidden sm:inline-flex items-center gap-2 rounded-full border border-gray-200/90 bg-white px-3 py-1 text-xs shadow-2xs dark:border-white/10 dark:bg-dark-secondary min-w-0 max-w-full"
+          :to="cashRoute"
+          title="Lihat kas laci"
+          class="hidden sm:inline-flex items-center gap-2 rounded-full border border-gray-200/90 bg-white px-3 py-1 text-xs shadow-2xs dark:border-white/10 dark:bg-dark-secondary min-w-0 max-w-full transition-opacity hover:opacity-80"
         >
           <span class="inline-flex items-center gap-1.5 font-semibold text-gray-900 dark:text-gray-50 min-w-0">
             <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
@@ -29,7 +31,19 @@
           <span class="hidden 2xl:inline text-gray-500 dark:text-gray-400 shrink-0">
             Kas {{ formatCash(session.opening_cash) }}
           </span>
-        </div>
+          <i class="pi pi-chevron-right text-[10px]! text-gray-400 shrink-0" />
+        </RouterLink>
+
+        <Button
+          v-if="canRead"
+          icon="pi pi-history"
+          size="small"
+          severity="secondary"
+          variant="text"
+          aria-label="Riwayat kasir"
+          title="Riwayat kasir"
+          @click="router.push({ name: `${CASH_SESSION_ROUTE_NAME}-history` })"
+        />
       </div>
 
       <!-- Desktop / Tablet actions -->
@@ -56,12 +70,24 @@
       </div>
     </div>
 
+    <Message
+      v-if="overdueFor"
+      severity="warn"
+      icon="pi pi-exclamation-triangle"
+    >
+      Kasir sudah terbuka {{ overdueFor }}. Tutup kasir bila jam jualan sudah selesai.
+    </Message>
+
     <!-- Mobile compact session card + 2-column fluid actions -->
     <div
       v-if="session"
       class="sm:hidden space-y-2"
     >
-      <div class="rounded-xl border border-gray-200/90 bg-white px-3 py-2.5 dark:border-white/10 dark:bg-dark-secondary space-y-1.5">
+      <RouterLink
+        :to="cashRoute"
+        title="Lihat kas laci"
+        class="block rounded-xl border border-gray-200/90 bg-white px-3 py-2.5 dark:border-white/10 dark:bg-dark-secondary space-y-1.5"
+      >
         <div class="flex items-center justify-between gap-2 min-w-0">
           <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-gray-900 dark:text-gray-50 min-w-0">
             <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
@@ -81,8 +107,9 @@
             <i class="pi pi-wallet text-[10px]!" />
             Kas {{ formatCash(session.opening_cash) }}
           </span>
+          <i class="pi pi-chevron-right text-[10px]! ml-auto" />
         </div>
-      </div>
+      </RouterLink>
 
       <div
         v-if="canUpdate"
@@ -128,9 +155,12 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { useRouter } from 'vue-router';
 import { useCashSession } from '@/modules/cash-session/composables/useCashSession.ts';
 import { getOutlet, isHasPermission } from '@/helpers/auth.ts';
-import { UPDATE } from '@/modules/cash-session/services/rbac.ts';
+import { READ, UPDATE } from '@/modules/cash-session/services/rbac.ts';
+import { PREFIX_ROUTE_NAME as CASH_SESSION_ROUTE_NAME } from '@/modules/cash-session/services/constants.ts';
+import { formatSessionDuration, isSessionOverdue } from '@/modules/cash-session/helpers/summary.ts';
 import { addWalletEntry, closeCashSession, getUnpaidCount } from '@/modules/cash-session/services/api.ts';
 import { formatCash } from '@/modules/cash-session/services/cash.ts';
 import CashEntryDialog from '@/modules/cash-session/components/CashEntryDialog.vue';
@@ -139,8 +169,18 @@ import CashDialog from '@/modules/cash-session/components/CashDialog.vue';
 import { formatTime } from '@umkm-pos/ui/helpers/utils';
 import { showToast } from '@umkm-pos/ui/helpers/toast';
 
+const router = useRouter();
 const outlet = getOutlet();
+const cashRoute = { name: `${CASH_SESSION_ROUTE_NAME}-cash` };
+const canRead = isHasPermission(READ);
 const { session, refresh } = useCashSession();
+
+// Checked again on every status refresh, so after each sale.
+const overdueFor = computed(() => {
+  const openedAt = session.value?.opened_at;
+  const now = Date.now();
+  return openedAt && isSessionOverdue(openedAt, now) ? formatSessionDuration(openedAt, now) : '';
+});
 
 const canUpdate = computed(() => isHasPermission(UPDATE));
 const showCashEntry = ref(false);

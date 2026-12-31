@@ -170,7 +170,7 @@
               <i class="pi pi-clock text-base!" />
             </div>
             <div class="min-w-0">
-              <div class="text-sm font-bold text-gray-900 dark:text-gray-50 truncate">Buka/Tutup Kasir</div>
+              <div class="text-sm font-bold text-gray-900 dark:text-gray-50 truncate">Kasir</div>
               <div class="text-xs text-gray-500 dark:text-gray-400 truncate">Kelola kas aktif</div>
             </div>
           </button>
@@ -396,7 +396,7 @@ const hasPendingSteps = computed(() => steps.value.some((s) => !s.done));
 // Quick actions
 const showQuickCashier = computed(() => canSell.value && canProductRead.value);
 const showQuickAddProduct = computed(() => canProductCreate.value);
-const showQuickCashSession = computed(() => !showQuickAddProduct.value && canCashSession.value);
+const showQuickCashSession = computed(() => !showQuickAddProduct.value && !showQuickCashier.value && canCashSession.value);
 const quickActionCount = computed(
   () => Number(showQuickCashier.value) + Number(showQuickAddProduct.value || showQuickCashSession.value),
 );

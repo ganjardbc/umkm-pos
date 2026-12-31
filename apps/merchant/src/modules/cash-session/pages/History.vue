@@ -7,7 +7,7 @@
         icon="pi pi-arrow-left"
         size="small"
         aria-label="Kembali"
-        @click="router.push({ name: PREFIX_ROUTE_NAME })"
+        @click="router.push(PREFIX_ROUTE_PATH)"
       />
       <h1 class="text-2xl font-extrabold tracking-tight text-gray-900 dark:text-gray-50 truncate">
         Riwayat Kasir
@@ -180,7 +180,7 @@
 import { onMounted, onUnmounted, ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import { getErrorMessage, formatDate, formatRangeTime } from '@umkm-pos/ui/helpers/utils';
-import { PREFIX_ROUTE_NAME } from '@/modules/cash-session/services/constants.ts';
+import { PREFIX_ROUTE_NAME, PREFIX_ROUTE_PATH } from '@/modules/cash-session/services/constants.ts';
 import { getListCashSession } from '@/modules/cash-session/services/api.ts';
 import {
   formatCash,

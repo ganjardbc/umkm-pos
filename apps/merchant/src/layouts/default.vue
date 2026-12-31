@@ -109,7 +109,6 @@ const showPageTitle = computed(() => {
     || name === 'cashier'
     || name === 'profile'
     || name === 'notification'
-    || name === 'cash-session'
     || name === 'cash-session-history'
     || name === 'cash-session-cash'
     || name === 'stock-opname'

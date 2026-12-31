@@ -145,6 +145,15 @@
             class="w-full md:w-auto shrink-0"
             @click="cashMode = 'open'"
           />
+          <Button
+            v-else
+            label="Muat Ulang"
+            icon="pi pi-refresh"
+            severity="secondary"
+            variant="outlined"
+            class="w-full md:w-auto shrink-0"
+            @click="fetchStatus"
+          />
         </div>
       </UiCard>
 

@@ -40,7 +40,6 @@ import { PERMISSIONS as CUSTOMER_PERMISSIONS } from '@/modules/customers/service
 // Reports & cash sessions
 import { PATH_EXPORTS as PRP_REPORT_EXPORTS, PATH_CASH_SESSIONS as PRP_REPORT_CASH, PATH_SALES as PRP_REPORT_SALES, PATH_OUTLETS as PRP_REPORT_OUTLETS } from '@/modules/reports/services/constants';
 import { PERMISSIONS as REPORTS_PERMISSIONS, EXPORT_PERMISSIONS as REPORTS_EXPORT_PERMISSIONS } from '@/modules/reports/services/rbac.ts';
-import { PREFIX_ROUTE_PATH as PRP_CASH_SESSION } from '@/modules/cash-session/services/constants';
 import { PERMISSIONS as CASH_SESSION_PERMISSIONS } from '@/modules/cash-session/services/rbac.ts';
 
 // Money
@@ -62,16 +61,9 @@ export default [
     icon: 'pi pi-desktop',
     label: 'Kasir',
     featureFlag: DEFAULT_FEATURE_FLAG,
-    permissions: CASHIER_PERMISSIONS,
+    // Whoever only manages the drawer finds its status there.
+    permissions: [...CASHIER_PERMISSIONS, ...CASH_SESSION_PERMISSIONS],
     route: PRP_CASHIER,
-  },
-  {
-    group: 'Penjualan',
-    icon: 'pi pi-clock',
-    label: 'Buka/Tutup Kasir',
-    featureFlag: DEFAULT_FEATURE_FLAG,
-    permissions: CASH_SESSION_PERMISSIONS,
-    route: PRP_CASH_SESSION,
   },
   {
     group: 'Penjualan',

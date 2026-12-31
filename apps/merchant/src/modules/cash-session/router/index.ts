@@ -1,3 +1,4 @@
+import type { RouteLocation } from 'vue-router';
 import {
   PREFIX_ROUTE_PATH,
   PREFIX_ROUTE_NAME,
@@ -8,28 +9,8 @@ import {
 } from '@/modules/cash-session/services/rbac.ts';
 
 export default [
-  {
-    path: PREFIX_ROUTE_PATH,
-    name: PREFIX_ROUTE_NAME,
-    component: () => import('@/modules/cash-session/pages/index.vue'),
-    meta: {
-      title: 'Buka/Tutup Kasir',
-      layout: 'default',
-      permission: PERMISSIONS,
-      breadcrumbs: [
-        {
-          label: 'Beranda',
-          route: '/landing',
-          isActive: false,
-        },
-        {
-          label: 'Buka/Tutup Kasir',
-          route: PREFIX_ROUTE_PATH,
-          isActive: true,
-        },
-      ]
-    }
-  },
+  // Addresses from before this moved into the cashier menu.
+  { path: '/cash-session/:rest(.*)*', redirect: (to: RouteLocation) => to.path.replace('/cash-session', PREFIX_ROUTE_PATH) },
   {
     path: `${PREFIX_ROUTE_PATH}/history`,
     name: `${PREFIX_ROUTE_NAME}-history`,
@@ -45,7 +26,7 @@ export default [
           isActive: false,
         },
         {
-          label: 'Buka/Tutup Kasir',
+          label: 'Kasir',
           route: PREFIX_ROUTE_PATH,
           isActive: false,
         },
@@ -72,7 +53,7 @@ export default [
           isActive: false,
         },
         {
-          label: 'Buka/Tutup Kasir',
+          label: 'Kasir',
           route: PREFIX_ROUTE_PATH,
           isActive: false,
         },
@@ -89,7 +70,7 @@ export default [
     name: `${PREFIX_ROUTE_NAME}-detail`,
     component: () => import('@/modules/cash-session/pages/detail.vue'),
     meta: {
-      title: 'Buka/Tutup Kasir',
+      title: 'Detail Sesi Kasir',
       layout: 'default',
       permission: PERMISSIONS,
       breadcrumbs: [
@@ -99,7 +80,7 @@ export default [
           isActive: false,
         },
         {
-          label: 'Buka/Tutup Kasir',
+          label: 'Kasir',
           route: PREFIX_ROUTE_PATH,
           isActive: true,
         },
