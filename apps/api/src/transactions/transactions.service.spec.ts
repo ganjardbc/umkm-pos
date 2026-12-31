@@ -743,6 +743,7 @@ describe('TransactionsService', () => {
       method = 'cash',
       session = 'session-1' as string | null,
       claimed = 1,
+      active = true,
     } = {}) => {
       mockPrisma.role_permissions.count.mockResolvedValue(1);
       mockPrisma.outlets.findMany.mockResolvedValue([{ id: 'outlet-1' }]);
@@ -764,7 +765,7 @@ describe('TransactionsService', () => {
           wallets: {
             findFirst: jest.fn(async ({ where }: any) =>
               wallets[where.id]
-                ? { id: where.id, type: wallets[where.id] }
+                ? { id: where.id, type: wallets[where.id], is_active: active }
                 : null,
             ),
           },
@@ -802,6 +803,12 @@ describe('TransactionsService', () => {
         expect.anything(),
         refund('drawer-1'),
       );
+    });
+
+    it('asks for another wallet when the original one is inactive', async () => {
+      setup({ active: false });
+      await expect(cancel()).rejects.toThrow('Pilih wallet lain');
+      expect(mockWallets.recordEntry).not.toHaveBeenCalled();
     });
 
     it('lets a QRIS sale be paid back in cash', async () => {

@@ -1087,6 +1087,11 @@ export class TransactionsService {
     if (!wallet) {
       throw new NotFoundException(`Wallet with ID ${walletId} not found`);
     }
+    if (wallet.is_active === false) {
+      throw new BadRequestException(
+        `${wallet.name} sudah nonaktif. Pilih wallet lain untuk pengembalian uang.`,
+      );
+    }
     if (wallet.type === 'cash') {
       const outlet = await tx.outlets.findFirst({
         where: { id: transaction.outlet_id, merchant_id: merchantId },

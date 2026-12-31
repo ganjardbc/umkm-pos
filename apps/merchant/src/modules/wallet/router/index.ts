@@ -1,5 +1,5 @@
 import { PREFIX_ROUTE_PATH, PREFIX_ROUTE_NAME } from '@/modules/wallet/services/constants.ts';
-import { PERMISSIONS } from '@/modules/wallet/services/rbac.ts';
+import { MANAGE, PERMISSIONS } from '@/modules/wallet/services/rbac.ts';
 
 const crumbs = [
   { label: 'Beranda', route: '/landing', isActive: false },
@@ -12,6 +12,12 @@ export default [
     name: PREFIX_ROUTE_NAME,
     component: () => import('@/modules/wallet/pages/index.vue'),
     meta: { title: 'Kas & Rekening', layout: 'default', permission: PERMISSIONS, breadcrumbs: crumbs },
+  },
+  {
+    path: `${PREFIX_ROUTE_PATH}/manage`,
+    name: `${PREFIX_ROUTE_NAME}-manage`,
+    component: () => import('@/modules/wallet/pages/manage.vue'),
+    meta: { title: 'Kelola Wallet', layout: 'default', permission: [MANAGE], breadcrumbs: crumbs },
   },
   {
     path: `${PREFIX_ROUTE_PATH}/:id`,

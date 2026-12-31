@@ -1,5 +1,16 @@
 <template>
   <div class="w-full space-y-4">
+    <div v-if="canManage" class="flex justify-end">
+      <Button
+        label="Kelola Wallet"
+        icon="pi pi-cog"
+        severity="secondary"
+        variant="outlined"
+        size="small"
+        @click="router.push({ name: `${PREFIX_ROUTE_NAME}-manage` })"
+      />
+    </div>
+
     <UiLoading v-if="loading" message="Memuat saldo..." />
 
     <UiEmptyState
@@ -79,12 +90,13 @@ import { formatCash } from '@/modules/cash-session/helpers/summary.ts';
 import { getWalletBalances, type Wallet } from '@/modules/wallet/services/api.ts';
 import { WALLET_ICONS } from '@/modules/wallet/services/categories.ts';
 import { PREFIX_ROUTE_NAME } from '@/modules/wallet/services/constants.ts';
-import { CREATE } from '@/modules/wallet/services/rbac.ts';
+import { CREATE, MANAGE } from '@/modules/wallet/services/rbac.ts';
 import MovementDialog from '@/modules/wallet/components/MovementDialog.vue';
 
 const router = useRouter();
 const outlet = getOutlet();
 const canCreate = isHasPermission(CREATE);
+const canManage = isHasPermission(MANAGE);
 
 const loading = ref(true);
 const wallets = ref<Wallet[]>([]);

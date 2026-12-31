@@ -159,7 +159,7 @@ Rancangan 3c ditulis setelah 3a dipakai.
 - [x] 4. API saldo awal dan penyesuaian.
 - [x] 5. API kelola wallet dan tujuan metode bayar.
 - [x] 6. Web: daftar, detail, form catat.
-- [ ] 7. Web: kelola wallet.
+- [x] 7. Web: kelola wallet.
 - [ ] 8. Pemeriksaan akhir di browser.
 
 ### 3b

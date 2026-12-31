@@ -113,6 +113,7 @@ const showPageTitle = computed(() => {
     || name === 'cash-session-history'
     || name === 'cash-session-cash'
     || name === 'stock-opname'
+    || name === 'wallet-manage'
   ) return false;
   if (/(?:-create|-edit|-detail)$/.test(name)) return false;
   if (name.startsWith('settings-') || name.startsWith('reports-')) return false;

@@ -27,4 +27,10 @@ const LABELS: Record<string, string> = {
 
 export const categoryLabel = (category: string): string => LABELS[category] || category;
 
+export const WALLET_TYPES = [
+  { label: 'Tunai (laci)', value: 'cash' },
+  { label: 'Rekening bank', value: 'bank' },
+  { label: 'E-wallet', value: 'ewallet' },
+];
+
 export const WALLET_ICONS = { cash: 'pi pi-wallet', bank: 'pi pi-building-columns', ewallet: 'pi pi-mobile' };
