@@ -49,6 +49,7 @@ model merchants {
   customers                customers[]
   notifications            notifications[]
   wallets                  wallets[]
+  entry_categories         entry_categories[]
   wallet_entries           wallet_entries[]
   upload                   uploads?                   @relation(fields: [logo_upload_id], references: [id], onDelete: SetNull, map: "merchants_ibfk_logo_upload")
 
@@ -346,30 +347,32 @@ model cash_sessions {
 
 /// Append-only money ledger: amount is always positive (CHECK in the migration), direction is in/out.
 model wallet_entries {
-  id                String          @id @default(dbgenerated("(uuid())")) @db.Char(36)
-  merchant_id       String          @db.Char(36)
-  wallet_id         String          @db.Char(36)
-  outlet_id         String?         @db.Char(36)
-  cash_session_id   String?         @db.Char(36)
-  transaction_id    String?         @db.Char(36)
-  transfer_id       String?         @db.Char(36)
-  reverses_entry_id String?         @unique(map: "uq_wallet_entries_reverses") @db.Char(36)
-  direction         String          @db.VarChar(3)
-  amount            Decimal         @db.Decimal(14, 2)
-  category          String          @db.VarChar(30)
-  note              String?         @db.VarChar(255)
-  client_ref        String?         @db.Char(36)
-  occurred_at       DateTime        @default(now()) @db.Timestamp(0)
-  created_at        DateTime        @default(now()) @db.Timestamp(0)
-  created_by        String?         @db.Char(36)
-  merchants         merchants       @relation(fields: [merchant_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "wallet_entries_ibfk_merchant")
-  wallets           wallets         @relation(fields: [wallet_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "wallet_entries_ibfk_wallet")
-  outlets           outlets?        @relation(fields: [outlet_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "wallet_entries_ibfk_outlet")
-  cash_sessions     cash_sessions?  @relation(fields: [cash_session_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "wallet_entries_ibfk_cash_session")
-  transactions      transactions?   @relation(fields: [transaction_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "wallet_entries_ibfk_transaction")
-  users             users?          @relation(fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "wallet_entries_ibfk_created_by")
-  reverses          wallet_entries? @relation("wallet_entry_reversal", fields: [reverses_entry_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "wallet_entries_ibfk_reverses")
-  reversed_by       wallet_entries? @relation("wallet_entry_reversal")
+  id                String            @id @default(dbgenerated("(uuid())")) @db.Char(36)
+  merchant_id       String            @db.Char(36)
+  wallet_id         String            @db.Char(36)
+  outlet_id         String?           @db.Char(36)
+  cash_session_id   String?           @db.Char(36)
+  transaction_id    String?           @db.Char(36)
+  transfer_id       String?           @db.Char(36)
+  reverses_entry_id String?           @unique(map: "uq_wallet_entries_reverses") @db.Char(36)
+  direction         String            @db.VarChar(3)
+  amount            Decimal           @db.Decimal(14, 2)
+  category          String            @db.VarChar(30)
+  category_id       String?           @db.Char(36)
+  note              String?           @db.VarChar(255)
+  client_ref        String?           @db.Char(36)
+  occurred_at       DateTime          @default(now()) @db.Timestamp(0)
+  created_at        DateTime          @default(now()) @db.Timestamp(0)
+  created_by        String?           @db.Char(36)
+  merchants         merchants         @relation(fields: [merchant_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "wallet_entries_ibfk_merchant")
+  wallets           wallets           @relation(fields: [wallet_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "wallet_entries_ibfk_wallet")
+  outlets           outlets?          @relation(fields: [outlet_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "wallet_entries_ibfk_outlet")
+  cash_sessions     cash_sessions?    @relation(fields: [cash_session_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "wallet_entries_ibfk_cash_session")
+  transactions      transactions?     @relation(fields: [transaction_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "wallet_entries_ibfk_transaction")
+  users             users?            @relation(fields: [created_by], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "wallet_entries_ibfk_created_by")
+  entry_categories  entry_categories? @relation(fields: [category_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "wallet_entries_ibfk_category")
+  reverses          wallet_entries?   @relation("wallet_entry_reversal", fields: [reverses_entry_id], references: [id], onDelete: NoAction, onUpdate: NoAction, map: "wallet_entries_ibfk_reverses")
+  reversed_by       wallet_entries?   @relation("wallet_entry_reversal")
 
   @@unique([transaction_id, category], map: "uq_wallet_entries_tx_category")
   @@unique([merchant_id, client_ref], map: "uq_wallet_entries_client_ref")
@@ -378,6 +381,7 @@ model wallet_entries {
   @@index([cash_session_id], map: "idx_wallet_entries_cash_session")
   @@index([transfer_id], map: "idx_wallet_entries_transfer")
   @@index([created_by], map: "idx_wallet_entries_created_by")
+  @@index([category_id], map: "idx_wallet_entries_category")
 }
 
 model cash_session_audit_logs {
@@ -642,4 +646,21 @@ model refresh_tokens {
   users      users     @relation(fields: [user_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "refresh_tokens_ibfk_1")
 
   @@index([user_id], map: "idx_refresh_tokens_user")
+}
+
+model entry_categories {
+  id             String           @id @default(dbgenerated("(uuid())")) @db.Char(36)
+  merchant_id    String           @db.Char(36)
+  name           String           @db.VarChar(60)
+  direction      String           @db.VarChar(3)
+  base_category  String           @db.VarChar(30)
+  is_active      Boolean          @default(true)
+  created_at     DateTime         @default(now()) @db.Timestamp(0)
+  updated_at     DateTime         @default(now()) @db.Timestamp(0)
+  created_by     String?          @db.Char(36)
+  updated_by     String?          @db.Char(36)
+  merchants      merchants        @relation(fields: [merchant_id], references: [id], onDelete: Cascade, onUpdate: NoAction, map: "entry_categories_ibfk_merchant")
+  wallet_entries wallet_entries[]
+
+  @@unique([merchant_id, direction, name], map: "uq_entry_categories_name")
 }

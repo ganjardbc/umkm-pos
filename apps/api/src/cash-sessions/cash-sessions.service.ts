@@ -266,7 +266,10 @@ export class CashSessionsService {
     }
     const entries = await this.prisma.wallet_entries.findMany({
       where: { cash_session_id: id },
-      include: { users: { select: { name: true } } },
+      include: {
+        users: { select: { name: true } },
+        entry_categories: { select: { name: true } },
+      },
       orderBy: { occurred_at: 'asc' },
     });
     const { cash_in, cash_out } = totals(entries);
@@ -290,6 +293,7 @@ export class CashSessionsService {
           type: e.direction,
           amount: Number(e.amount),
           category: e.category,
+          category_name: e.entry_categories?.name ?? null,
           note: e.note,
           created_by: e.created_by,
           created_by_name: e.users?.name ?? null,

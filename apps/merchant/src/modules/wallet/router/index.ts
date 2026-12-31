@@ -20,6 +20,12 @@ export default [
     meta: { title: 'Kelola Wallet', layout: 'default', permission: [MANAGE], breadcrumbs: crumbs },
   },
   {
+    path: `${PREFIX_ROUTE_PATH}/categories`,
+    name: `${PREFIX_ROUTE_NAME}-categories`,
+    component: () => import('@/modules/wallet/pages/categories.vue'),
+    meta: { title: 'Kategori', layout: 'default', permission: [MANAGE], breadcrumbs: crumbs },
+  },
+  {
     path: `${PREFIX_ROUTE_PATH}/:id`,
     name: `${PREFIX_ROUTE_NAME}-detail`,
     component: () => import('@/modules/wallet/pages/detail.vue'),

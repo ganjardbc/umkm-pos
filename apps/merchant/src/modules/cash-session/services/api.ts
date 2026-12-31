@@ -46,7 +46,8 @@ export const addWalletEntry = async (
   walletId: string,
   data: {
     direction: 'in' | 'out';
-    category: string;
+    category?: string;
+    category_id?: string;
     amount: number;
     note?: string;
     to_wallet_id?: string;

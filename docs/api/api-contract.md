@@ -214,6 +214,10 @@ POST   /wallets/:id/adjust                           — isi saldo sebenarnya: s
 POST   /wallets, PATCH /wallets/:id                  — tambah, ubah, nonaktifkan wallet (wallet.manage)
 GET    /outlets/:outlet_id/payment-wallets           — tujuan tiap metode bayar (wallet.manage)
 PUT    /outlets/:outlet_id/payment-wallets           — {methods:[{payment_method, wallet_id}]}, hanya yang dikirim berubah
+GET    /entry-categories                                — kategori buatan sendiri, termasuk nonaktif (wallet.read atau cash_session.update)
+POST   /entry-categories                                — {name, direction, base_category} (wallet.manage)
+PATCH  /entry-categories/:id                            — {name?, base_category?, is_active?}; base_category terkunci setelah dipakai
+                                                          movements dan entries menerima category_id sebagai pengganti category
 ```
 
 Izinnya `cash_session.create`, `.read`, `.update`, dan `.view_expected`. Bentuk permintaan, kategori, dan aturannya ada di [cash-wallet-api.md](../product/cash-wallet-api.md) dan [cash-wallet-plan.md](../product/cash-wallet-plan.md).

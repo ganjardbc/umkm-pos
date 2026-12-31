@@ -35,7 +35,7 @@
 
             <div class="min-w-0">
               <div class="text-sm font-semibold text-gray-900 dark:text-gray-50 truncate">
-                {{ categoryLabel(entry.category) }}{{ entry.note ? ` · ${entry.note}` : '' }}
+                {{ entry.category_name || categoryLabel(entry.category) }}{{ entry.note ? ` · ${entry.note}` : '' }}
               </div>
               <div class="text-xs text-gray-500 dark:text-gray-400 truncate">
                 {{ entry.created_by_name || '-' }} · {{ formatDateTime(entry.created_at) }}

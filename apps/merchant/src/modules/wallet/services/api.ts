@@ -21,6 +21,7 @@ export interface WalletEntry {
   id: string;
   direction: 'in' | 'out';
   category: string;
+  category_name: string | null;
   amount: number;
   note: string | null;
   occurred_at: string;
@@ -29,7 +30,8 @@ export interface WalletEntry {
 
 export interface Movement {
   direction: 'in' | 'out';
-  category: string;
+  category?: string;
+  category_id?: string;
   amount: number;
   to_wallet_id?: string;
   note?: string;
@@ -71,3 +73,24 @@ export const getPaymentDestinations = async (outletId: string): Promise<PaymentD
 
 export const setPaymentDestinations = async (outletId: string, methods: PaymentDestination[]) =>
   (await api.put(destinations(outletId), { methods })).data.data;
+
+export interface EntryCategory {
+  id: string;
+  name: string;
+  direction: 'in' | 'out';
+  base_category: string;
+  is_active: boolean;
+}
+
+const CATEGORY_BASE = '/api/v1/entry-categories';
+
+export const getEntryCategories = async (): Promise<EntryCategory[]> =>
+  (await api.get(CATEGORY_BASE)).data.data;
+
+export const createEntryCategory = async (data: Pick<EntryCategory, 'name' | 'direction' | 'base_category'>) =>
+  (await api.post(CATEGORY_BASE, data)).data.data;
+
+export const updateEntryCategory = async (
+  id: string,
+  data: Partial<Pick<EntryCategory, 'name' | 'base_category' | 'is_active'>>,
+) => (await api.patch(`${CATEGORY_BASE}/${id}`, data)).data.data;

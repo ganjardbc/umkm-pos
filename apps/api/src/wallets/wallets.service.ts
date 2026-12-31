@@ -34,6 +34,7 @@ export interface RecordEntryInput {
   direction: EntryDirection;
   amount: number;
   category: EntryCategory;
+  categoryId?: string;
   outletId?: string;
   transactionId?: string;
   transferId?: string;
@@ -152,6 +153,7 @@ export class WalletsService {
           id: true,
           direction: true,
           category: true,
+          entry_categories: { select: { name: true } },
           amount: true,
           note: true,
           occurred_at: true,
@@ -169,12 +171,15 @@ export class WalletsService {
     ]);
 
     return {
-      data: rows.map(({ outlets, users, amount, ...row }) => ({
-        ...row,
-        amount: Number(amount),
-        outlet_name: outlets?.name ?? null,
-        created_by_name: users?.name ?? null,
-      })),
+      data: rows.map(
+        ({ outlets, users, amount, entry_categories, ...row }) => ({
+          ...row,
+          category_name: entry_categories?.name ?? null,
+          amount: Number(amount),
+          outlet_name: outlets?.name ?? null,
+          created_by_name: users?.name ?? null,
+        }),
+      ),
       meta: PaginationDto.calculateMeta(total, page, limit),
     };
   }
@@ -229,6 +234,25 @@ export class WalletsService {
       .map((r) => r.outlet_id);
   }
 
+  /** The built-in category behind the request; a custom one brings its own. */
+  private async resolveCategory(
+    merchantId: string,
+    dto: {
+      direction: EntryDirection;
+      category?: EntryCategory;
+      category_id?: string;
+    },
+  ): Promise<EntryCategory> {
+    if (!dto.category_id) return dto.category!;
+    const custom = await this.prisma.entry_categories.findFirst({
+      where: { id: dto.category_id, merchant_id: merchantId, is_active: true },
+    });
+    if (!custom || custom.direction !== dto.direction) {
+      throw new BadRequestException('Kategori tidak tersedia');
+    }
+    return custom.base_category as EntryCategory;
+  }
+
   /** Income, expense or transfer recorded by an owner or manager. */
   async createMovement(
     walletId: string,
@@ -236,13 +260,14 @@ export class WalletsService {
     userId: string,
     dto: CreateMovementDto,
   ) {
+    const category = await this.resolveCategory(merchantId, dto);
     const allowed: readonly string[] = WALLET_CATEGORIES[dto.direction];
-    if (!allowed.includes(dto.category)) {
+    if (!allowed.includes(category)) {
       throw new BadRequestException(
-        `Category ${dto.category} cannot move money ${dto.direction}`,
+        `Category ${category} cannot move money ${dto.direction}`,
       );
     }
-    const isTransfer = dto.category === 'pindah_dana';
+    const isTransfer = category === 'pindah_dana';
     if (isTransfer !== Boolean(dto.to_wallet_id)) {
       throw new BadRequestException(
         'to_wallet_id is required for pindah_dana and only for it',
@@ -294,7 +319,8 @@ export class WalletsService {
       const shared = {
         merchantId,
         amount: dto.amount,
-        category: dto.category,
+        category,
+        categoryId: dto.category_id,
         transferId: isTransfer ? randomUUID() : undefined,
         note: dto.note?.trim() || undefined,
         userId,
@@ -458,13 +484,14 @@ export class WalletsService {
     userId: string,
     dto: RecordCashEntryDto,
   ) {
+    const category = await this.resolveCategory(merchantId, dto);
     const allowed: readonly string[] = MANUAL_CASH_CATEGORIES[dto.direction];
-    if (!allowed.includes(dto.category)) {
+    if (!allowed.includes(category)) {
       throw new BadRequestException(
-        `Category ${dto.category} cannot move money ${dto.direction}`,
+        `Category ${category} cannot move money ${dto.direction}`,
       );
     }
-    const isTransfer = dto.category === 'pindah_dana';
+    const isTransfer = category === 'pindah_dana';
     if (isTransfer !== Boolean(dto.to_wallet_id)) {
       throw new BadRequestException(
         'to_wallet_id is required for pindah_dana and only for it',
@@ -506,7 +533,8 @@ export class WalletsService {
         merchantId,
         outletId,
         amount: dto.amount,
-        category: dto.category,
+        category,
+        categoryId: dto.category_id,
         transferId,
         note: dto.note?.trim() || undefined,
         userId,
@@ -535,7 +563,7 @@ export class WalletsService {
               action_details: {
                 entry_id: entry.id,
                 direction: dto.direction,
-                category: dto.category,
+                category,
                 amount: dto.amount,
               },
             },
@@ -649,6 +677,7 @@ export class WalletsService {
           existing.wallet_id === input.walletId &&
           existing.direction === input.direction &&
           existing.category === input.category &&
+          (existing.category_id ?? null) === (input.categoryId ?? null) &&
           Number(existing.amount) === amount;
         if (!same) {
           throw new ConflictException('client_ref has already been used');
@@ -677,6 +706,7 @@ export class WalletsService {
           direction: input.direction,
           amount,
           category: input.category,
+          category_id: input.categoryId ?? null,
           note: input.note ?? null,
           client_ref: input.clientRef ?? null,
           created_by: input.userId ?? null,

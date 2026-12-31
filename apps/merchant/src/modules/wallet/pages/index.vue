@@ -1,6 +1,14 @@
 <template>
   <div class="w-full space-y-4">
-    <div v-if="canManage" class="flex justify-end">
+    <div v-if="canManage" class="flex justify-end gap-2">
+      <Button
+        label="Kategori"
+        icon="pi pi-tags"
+        severity="secondary"
+        variant="outlined"
+        size="small"
+        @click="router.push({ name: `${PREFIX_ROUTE_NAME}-categories` })"
+      />
       <Button
         label="Kelola Wallet"
         icon="pi pi-cog"

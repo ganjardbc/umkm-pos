@@ -58,7 +58,7 @@
       <ul class="divide-y divide-gray-100 dark:divide-gray-700">
         <li v-for="entry in entries" :key="entry.id" class="flex items-start justify-between gap-3 py-2.5 first:pt-0 last:pb-0">
           <div class="min-w-0">
-            <div class="text-sm font-semibold text-gray-900 dark:text-gray-50">{{ categoryLabel(entry.category) }}</div>
+            <div class="text-sm font-semibold text-gray-900 dark:text-gray-50">{{ entry.category_name || categoryLabel(entry.category) }}</div>
             <div class="text-xs text-gray-500 dark:text-gray-400">
               {{ dayjs(entry.occurred_at).format('DD MMM YYYY HH:mm') }} · {{ entry.created_by_name || 'Sistem' }}
             </div>

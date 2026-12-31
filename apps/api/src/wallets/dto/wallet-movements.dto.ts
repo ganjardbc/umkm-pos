@@ -5,6 +5,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  ValidateIf,
   Max,
   MaxLength,
   Min,
@@ -18,8 +19,14 @@ export class CreateMovementDto {
   @IsIn(['in', 'out'])
   direction: EntryDirection;
 
+  // Not needed with category_id, which brings its own.
+  @ValidateIf((o: { category_id?: string }) => !o.category_id)
   @IsIn([...WALLET_CATEGORIES.in, ...WALLET_CATEGORIES.out])
   category: EntryCategory;
+
+  @IsOptional()
+  @IsUUID()
+  category_id?: string;
 
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0.01)

@@ -94,10 +94,13 @@ import { getErrorMessage } from '@umkm-pos/ui/helpers/utils';
 import { getWallets } from '@/modules/cash-session/services/api.ts';
 import { MANUAL_CATEGORIES } from '@/modules/cash-session/services/categories.ts';
 import { uuid } from '@/modules/cashier/helpers/cart.ts';
+import { getEntryCategories, type EntryCategory } from '@/modules/wallet/services/api.ts';
+import { categoryOptions, categoryPayload } from '@/modules/wallet/services/categories.ts';
 
 type Entry = {
   direction: 'in' | 'out';
-  category: string;
+  category?: string;
+  category_id?: string;
   amount: number;
   note?: string;
   to_wallet_id?: string;
@@ -127,7 +130,8 @@ const category = ref<string | null>(null);
 const note = ref('');
 const destinationId = ref<string | null>(null);
 const destinations = ref<{ id: string; name: string; type: string }[]>([]);
-const codeOptions = computed(() => MANUAL_CATEGORIES[type.value]);
+const custom = ref<EntryCategory[]>([]);
+const codeOptions = computed(() => categoryOptions(MANUAL_CATEGORIES[type.value], custom.value, type.value));
 const isComplete = computed(
   () => Boolean(amount.value && category.value) && (category.value !== 'pindah_dana' || Boolean(destinationId.value)),
 );
@@ -136,7 +140,7 @@ const errorMessage = ref('');
 let clientRef = '';
 
 // Reset only when opening, so a failed submit keeps the inputs.
-watch(visible, (v) => {
+watch(visible, async (v) => {
   if (v) {
     type.value = props.initialType ?? 'in';
     amount.value = null;
@@ -144,6 +148,11 @@ watch(visible, (v) => {
     note.value = '';
     destinationId.value = null;
     errorMessage.value = '';
+    try {
+      custom.value = await getEntryCategories();
+    } catch (error) {
+      errorMessage.value = getErrorMessage(error) || 'Kategori sendiri gagal dimuat';
+    }
   }
 });
 // A category of the other direction would be rejected.
@@ -169,7 +178,7 @@ const onSubmit = async () => {
   try {
     await props.submit({
       direction: type.value,
-      category: category.value!,
+      ...categoryPayload(category.value!, custom.value),
       amount: amount.value!,
       note: note.value.trim() || undefined,
       to_wallet_id: category.value === 'pindah_dana' ? destinationId.value! : undefined,

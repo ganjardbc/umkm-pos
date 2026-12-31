@@ -4,6 +4,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  ValidateIf,
   Max,
   MaxLength,
   Min,
@@ -15,10 +16,16 @@ export class RecordCashEntryDto {
   @IsIn(['in', 'out'])
   direction: EntryDirection;
 
+  // Not needed with category_id, which brings its own.
+  @ValidateIf((o: { category_id?: string }) => !o.category_id)
   @IsIn([...MANUAL_CASH_CATEGORIES.in, ...MANUAL_CASH_CATEGORIES.out])
   category:
     | (typeof MANUAL_CASH_CATEGORIES.in)[number]
     | (typeof MANUAL_CASH_CATEGORIES.out)[number];
+
+  @IsOptional()
+  @IsUUID()
+  category_id?: string;
 
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(0.01)

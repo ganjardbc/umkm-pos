@@ -27,7 +27,7 @@
       <UiFormGroup v-else label="Kategori" variant="vertical">
         <Select
           v-model="category"
-          :options="CATEGORIES[mode]"
+          :options="options"
           option-label="label"
           option-value="value"
           fluid
@@ -74,8 +74,8 @@ import dayjs from 'dayjs';
 import { getErrorMessage } from '@umkm-pos/ui/helpers/utils';
 import { showToast } from '@umkm-pos/ui/helpers/toast';
 import { uuid } from '@/modules/cashier/helpers/cart.ts';
-import { createMovement, type Wallet } from '@/modules/wallet/services/api.ts';
-import { CATEGORIES } from '@/modules/wallet/services/categories.ts';
+import { createMovement, getEntryCategories, type EntryCategory, type Wallet } from '@/modules/wallet/services/api.ts';
+import { CATEGORIES, categoryOptions, categoryPayload } from '@/modules/wallet/services/categories.ts';
 
 type Mode = 'in' | 'out' | 'transfer';
 
@@ -100,6 +100,11 @@ const submitting = ref(false);
 const errorMessage = ref('');
 let clientRef = '';
 
+const custom = ref<EntryCategory[]>([]);
+const options = computed(() =>
+  mode.value === 'transfer' ? [] : categoryOptions(CATEGORIES[mode.value], custom.value, mode.value),
+);
+
 const source = computed(() => props.wallets.find((w) => w.id === sourceId.value));
 const target = computed(() => props.wallets.find((w) => w.id === targetId.value));
 const targets = computed(() => props.wallets.filter((w) => w.id !== sourceId.value));
@@ -115,7 +120,7 @@ const isComplete = computed(
 );
 
 // Reset only when opening, so a failed submit keeps the inputs.
-watch(visible, (v) => {
+watch(visible, async (v) => {
   if (!v) return;
   mode.value = props.initialMode ?? 'out';
   sourceId.value = props.walletId ?? props.wallets[0]?.id ?? '';
@@ -125,6 +130,11 @@ watch(visible, (v) => {
   date.value = new Date();
   note.value = '';
   errorMessage.value = '';
+  try {
+    custom.value = await getEntryCategories();
+  } catch (error) {
+    errorMessage.value = getErrorMessage(error) || 'Kategori sendiri gagal dimuat';
+  }
 });
 // A category of the other direction would be rejected.
 watch(mode, () => { category.value = null; });
@@ -142,7 +152,7 @@ const onSubmit = async () => {
   try {
     const result = await createMovement(sourceId.value, {
       direction: mode.value === 'in' ? 'in' : 'out',
-      category: transfer ? 'pindah_dana' : category.value!,
+      ...(transfer ? { category: 'pindah_dana' } : categoryPayload(category.value!, custom.value)),
       amount: amount.value!,
       to_wallet_id: transfer ? targetId.value! : undefined,
       note: note.value.trim() || undefined,
