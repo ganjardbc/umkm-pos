@@ -10,6 +10,7 @@ import { CreateOutletDto } from './dto/create-outlet.dto';
 import { UpdateOutletDto } from './dto/update-outlet.dto';
 import { OutletsQueryDto } from './dto/outlets-query.dto';
 import { PaginationDto } from '../common/dto/pagination.dto';
+import { createDefaultWallets } from '../wallets/default-wallets';
 
 @Injectable()
 export class OutletsService {
@@ -104,14 +105,22 @@ export class OutletsService {
       );
     }
 
-    return this.prisma.outlets.create({
-      data: {
-        ...dto,
-        merchant_id: merchantId,
-        is_active: dto.is_active ?? true,
-        created_by: userId,
-        updated_by: userId,
-      },
+    return this.prisma.$transaction(async (tx) => {
+      const outlet = await tx.outlets.create({
+        data: {
+          ...dto,
+          merchant_id: merchantId,
+          is_active: dto.is_active ?? true,
+          created_by: userId,
+          updated_by: userId,
+        },
+      });
+      await createDefaultWallets(tx, {
+        merchantId,
+        outletId: outlet.id,
+        userId,
+      });
+      return outlet;
     });
   }
 

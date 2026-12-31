@@ -1,0 +1,28 @@
+export const PAYMENT_METHODS = ['cash', 'qris', 'e-wallet', 'debit'] as const;
+
+export type EntryDirection = 'in' | 'out';
+
+/** Which way each category may move money, and whether it counts toward profit. */
+export const ENTRY_CATEGORIES = {
+  penjualan: { directions: ['in'], affectsProfit: true },
+  pendapatan_lain: { directions: ['in'], affectsProfit: true },
+  refund: { directions: ['out'], affectsProfit: true },
+  gaji: { directions: ['out'], affectsProfit: true },
+  sewa: { directions: ['out'], affectsProfit: true },
+  listrik_air: { directions: ['out'], affectsProfit: true },
+  operasional: { directions: ['out'], affectsProfit: true },
+  lainnya: { directions: ['out'], affectsProfit: true },
+  // Becomes a cost only when the goods are sold (products.cost).
+  belanja_stok: { directions: ['out'], affectsProfit: false },
+  pindah_dana: { directions: ['in', 'out'], affectsProfit: false },
+  modal_masuk: { directions: ['in'], affectsProfit: false },
+  ambil_pribadi: { directions: ['out'], affectsProfit: false },
+  saldo_awal: { directions: ['in', 'out'], affectsProfit: false },
+  penyesuaian_saldo: { directions: ['in', 'out'], affectsProfit: false },
+  selisih_kas: { directions: ['in', 'out'], affectsProfit: true },
+} as const satisfies Record<
+  string,
+  { directions: readonly EntryDirection[]; affectsProfit: boolean }
+>;
+
+export type EntryCategory = keyof typeof ENTRY_CATEGORIES;

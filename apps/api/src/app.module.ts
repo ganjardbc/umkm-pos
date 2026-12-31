@@ -11,6 +11,7 @@ import { ProductsModule } from './products/products.module';
 import { TransactionsModule } from './transactions/transactions.module';
 import { TransactionItemsModule } from './transaction_items/transaction-items.module';
 import { ShiftsModule } from './shifts/shifts.module';
+import { WalletsModule } from './wallets/wallets.module';
 import { AuditLogsModule } from './audit-logs/audit-logs.module';
 import { MetricsModule } from './metrics/metrics.module';
 import { StockModule } from './stock/stock.module';
@@ -40,6 +41,7 @@ import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
     TransactionsModule,
     TransactionItemsModule,
     ShiftsModule,
+    WalletsModule,
     AuditLogsModule,
     MetricsModule,
     StockModule,

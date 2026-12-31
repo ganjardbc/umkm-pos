@@ -12,6 +12,7 @@ import {
   AdminCreateOutletDto,
   AdminOutletsQueryDto,
 } from './dto/admin-outlets.dto';
+import { createDefaultWallets } from '../../wallets/default-wallets';
 
 const OUTLET_MERCHANT = {
   merchants: { select: { id: true, name: true, slug: true } },
@@ -108,13 +109,21 @@ export class AdminOutletsService {
 
     await this.assertSlugAvailable(dto.merchant_id, dto.slug);
 
-    return this.prisma.outlets.create({
-      data: {
-        ...dto,
-        is_active: dto.is_active ?? true,
-        created_by: userId,
-        updated_by: userId,
-      },
+    return this.prisma.$transaction(async (tx) => {
+      const outlet = await tx.outlets.create({
+        data: {
+          ...dto,
+          is_active: dto.is_active ?? true,
+          created_by: userId,
+          updated_by: userId,
+        },
+      });
+      await createDefaultWallets(tx, {
+        merchantId: dto.merchant_id,
+        outletId: outlet.id,
+        userId,
+      });
+      return outlet;
     });
   }
 

@@ -1,6 +1,6 @@
 # Tahap 2a: API untuk Kas dan Wallet
 
-Status: SEDANG DIKERJAKAN di branch `feat/cash-wallet` (A1 selesai). Tanggal: 2026-12-31.
+Status: SEDANG DIKERJAKAN di branch `feat/cash-wallet` (A1 dan A2 selesai). Tanggal: 2026-12-31.
 Aturan bisnis ada di [cash-wallet-plan.md](cash-wallet-plan.md). Dokumen ini hanya mengatur cara mengerjakannya. Lanjutannya: [web merchant (2b)](cash-wallet-web-merchant.md) dan [mobile (2c)](cash-wallet-mobile.md).
 
 ## 1. Hasil yang dituju
@@ -83,7 +83,7 @@ Kerjakan berurutan kecuali disebutkan lain.
 - Database menolak dua sesi terbuka di laci yang sama, nominal nol atau negatif, dan `client_ref` ganda.
 - Diuji di salinan database lokal. Migrasi dari database **kosong** gagal sejak `20261124000000_shift_cash_controls`, sebelum migrasi ini: beberapa berkas `.sql` lama berada langsung di `prisma/migrations`, sehingga tidak dijalankan Prisma. Ini masalah lama dan perlu diperbaiki terpisah.
 
-### [ ] A2. Modul wallet
+### [x] A2. Modul wallet
 - `recordEntry`, wallet bawaan, `GET /wallets`, dan konstanta kategori beserta pengaruhnya ke laba.
 - Panggil pembuatan wallet bawaan dalam transaksi database yang sama di tiga tempat outlet dibuat: `auth/auth.service.ts`, `outlets/outlets.service.ts`, `admin/outlets/admin-outlets.service.ts`.
 - **Selesai bila:** tes membuktikan wallet merchant lain ditolak, catatan Rp0 tidak dibuat, dan `client_ref` yang sama hanya menghasilkan satu catatan.
@@ -111,6 +111,7 @@ Kerjakan berurutan kecuali disebutkan lain.
 - **Selesai bila:** tes mencakup setoran setelah tutup lalu buka lagi tanpa selisih, pindah dana gagal tidak meninggalkan satu sisi, dan refund tidak memakan batas harian.
 
 ### [ ] A7. Bagian yang ikut terdampak
+- `prisma/seed.ts` membuat outlet tanpa lewat layanan, jadi harus memanggil `createDefaultWallets` sendiri.
 - Katalog pelanggan, DTO dan layanan outlet, `prisma/seed.ts`, serta `migrations/backward-compatibility.spec.ts`.
 - Perbarui `docs/api-contract.md`, `docs/api/api-contract.md`, `docs/database/erd.md`, dan bagian shift di `CLAUDE.md`.
 - **Selesai bila:** pencarian `shift` di `apps/api/src` tidak menyisakan nama lama, kecuali yang memang disengaja.
@@ -118,7 +119,7 @@ Kerjakan berurutan kecuali disebutkan lain.
 ### [ ] A8. Migrasi pembersihan
 - Dikerjakan setelah tidak ada kode yang memakai nama lama.
 - Ganti nama `outlets.shift_required` menjadi `cash_session_required` tanpa kehilangan nilainya. Sampai langkah ini, kode baru membaca kolom lama.
-- Ganti **kode** izin `shift.*` menjadi `cash_session.*` pada baris yang sama, agar izin tiap peran tidak hilang.
+- Ganti **kode** izin `shift.*` menjadi `cash_session.*` pada baris yang sama, agar izin tiap peran tidak hilang. Sampai langkah ini `GET /wallets` memakai `shift.read`.
 - Hapus `shifts`, `shift_participants`, `shift_cash_entries`, `shift_audit_logs`, serta `transactions.shift_id` dan `transactions.paid_shift_id`.
 - **Selesai bila:** migrasi berhasil di salinan database berisi data, dan izin tiap peran setara dengan sebelumnya.
 
