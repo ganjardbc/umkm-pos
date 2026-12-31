@@ -4,6 +4,7 @@ import { FlatList, Text, View } from 'react-native';
 
 import { usePaginatedList } from '../../../helpers/usePaginatedList';
 import { Button } from '../../../components/Button';
+import { useDrawer } from '../../cash-session/hooks/useDrawer';
 import { CASH_SESSION_READ } from '../../cash-session/services/rbac';
 import { ErrorText } from '../../../components/ErrorText';
 import { SearchInput } from '../../../components/SearchInput';
@@ -25,6 +26,8 @@ const PAGE_SIZE = 20;
 
 export function ProductList() {
   const { outlet, request } = useAuth();
+  // Outlets that sell without opening a cashier have no drawer session to manage.
+  const { drawer } = useDrawer();
   const { lines, discount, pending, addTo, add } = useCart();
   const [search, setSearch] = useState('');
   const { category, chips, reload: reloadCategories } = useCategoryFilter();
@@ -74,7 +77,7 @@ export function ProductList() {
           <View style={{ gap: 12 }}>
             <View style={common.between}>
               <PageTitle title="Kasir" />
-              {outlet?.permissions.includes(CASH_SESSION_READ) && (
+              {drawer?.required && outlet?.permissions.includes(CASH_SESSION_READ) && (
                 <Button small title="Laci" icon="wallet" variant="outline" onPress={() => router.push('/cash-session')} />
               )}
             </View>
