@@ -6,7 +6,7 @@
     header="Catat Kas"
     :closable="!submitting"
   >
-    <div class="space-y-3">
+    <div class="space-y-4">
       <UiFormGroup label="Jenis" variant="vertical">
         <SelectButton
           v-model="type"
@@ -17,7 +17,11 @@
           :disabled="submitting"
         />
       </UiFormGroup>
-      <UiFormGroup label="Nominal" variant="vertical">
+      <UiFormGroup
+        label="Nominal"
+        variant="vertical"
+        :error="submitted && !amount ? 'Nominal wajib diisi.' : undefined"
+      >
         <InputNumber
           v-model="amount"
           mode="currency"
@@ -26,10 +30,14 @@
           :min="0"
           fluid
           :disabled="submitting"
-          placeholder="Masukkan nominal"
+          placeholder="Rp 0"
         />
       </UiFormGroup>
-      <UiFormGroup label="Kategori" variant="vertical">
+      <UiFormGroup
+        label="Kategori"
+        variant="vertical"
+        :error="submitted && !category ? 'Pilih kategorinya.' : undefined"
+      >
         <Select
           v-model="category"
           :options="codeOptions"
@@ -41,7 +49,12 @@
         />
         <small v-if="categoryHint(category, custom)" class="text-xs text-gray-400">{{ categoryHint(category, custom) }}</small>
       </UiFormGroup>
-      <UiFormGroup v-if="category === 'pindah_dana'" label="Rekening Tujuan" variant="vertical">
+      <UiFormGroup
+        v-if="category === 'pindah_dana'"
+        label="Rekening tujuan"
+        variant="vertical"
+        :error="submitted && !destinationId ? 'Pilih rekening tujuannya.' : undefined"
+      >
         <Select
           v-model="destinationId"
           :options="destinations"
@@ -52,38 +65,29 @@
           placeholder="Pilih rekening"
         />
       </UiFormGroup>
-      <UiFormGroup label="Catatan" variant="vertical">
+      <UiFormGroup label="Catatan" variant="vertical" is-optional>
         <Textarea
           v-model="note"
-          rows="3"
+          rows="2"
           maxlength="255"
           fluid
           :disabled="submitting"
-          placeholder="Catatan (opsional)"
+          placeholder="Contoh: beli es batu"
         />
       </UiFormGroup>
-      <Message v-if="errorMessage" severity="error" size="small">
-        {{ errorMessage }}
-      </Message>
     </div>
 
     <template #footer>
-      <div class="grid grid-cols-2 gap-2.5 w-full">
+      <div class="flex w-full justify-end gap-4">
         <Button
           label="Batal"
           severity="secondary"
-          variant="outlined"
-          fluid
+          size="medium"
+          class="w-full md:w-[128px]"
           :disabled="submitting"
           @click="visible = false"
         />
-        <Button
-          label="Simpan"
-          fluid
-          :loading="submitting"
-          :disabled="submitting || !isComplete"
-          @click="onSubmit"
-        />
+        <Button label="Simpan" size="medium" class="w-full md:w-[128px]" :loading="submitting" @click="onSubmit" />
       </div>
     </template>
   </Dialog>
@@ -92,6 +96,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { getErrorMessage } from '@umkm-pos/ui/helpers/utils';
+import { showToast } from '@umkm-pos/ui/helpers/toast';
 import { getWallets } from '@/modules/cash-session/services/api.ts';
 import { MANUAL_CATEGORIES } from '@/modules/cash-session/services/categories.ts';
 import { uuid } from '@/modules/cashier/helpers/cart.ts';
@@ -137,7 +142,11 @@ const isComplete = computed(
   () => Boolean(amount.value && category.value) && (category.value !== 'pindah_dana' || Boolean(destinationId.value)),
 );
 const submitting = ref(false);
-const errorMessage = ref('');
+const submitted = ref(false);
+
+// Refusals explain what to do first, so they stay long enough to read.
+const fail = (error: unknown, fallback = 'Terjadi kesalahan') =>
+  showToast({ type: 'error', title: 'Gagal', message: getErrorMessage(error) || fallback, life: 8000 });
 let clientRef = '';
 
 // Reset only when opening, so a failed submit keeps the inputs.
@@ -148,11 +157,11 @@ watch(visible, async (v) => {
     category.value = null;
     note.value = '';
     destinationId.value = null;
-    errorMessage.value = '';
+    submitted.value = false;
     try {
       custom.value = await getEntryCategories();
     } catch (error) {
-      errorMessage.value = getErrorMessage(error) || 'Kategori sendiri gagal dimuat';
+      fail(error, 'Kategori sendiri gagal dimuat');
     }
   }
 });
@@ -168,14 +177,18 @@ watch(category, async (value) => {
     destinations.value = (response?.data?.data || []).filter((w: any) => w.type !== 'cash');
     destinationId.value = destinations.value[0]?.id ?? null;
   } catch (error) {
-    errorMessage.value = getErrorMessage(error) || 'Daftar rekening gagal dimuat';
+    fail(error, 'Daftar rekening gagal dimuat');
   }
 });
 
 const onSubmit = async () => {
-  if (!isComplete.value || submitting.value) return;
+  if (submitting.value) return;
+  submitted.value = true;
+  if (!isComplete.value) {
+    showToast({ type: 'warn', title: 'Belum lengkap', message: 'Periksa kolom yang ditandai merah.' });
+    return;
+  }
   submitting.value = true;
-  errorMessage.value = '';
   try {
     await props.submit({
       direction: type.value,
@@ -188,7 +201,7 @@ const onSubmit = async () => {
     visible.value = false;
     emit('saved');
   } catch (error) {
-    errorMessage.value = getErrorMessage(error) || 'Terjadi kesalahan';
+    fail(error);
   } finally {
     submitting.value = false;
   }
