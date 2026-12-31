@@ -12,6 +12,10 @@ import { WalletsService } from './wallets.service';
 import { FindWalletsDto } from './dto/find-wallets.dto';
 import { RecordCashEntryDto } from './dto/record-cash-entry.dto';
 import { WalletBalancesDto, WalletEntriesDto } from './dto/wallet-queries.dto';
+import {
+  AdjustBalanceDto,
+  CreateMovementDto,
+} from './dto/wallet-movements.dto';
 import { OutletFrom } from '../common/decorators/outlet-from.decorator';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
 import { RequirePermission } from '../common/decorators/require-permission.decorator';
@@ -60,6 +64,30 @@ export class WalletsController {
     @CurrentUser('id') userId: string,
   ) {
     return this.walletsService.findEntries(id, merchantId, userId, query);
+  }
+
+  @Post(':id/movements')
+  @RequirePermission('wallet.create')
+  @ApiOperation({ summary: 'Record income, expense or a transfer' })
+  createMovement(
+    @Param('id') id: string,
+    @Body() dto: CreateMovementDto,
+    @CurrentUser('merchant_id') merchantId: string,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.walletsService.createMovement(id, merchantId, userId, dto);
+  }
+
+  @Post(':id/adjust')
+  @RequirePermission('wallet.create')
+  @ApiOperation({ summary: 'Set a wallet to its really counted balance' })
+  adjustBalance(
+    @Param('id') id: string,
+    @Body() dto: AdjustBalanceDto,
+    @CurrentUser('merchant_id') merchantId: string,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.walletsService.adjustBalance(id, merchantId, userId, dto);
   }
 
   @Post(':id/entries')

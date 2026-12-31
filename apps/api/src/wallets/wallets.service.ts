@@ -14,9 +14,14 @@ import {
   EntryDirection,
   LIMIT_EXEMPT_CATEGORIES,
   MANUAL_CASH_CATEGORIES,
+  WALLET_CATEGORIES,
 } from './wallet.constants';
 import { RecordCashEntryDto } from './dto/record-cash-entry.dto';
 import { WalletEntriesDto } from './dto/wallet-queries.dto';
+import {
+  AdjustBalanceDto,
+  CreateMovementDto,
+} from './dto/wallet-movements.dto';
 import { PaginationDto } from '../common/dto/pagination.dto';
 import {
   businessDayRange,
@@ -37,6 +42,7 @@ export interface RecordEntryInput {
   userId?: string;
   /** False only for drawer count results and corrections of closed sessions. */
   linkSession?: boolean;
+  occurredAt?: Date;
 }
 
 const signedTotal = (
@@ -72,7 +78,7 @@ export class WalletsService {
    * cannot scope a list or a merchant-level wallet, so it is done here.
    */
   async findBalances(merchantId: string, userId: string, outletId?: string) {
-    const scope = await this.readableOutlets(merchantId, userId);
+    const scope = await this.outletsWith('wallet.read', merchantId, userId);
     if (outletId && scope !== 'all' && !scope.includes(outletId)) {
       throw new ForbiddenException('You do not have access to this outlet');
     }
@@ -119,19 +125,8 @@ export class WalletsService {
     userId: string,
     query: WalletEntriesDto,
   ) {
-    const scope = await this.readableOutlets(merchantId, userId);
-    const wallet = await this.prisma.wallets.findFirst({
-      where: { id: walletId, merchant_id: merchantId },
-    });
-    if (!wallet) {
-      throw new NotFoundException(`Wallet with ID ${walletId} not found`);
-    }
-    if (
-      scope !== 'all' &&
-      (!wallet.outlet_id || !scope.includes(wallet.outlet_id))
-    ) {
-      throw new ForbiddenException('You do not have access to this wallet');
-    }
+    const scope = await this.outletsWith('wallet.read', merchantId, userId);
+    await this.getScopedWallet(walletId, merchantId, scope);
 
     const { date_from, date_to, page = 1, limit = 10 } = query;
     const where: Prisma.wallet_entriesWhereInput = {
@@ -178,8 +173,29 @@ export class WalletsService {
     };
   }
 
-  /** Outlets where the user holds wallet.read; an owner reads everything. */
-  private async readableOutlets(
+  private async getScopedWallet(
+    walletId: string,
+    merchantId: string,
+    scope: 'all' | string[],
+  ) {
+    const wallet = await this.prisma.wallets.findFirst({
+      where: { id: walletId, merchant_id: merchantId },
+    });
+    if (!wallet) {
+      throw new NotFoundException(`Wallet with ID ${walletId} not found`);
+    }
+    if (
+      scope !== 'all' &&
+      (!wallet.outlet_id || !scope.includes(wallet.outlet_id))
+    ) {
+      throw new ForbiddenException('You do not have access to this wallet');
+    }
+    return wallet;
+  }
+
+  /** Outlets where the user holds the permission; an owner holds it everywhere. */
+  private async outletsWith(
+    permission: string,
     merchantId: string,
     userId: string,
   ): Promise<'all' | string[]> {
@@ -201,10 +217,229 @@ export class WalletsService {
     return roles
       .filter((r) =>
         r.roles.role_permissions.some(
-          (rp) => rp.permissions.code === 'wallet.read',
+          (rp) => rp.permissions.code === permission,
         ),
       )
       .map((r) => r.outlet_id);
+  }
+
+  /** Income, expense or transfer recorded by an owner or manager. */
+  async createMovement(
+    walletId: string,
+    merchantId: string,
+    userId: string,
+    dto: CreateMovementDto,
+  ) {
+    const allowed: readonly string[] = WALLET_CATEGORIES[dto.direction];
+    if (!allowed.includes(dto.category)) {
+      throw new BadRequestException(
+        `Category ${dto.category} cannot move money ${dto.direction}`,
+      );
+    }
+    const isTransfer = dto.category === 'pindah_dana';
+    if (isTransfer !== Boolean(dto.to_wallet_id)) {
+      throw new BadRequestException(
+        'to_wallet_id is required for pindah_dana and only for it',
+      );
+    }
+    if (dto.to_wallet_id === walletId) {
+      throw new BadRequestException('Cannot move money to the same wallet');
+    }
+    const scope = await this.outletsWith('wallet.create', merchantId, userId);
+    const wallets = [
+      await this.getScopedWallet(walletId, merchantId, scope),
+      ...(dto.to_wallet_id
+        ? [await this.getScopedWallet(dto.to_wallet_id, merchantId, scope)]
+        : []),
+    ];
+    const occurredAt = dto.occurred_at ? new Date(dto.occurred_at) : undefined;
+    if (occurredAt) {
+      if (wallets.some((w) => w.type === 'cash')) {
+        throw new BadRequestException('A cash drawer cannot be backdated');
+      }
+      if (occurredAt.getTime() > Date.now()) {
+        throw new BadRequestException('occurred_at cannot be in the future');
+      }
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      await this.lockWallets(tx, wallets);
+      const replay = dto.client_ref
+        ? await tx.wallet_entries.findFirst({
+            where: { merchant_id: merchantId, client_ref: dto.client_ref },
+          })
+        : null;
+      if (!replay && occurredAt) {
+        // A counted balance already includes anything older than the count.
+        const countedSince = await tx.wallet_entries.findFirst({
+          where: {
+            wallet_id: { in: wallets.map((w) => w.id) },
+            category: { in: ['saldo_awal', 'penyesuaian_saldo'] },
+            occurred_at: { gt: occurredAt },
+          },
+        });
+        if (countedSince) {
+          throw new BadRequestException(
+            'Tanggal tidak boleh sebelum penyesuaian saldo terakhir',
+          );
+        }
+      }
+
+      const shared = {
+        merchantId,
+        amount: dto.amount,
+        category: dto.category,
+        transferId: isTransfer ? randomUUID() : undefined,
+        note: dto.note?.trim() || undefined,
+        userId,
+        occurredAt,
+      };
+      const entry = (await this.recordEntry(tx, {
+        ...shared,
+        walletId,
+        direction: dto.direction,
+        clientRef: dto.client_ref,
+      }))!;
+      if (!replay) {
+        await this.auditSessionEntry(tx, entry, userId);
+        if (dto.to_wallet_id) {
+          const received = await this.recordEntry(tx, {
+            ...shared,
+            walletId: dto.to_wallet_id,
+            direction: 'in',
+          });
+          await this.auditSessionEntry(tx, received!, userId);
+        }
+      }
+      return this.movementResult(tx, walletId, entry);
+    });
+  }
+
+  /** Sets a wallet to the balance that was really counted. */
+  async adjustBalance(
+    walletId: string,
+    merchantId: string,
+    userId: string,
+    dto: AdjustBalanceDto,
+  ) {
+    const scope = await this.outletsWith('wallet.create', merchantId, userId);
+    const wallet = await this.getScopedWallet(walletId, merchantId, scope);
+
+    return this.prisma.$transaction(async (tx) => {
+      // Holding the wallet keeps sales out while the difference is computed.
+      const [sessionId] = await this.lockWallets(tx, [wallet]);
+      if (dto.client_ref) {
+        const replay = await tx.wallet_entries.findFirst({
+          where: { merchant_id: merchantId, client_ref: dto.client_ref },
+        });
+        if (replay) {
+          if (replay.wallet_id !== walletId) {
+            throw new ConflictException('client_ref has already been used');
+          }
+          return this.movementResult(tx, walletId, replay);
+        }
+      }
+      if (sessionId) {
+        throw new BadRequestException(
+          'Laci sedang dibuka. Hitung uangnya lewat tutup kasir.',
+        );
+      }
+      const diff =
+        Math.round(
+          (dto.actual_balance - (await this.balance(tx, walletId))) * 100,
+        ) / 100;
+      if (diff === 0) return this.movementResult(tx, walletId, null);
+
+      const counted =
+        (await tx.wallet_entries.count({
+          where: { wallet_id: walletId, category: 'saldo_awal' },
+        })) +
+        (await tx.cash_sessions.count({ where: { wallet_id: walletId } }));
+      const entry = await this.recordEntry(tx, {
+        merchantId,
+        walletId,
+        userId,
+        direction: diff > 0 ? 'in' : 'out',
+        amount: Math.abs(diff),
+        category: counted ? 'penyesuaian_saldo' : 'saldo_awal',
+        note: dto.note?.trim() || undefined,
+        clientRef: dto.client_ref,
+      });
+      return this.movementResult(tx, walletId, entry);
+    });
+  }
+
+  /**
+   * Locks drawers' open sessions, then the wallet rows, each in id order so two
+   * opposite transfers cannot deadlock. Returns the open session ids.
+   */
+  private async lockWallets(
+    tx: Prisma.TransactionClient,
+    wallets: { id: string; type: string }[],
+  ) {
+    const sorted = [...wallets].sort((a, b) => a.id.localeCompare(b.id));
+    const sessions: (string | null)[] = [];
+    for (const w of sorted) {
+      if (w.type === 'cash') {
+        sessions.push(await this.lockOpenSession(tx, w.id));
+      }
+    }
+    for (const w of sorted) {
+      await tx.$queryRaw`SELECT id FROM wallets WHERE id = ${w.id} FOR UPDATE`;
+    }
+    return sessions.filter(Boolean);
+  }
+
+  private async auditSessionEntry(
+    tx: Prisma.TransactionClient,
+    entry: {
+      id: string;
+      cash_session_id: string | null;
+      direction: string;
+      category: string;
+      amount: unknown;
+    },
+    userId: string,
+  ) {
+    if (!entry.cash_session_id) return;
+    await tx.cash_session_audit_logs.create({
+      data: {
+        cash_session_id: entry.cash_session_id,
+        action: 'cash_entry_added',
+        user_id: userId,
+        action_details: {
+          entry_id: entry.id,
+          direction: entry.direction,
+          category: entry.category,
+          amount: Number(entry.amount),
+        },
+      },
+    });
+  }
+
+  private async movementResult(
+    tx: Prisma.TransactionClient,
+    walletId: string,
+    entry: {
+      id: string;
+      direction: string;
+      category: string;
+      amount: unknown;
+      occurred_at: Date;
+    } | null,
+  ) {
+    const balance = await this.balance(tx, walletId);
+    return {
+      entry: entry && {
+        id: entry.id,
+        direction: entry.direction,
+        category: entry.category,
+        amount: Number(entry.amount),
+        occurred_at: entry.occurred_at,
+      },
+      balance,
+      negative: balance < 0,
+    };
   }
 
   /**
@@ -439,6 +674,7 @@ export class WalletsService {
           note: input.note ?? null,
           client_ref: input.clientRef ?? null,
           created_by: input.userId ?? null,
+          ...(input.occurredAt && { occurred_at: input.occurredAt }),
         },
       });
     } catch (error) {

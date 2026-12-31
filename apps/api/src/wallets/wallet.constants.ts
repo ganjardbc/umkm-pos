@@ -39,6 +39,21 @@ export const MANUAL_CASH_CATEGORIES = {
   ],
 } as const satisfies Record<EntryDirection, readonly EntryCategory[]>;
 
+/** What an owner or manager may record on any wallet from "Kas & Rekening". */
+export const WALLET_CATEGORIES = {
+  in: ['modal_masuk', 'pendapatan_lain'],
+  out: [
+    'gaji',
+    'sewa',
+    'listrik_air',
+    'operasional',
+    'lainnya',
+    'belanja_stok',
+    'ambil_pribadi',
+    'pindah_dana',
+  ],
+} as const satisfies Record<EntryDirection, readonly EntryCategory[]>;
+
 /** Money leaving a drawer that does not use up the daily cash-out limit. */
 export const LIMIT_EXEMPT_CATEGORIES: EntryCategory[] = [
   'refund',

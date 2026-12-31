@@ -155,8 +155,8 @@ Rancangan 3c ditulis setelah 3a dipakai.
 ### 3a
 - [x] 1. Migrasi izin `wallet.*` dan seeder.
 - [x] 2. API saldo dan riwayat, dengan pembatasan outlet.
-- [ ] 3. API catat uang dan pindah dana.
-- [ ] 4. API saldo awal dan penyesuaian.
+- [x] 3. API catat uang dan pindah dana.
+- [x] 4. API saldo awal dan penyesuaian.
 - [ ] 5. API kelola wallet dan tujuan metode bayar.
 - [ ] 6. Web: daftar, detail, form catat.
 - [ ] 7. Web: kelola wallet.
