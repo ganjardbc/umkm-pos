@@ -19,6 +19,8 @@ export interface Draft {
   items: Pick<DraftItem, 'name' | 'qty' | 'subtotal'>[];
   walletId: string | null;
   partialAmount: number | null;
+  /** Spending already recorded that is counted as payment. */
+  linked: number;
 }
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -35,6 +37,8 @@ export const nextCost = (item: Pick<DraftItem, 'qty' | 'subtotal' | 'basis'>): n
     : unitCost(item);
 };
 
+export const restOf = (total: number, linked: number): number => round2(total - linked);
+
 export const totalOf = (items: Pick<DraftItem, 'subtotal'>[]): number =>
   round2(items.reduce((sum, item) => sum + (item.subtotal ?? 0), 0));
 
@@ -45,11 +49,14 @@ export const missing = (draft: Draft): string | null => {
   const open = draft.items.find((item) => !item.qty || item.subtotal === null);
   if (open) return `Isi jumlah dan harga ${open.name}.`;
   if (total <= 0) return 'Total pembelian masih nol.';
+  const rest = restOf(total, draft.linked);
+  if (rest < 0) return 'Belanja yang dicentang melebihi total pembelian.';
+  if (rest === 0) return null;
   if (draft.mode !== 'full' && !draft.supplierId) return 'Pilih supplier untuk pembelian yang belum lunas.';
   if (draft.mode !== 'credit' && !draft.walletId) return 'Pilih sumber uangnya.';
   if (draft.mode === 'partial') {
     if (!draft.partialAmount) return 'Isi jumlah yang dibayar.';
-    if (draft.partialAmount >= total) return 'Jumlah yang dibayar harus di bawah total. Pilih Lunas bila dibayar semua.';
+    if (draft.partialAmount >= rest) return 'Jumlah yang dibayar harus di bawah sisanya. Pilih Lunas bila dibayar semua.';
   }
   return null;
 };

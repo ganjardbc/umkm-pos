@@ -79,7 +79,18 @@
       </UiCard>
 
       <UiCard>
-        <h2 class="text-sm font-bold text-gray-900 dark:text-gray-50">Pembayaran</h2>
+        <div class="flex items-center justify-between gap-3">
+          <h2 class="text-sm font-bold text-gray-900 dark:text-gray-50">Pembayaran</h2>
+          <Button
+            v-if="unlinked.length && purchase.debt > 0"
+            label="Hubungkan catatan"
+            icon="pi pi-link"
+            severity="secondary"
+            variant="text"
+            size="small"
+            @click="showLink = true"
+          />
+        </div>
         <p v-if="!purchase.payments.length" class="text-sm text-gray-500 dark:text-gray-400">Belum ada pembayaran.</p>
         <ul v-else class="divide-y divide-gray-100 dark:divide-gray-700">
           <li
@@ -104,7 +115,13 @@
         </ul>
       </UiCard>
 
-      <PayDialog v-model:visible="showPay" :purchase="purchase" @saved="purchase = $event" />
+      <PayDialog v-model:visible="showPay" :purchase="purchase" @saved="onChanged" />
+      <LinkSpendingDialog
+        v-model:visible="showLink"
+        :purchase="purchase"
+        :entries="unlinked"
+        @saved="onChanged"
+      />
       <CancelDialog v-model:visible="showCancel" :purchase="purchase" @cancelled="onCancelled" />
     </template>
   </div>
@@ -120,16 +137,18 @@ import UiLoading from '@umkm-pos/ui/components/UiLoading.vue';
 import { isHasPermission } from '@/helpers/auth.ts';
 import { formatCash } from '@/modules/cash-session/helpers/summary.ts';
 import { CREATE as WALLET_CREATE } from '@/modules/wallet/services/rbac.ts';
-import { getPurchase, type PurchaseDetail } from '@/modules/purchase/services/api.ts';
+import { getPurchase, getUnlinkedSpending, type PurchaseDetail, type Spending } from '@/modules/purchase/services/api.ts';
 import { PREFIX_ROUTE_NAME } from '@/modules/purchase/services/constants.ts';
 import { CREATE, MANAGE } from '@/modules/purchase/services/rbac.ts';
 import { statusTag } from '@/modules/purchase/services/status.ts';
 import PayDialog from '@/modules/purchase/components/PayDialog.vue';
+import LinkSpendingDialog from '@/modules/purchase/components/LinkSpendingDialog.vue';
 import CancelDialog from '@/modules/purchase/components/CancelDialog.vue';
 
 const route = useRoute();
 const router = useRouter();
-const canPay = isHasPermission(CREATE) && isHasPermission(WALLET_CREATE);
+const canCreate = isHasPermission(CREATE);
+const canPay = canCreate && isHasPermission(WALLET_CREATE);
 const canManage = isHasPermission(MANAGE);
 
 const loading = ref(true);
@@ -137,6 +156,20 @@ const purchase = ref<PurchaseDetail | null>(null);
 const costKept = ref<string[]>([]);
 const showPay = ref(false);
 const showCancel = ref(false);
+const showLink = ref(false);
+
+// Spending since the purchase that may have paid it, e.g. a cashier paying the supplier from the drawer.
+const unlinked = ref<Spending[]>([]);
+const loadUnlinked = async () => {
+  const p = purchase.value;
+  if (!p || !canCreate || p.debt <= 0) return;
+  try {
+    unlinked.value = await getUnlinkedSpending({ outlet_id: p.outlet.id, date_from: p.purchased_on });
+  } catch {
+    // Only the shortcut to link spending is missing.
+    unlinked.value = [];
+  }
+};
 
 const facts = computed(() => {
   const p = purchase.value;
@@ -151,6 +184,11 @@ const facts = computed(() => {
   ].filter((fact): fact is [string, string] => Boolean(fact[1]));
 });
 
+const onChanged = (changed: PurchaseDetail) => {
+  purchase.value = changed;
+  loadUnlinked();
+};
+
 const onCancelled = (cancelled: PurchaseDetail, kept: string[]) => {
   purchase.value = cancelled;
   costKept.value = kept;
@@ -159,6 +197,7 @@ const onCancelled = (cancelled: PurchaseDetail, kept: string[]) => {
 onMounted(async () => {
   try {
     purchase.value = await getPurchase(String(route.params.id));
+    loadUnlinked();
   } catch (error) {
     showToast({ type: 'error', title: 'Gagal', message: getErrorMessage(error) || 'Pembelian gagal dimuat' });
     router.replace({ name: PREFIX_ROUTE_NAME });

@@ -72,6 +72,61 @@ describe('purchases', () => {
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
+  describe('linkSpending', () => {
+    const run = async (over: { amount?: number; free?: number } = {}) => {
+      const tx = {
+        $queryRaw: jest.fn(),
+        purchases: {
+          findFirst: jest.fn().mockResolvedValue({
+            id: 'b1',
+            outlet_id: 'o1',
+            total: '100',
+            cancelled_at: null,
+            purchase_payments: [{ wallet_entry_id: 'old' }],
+          }),
+        },
+        wallet_entries: {
+          findMany: jest.fn(({ where }: { where: { id?: unknown } }) =>
+            Promise.resolve(
+              where.id
+                ? [{ amount: over.amount ?? 60, wallets: { id: 'w1' } }]
+                : [{ amount: '40' }],
+            ),
+          ),
+          count: jest.fn().mockResolvedValue(over.free ?? 1),
+        },
+        purchase_payments: { createMany: jest.fn() },
+      };
+      const prisma = {
+        ...tx,
+        $transaction: (work: (t: unknown) => unknown) => work(tx),
+      };
+      const service = new PurchasesService(
+        prisma as never,
+        {
+          lockWallets: jest.fn(),
+          outletsWith: jest.fn().mockResolvedValue(['o1']),
+        } as never,
+        {} as never,
+        {} as never,
+      );
+      jest.spyOn(service, 'findOne').mockResolvedValue({} as never);
+      await service.linkSpending('b1', 'm1', 'u1', ['old', 'new']);
+      return tx.purchase_payments.createMany.mock.calls[0][0].data;
+    };
+
+    it('links only what is not linked yet', async () => {
+      expect(await run()).toEqual([
+        { wallet_entry_id: 'new', purchase_id: 'b1', created_by: 'u1' },
+      ]);
+    });
+
+    it('refuses more than the debt, or an entry corrected meanwhile', async () => {
+      await expect(run({ amount: 61 })).rejects.toThrow('sisa utang (60)');
+      await expect(run({ free: 0 })).rejects.toThrow('dikoreksi');
+    });
+  });
+
   describe('cancel', () => {
     const run = async (stock: number, cost: number) => {
       const tx = {

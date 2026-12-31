@@ -18,11 +18,14 @@ import {
   PayPurchaseDto,
   PurchasePaymentDto,
   PurchasesQueryDto,
+  UnlinkedSpendingQueryDto,
 } from './dto/purchase.dto';
 
 // Stock, cost and debt are read after waiting for their lock, so they must not
 // come from an older snapshot.
 const TX = { timeout: 30000, isolationLevel: 'ReadCommitted' } as const;
+const SPENDING_CHANGED =
+  'Catatan belanja sudah dihubungkan atau dikoreksi. Muat ulang lalu coba lagi.';
 const MAX_TOTAL = 999999999999;
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const dayOf = (d: Date | null) => d && d.toISOString().slice(0, 10);
@@ -229,14 +232,41 @@ export class PurchasesService {
   }
 
   /**
-   * Money already recorded as spent on stock that day, outside any purchase, so
-   * the app can warn before the same shopping is paid for twice.
+   * Money recorded as spent on stock outside any purchase, so the same shopping
+   * is linked instead of paid for twice.
    */
   async unlinkedSpending(
     merchantId: string,
     userId: string,
+    query: UnlinkedSpendingQueryDto,
+  ) {
+    const { outlet_id, date_from, date_to } = query;
+    const entries = await this.prisma.wallet_entries.findMany({
+      where: {
+        ...(await this.unlinkedIn(merchantId, userId, outlet_id)),
+        occurred_at: {
+          gte: businessDayRange(date_from).from,
+          ...(date_to && { lt: businessDayRange(date_to).to }),
+        },
+      },
+      include: { wallets: { select: { name: true } } },
+      orderBy: { occurred_at: 'desc' },
+      take: 50,
+    });
+    return entries.map((entry) => ({
+      id: entry.id,
+      wallet_name: entry.wallets.name,
+      amount: Number(entry.amount),
+      note: entry.note,
+      occurred_at: entry.occurred_at,
+    }));
+  }
+
+  /** Stock spending the user may link to a purchase of the outlet. */
+  private async unlinkedIn(
+    merchantId: string,
+    userId: string,
     outletId: string,
-    date: string,
   ) {
     const scope = await this.wallets.outletsWith(
       'purchase.create',
@@ -246,31 +276,63 @@ export class PurchasesService {
     if (scope !== 'all' && !scope.includes(outletId)) {
       throw new ForbiddenException('You do not have access to this outlet');
     }
-    const { from, to } = businessDayRange(date);
+    return {
+      merchant_id: merchantId,
+      category: 'belanja_stok',
+      reverses_entry_id: null,
+      reversed_by: { is: null },
+      purchase_payment: { is: null },
+      // Shared wallets carry no outlet; only an owner sees those.
+      OR: [
+        { outlet_id: outletId },
+        ...(scope === 'all' ? [{ outlet_id: null }] : []),
+      ],
+    } satisfies Prisma.wallet_entriesWhereInput;
+  }
+
+  private async prepareSpending(
+    merchantId: string,
+    userId: string,
+    outletId: string,
+    entryIds: string[],
+  ) {
+    const where = {
+      ...(await this.unlinkedIn(merchantId, userId, outletId)),
+      id: { in: entryIds },
+    };
     const entries = await this.prisma.wallet_entries.findMany({
-      where: {
-        merchant_id: merchantId,
-        category: 'belanja_stok',
-        occurred_at: { gte: from, lt: to },
-        reverses_entry_id: null,
-        reversed_by: { is: null },
-        purchase_payment: { is: null },
-        // Shared wallets carry no outlet; only an owner sees those.
-        OR: [
-          { outlet_id: outletId },
-          ...(scope === 'all' ? [{ outlet_id: null }] : []),
-        ],
-      },
-      include: { wallets: { select: { name: true } } },
-      orderBy: { occurred_at: 'asc' },
+      where,
+      include: { wallets: { select: { id: true, type: true } } },
     });
-    return entries.map((entry) => ({
-      id: entry.id,
-      wallet_name: entry.wallets.name,
-      amount: Number(entry.amount),
-      note: entry.note,
-      occurred_at: entry.occurred_at,
-    }));
+    if (entries.length !== entryIds.length) {
+      throw new ConflictException(SPENDING_CHANGED);
+    }
+    return {
+      where,
+      ids: entryIds,
+      wallets: entries.map((entry) => entry.wallets),
+      amount: round2(entries.reduce((a, e) => a + Number(e.amount), 0)),
+    };
+  }
+
+  /** Links the entries; their wallets are locked, so no correction slips in. */
+  private async link(
+    tx: Prisma.TransactionClient,
+    purchaseId: string,
+    spending: Awaited<ReturnType<PurchasesService['prepareSpending']>>,
+    userId: string,
+  ) {
+    const free = await tx.wallet_entries.count({ where: spending.where });
+    if (free !== spending.ids.length) {
+      throw new ConflictException(SPENDING_CHANGED);
+    }
+    await tx.purchase_payments.createMany({
+      data: spending.ids.map((id) => ({
+        wallet_entry_id: id,
+        purchase_id: purchaseId,
+        created_by: userId,
+      })),
+    });
   }
 
   /** Goods received: stock, cost and, when paid now, money change together. */
@@ -288,7 +350,15 @@ export class PurchasesService {
     if (dto.due_on && dto.due_on < dto.purchased_on) {
       throw new BadRequestException('due_on cannot be before purchased_on');
     }
-    const paid = dto.payment?.amount ?? 0;
+    const spending = dto.entry_ids?.length
+      ? await this.prepareSpending(
+          merchantId,
+          userId,
+          dto.outlet_id,
+          dto.entry_ids,
+        )
+      : null;
+    const paid = round2((dto.payment?.amount ?? 0) + (spending?.amount ?? 0));
     if (paid > total) {
       throw new BadRequestException('Pembayaran melebihi total pembelian');
     }
@@ -332,9 +402,10 @@ export class PurchasesService {
 
     try {
       const { id, money } = await this.prisma.$transaction(async (tx) => {
-        if (payment) {
-          await this.wallets.lockWallets(tx, [payment.wallet]);
-        }
+        await this.wallets.lockWallets(tx, [
+          ...(payment ? [payment.wallet] : []),
+          ...(spending?.wallets ?? []),
+        ]);
         const purchase = await tx.purchases.create({
           data: {
             merchant_id: merchantId,
@@ -353,6 +424,7 @@ export class PurchasesService {
         const money = payment
           ? await this.pay(tx, purchase, payment, userId)
           : null;
+        if (spending) await this.link(tx, purchase.id, spending, userId);
         await this.receive(tx, purchase, dto.items, userId);
         return { id: purchase.id, money };
       }, TX);
@@ -392,20 +464,60 @@ export class PurchasesService {
         }
         return this.wallets.movementResult(tx, dto.wallet_id, replay);
       }
-      if (purchase.cancelled_at) {
-        throw new BadRequestException('Pembelian sudah dibatalkan');
-      }
-      const payments = await this.standingPayments(tx, id);
-      const paid = payments.reduce((a, e) => a + Number(e.amount), 0);
-      const debt = round2(Number(purchase.total) - paid);
-      if (dto.amount > debt) {
-        throw new BadRequestException(
-          `Pembayaran melebihi sisa utang (${debt})`,
-        );
-      }
+      await this.assertWithinDebt(tx, purchase, dto.amount);
       return this.pay(tx, purchase, payment, userId, dto.client_ref);
     }, TX);
     return this.paidResult(id, merchantId, money);
+  }
+
+  /** Counts stock spending already in the ledger as payment of the debt. */
+  async linkSpending(
+    id: string,
+    merchantId: string,
+    userId: string,
+    entryIds: string[],
+  ) {
+    const purchase = await this.prisma.purchases.findFirst({
+      where: { id, merchant_id: merchantId },
+      include: { purchase_payments: { select: { wallet_entry_id: true } } },
+    });
+    if (!purchase) throw new NotFoundException('Purchase not found');
+    // A retry after a lost answer finds its entries linked already.
+    const linked = new Set(
+      purchase.purchase_payments.map((p) => p.wallet_entry_id),
+    );
+    const ids = entryIds.filter((entryId) => !linked.has(entryId));
+    if (ids.length) {
+      const spending = await this.prepareSpending(
+        merchantId,
+        userId,
+        purchase.outlet_id,
+        ids,
+      );
+      await this.prisma.$transaction(async (tx) => {
+        await this.wallets.lockWallets(tx, spending.wallets);
+        const locked = await this.lockPurchase(tx, id, merchantId);
+        await this.assertWithinDebt(tx, locked, spending.amount);
+        await this.link(tx, id, spending, userId);
+      }, TX);
+    }
+    return this.findOne(id, merchantId);
+  }
+
+  private async assertWithinDebt(
+    tx: Prisma.TransactionClient,
+    purchase: { id: string; total: unknown; cancelled_at: Date | null },
+    amount: number,
+  ) {
+    if (purchase.cancelled_at) {
+      throw new BadRequestException('Pembelian sudah dibatalkan');
+    }
+    const payments = await this.standingPayments(tx, purchase.id);
+    const paid = payments.reduce((a, e) => a + Number(e.amount), 0);
+    const debt = round2(Number(purchase.total) - paid);
+    if (amount > debt) {
+      throw new BadRequestException(`Pembayaran melebihi sisa utang (${debt})`);
+    }
   }
 
   /** Undoes a purchase recorded by mistake; the purchase itself stays listed. */

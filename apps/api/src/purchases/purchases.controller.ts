@@ -16,6 +16,7 @@ import { PurchasesService } from './purchases.service';
 import {
   CancelPurchaseDto,
   CreatePurchaseDto,
+  LinkSpendingDto,
   PayPurchaseDto,
   PurchaseCostQueryDto,
   PurchasesQueryDto,
@@ -53,18 +54,13 @@ export class PurchasesController {
 
   @Get('unlinked-spending')
   @RequirePermission('purchase.create')
-  @ApiOperation({ summary: 'Stock spending of a day without a purchase' })
+  @ApiOperation({ summary: 'Stock spending that belongs to no purchase' })
   unlinkedSpending(
     @CurrentUser('merchant_id') merchantId: string,
     @CurrentUser('id') userId: string,
     @Query() query: UnlinkedSpendingQueryDto,
   ) {
-    return this.purchases.unlinkedSpending(
-      merchantId,
-      userId,
-      query.outlet_id,
-      query.date,
-    );
+    return this.purchases.unlinkedSpending(merchantId, userId, query);
   }
 
   @Get(':id')
@@ -100,6 +96,19 @@ export class PurchasesController {
     @CurrentUser('id') userId: string,
   ) {
     return this.purchases.payDebt(id, merchantId, userId, dto);
+  }
+
+  // No money moves: the spending was recorded before.
+  @Post(':id/link-spending')
+  @RequirePermission('purchase.create')
+  @ApiOperation({ summary: 'Count recorded stock spending as payment' })
+  linkSpending(
+    @Param('id') id: string,
+    @Body() dto: LinkSpendingDto,
+    @CurrentUser('merchant_id') merchantId: string,
+    @CurrentUser('id') userId: string,
+  ) {
+    return this.purchases.linkSpending(id, merchantId, userId, dto.entry_ids);
   }
 
   // With payments to undo it also needs wallet.manage, checked by the service.

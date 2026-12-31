@@ -83,6 +83,7 @@ export interface PurchaseInput {
   note?: string;
   items: { product_id: string; qty: number; subtotal: number }[];
   payment?: PaymentInput;
+  entry_ids?: string[];
   client_ref: string;
 }
 
@@ -128,8 +129,20 @@ export const cancelPurchase = async (id: string, reason: string): Promise<Purcha
 export const getCostBasis = async (productId: string): Promise<CostBasis> =>
   (await api.get(`${PURCHASES}/cost`, { params: { product_id: productId } })).data.data;
 
-export const getUnlinkedSpending = async (
-  outletId: string,
-  date: string,
-): Promise<{ id: string; wallet_name: string; amount: number; note: string | null }[]> =>
-  (await api.get(`${PURCHASES}/unlinked-spending`, { params: { outlet_id: outletId, date } })).data.data;
+// Stock spending recorded from Kas & Rekening or a drawer, not part of a purchase yet.
+export interface Spending {
+  id: string;
+  wallet_name: string;
+  amount: number;
+  note: string | null;
+  occurred_at: string;
+}
+
+export const getUnlinkedSpending = async (params: {
+  outlet_id: string;
+  date_from: string;
+  date_to?: string;
+}): Promise<Spending[]> => (await api.get(`${PURCHASES}/unlinked-spending`, { params })).data.data;
+
+export const linkSpending = async (id: string, entryIds: string[]): Promise<PurchaseDetail> =>
+  (await api.post(`${PURCHASES}/${id}/link-spending`, { entry_ids: entryIds })).data.data;

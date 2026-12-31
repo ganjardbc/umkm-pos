@@ -228,11 +228,12 @@ POST   /suppliers, PATCH /suppliers/:id                 — {name, phone?, note?
 GET    /suppliers/payables?outlet_id=                   — sisa utang dan yang lewat jatuh tempo per supplier, sebatas outlet pengguna (purchase.read)
 GET    /purchases?outlet_id&supplier_id&status&date_from&date_to&page&limit — status: open, overdue, paid, cancelled (purchase.read)
 GET    /purchases/cost?product_id=                      — modal sekarang dan total stok semua outlet, untuk pratinjau modal baru (purchase.create)
-GET    /purchases/unlinked-spending?outlet_id&date      — belanja_stok hari itu yang belum terhubung ke pembelian (purchase.create)
+GET    /purchases/unlinked-spending?outlet_id&date_from&date_to? — belanja_stok yang belum terhubung ke pembelian, 50 terbaru (purchase.create)
 GET    /purchases/:id                                   — barang dan pembayaran (purchase.read)
-POST   /purchases                                       — {outlet_id, purchased_on, items:[{product_id, qty, subtotal}], client_ref, supplier_id?, due_on?, invoice_no?, note?, payment?:{wallet_id, amount, occurred_at?}}
+POST   /purchases                                       — {outlet_id, purchased_on, items:[{product_id, qty, subtotal}], client_ref, supplier_id?, due_on?, invoice_no?, note?, payment?:{wallet_id, amount, occurred_at?}, entry_ids?}
                                                           menambah stok, mengubah harga modal, mencatat uang keluar (purchase.create; membayar juga wallet.create)
 POST   /purchases/:id/payments                          — {wallet_id, amount, client_ref, occurred_at?}: bayar utang, paling banyak sebesar sisanya (purchase.create dan wallet.create)
+POST   /purchases/:id/link-spending                     — {entry_ids}: catatan belanja_stok yang sudah ada dihitung sebagai pembayaran, tanpa uang keluar lagi (purchase.create)
 POST   /purchases/:id/cancel                            — {reason}: stok, modal, dan pembayaran dikembalikan; cost_kept berisi produk yang modalnya tidak dikembalikan (purchase.manage; bila sudah dibayar juga wallet.manage)
 ```
 

@@ -65,6 +65,16 @@ export class PayPurchaseDto extends PurchasePaymentDto {
   client_ref: string;
 }
 
+export class LinkSpendingDto {
+  @IsArray()
+  @ArrayMinSize(1)
+  @ArrayMaxSize(50)
+  @ArrayUnique()
+  @IsString({ each: true })
+  @MaxLength(36, { each: true })
+  entry_ids: string[];
+}
+
 export class CancelPurchaseDto {
   @IsString()
   @IsNotEmpty()
@@ -115,6 +125,15 @@ export class CreatePurchaseDto {
   @Type(() => PurchasePaymentDto)
   payment?: PurchasePaymentDto;
 
+  // Stock spending already in the ledger that paid (part of) this purchase.
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(50)
+  @ArrayUnique()
+  @IsString({ each: true })
+  @MaxLength(36, { each: true })
+  entry_ids?: string[];
+
   // Required: a double tap would otherwise add the stock twice.
   @IsUUID()
   client_ref: string;
@@ -135,7 +154,12 @@ export class UnlinkedSpendingQueryDto {
 
   @Matches(DATE_ONLY)
   @IsDateString()
-  date: string;
+  date_from: string;
+
+  @IsOptional()
+  @Matches(DATE_ONLY)
+  @IsDateString()
+  date_to?: string;
 }
 
 export class PurchasesQueryDto extends PaginationDto {

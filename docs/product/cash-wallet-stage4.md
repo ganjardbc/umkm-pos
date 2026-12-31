@@ -1,6 +1,6 @@
 # Tahap 4: Pembelian ke supplier (API dan web merchant)
 
-Status: 4a selesai (tugas 1–8), belum dirilis. 4b dan 4c belum dimulai. Tanggal: 2026-12-31.
+Status: 4a selesai, 4b sedang dikerjakan (tugas 9 selesai), belum dirilis. Tanggal: 2026-12-31.
 Induk: [cash-wallet-plan.md](cash-wallet-plan.md). Mobile tidak termasuk.
 
 ## 1. Tujuan
@@ -108,7 +108,11 @@ Memakai **rata-rata tertimbang**.
 Kasir tetap bisa mencatat "Belanja stok" dari laci, tanpa mengubah stok. Bila manajer lalu mencatat pembelian yang sama sebagai lunas, uangnya keluar dua kali.
 
 - **4a:** form pembelian menampilkan peringatan bila ada catatan `belanja_stok` yang belum terhubung di outlet itu pada tanggal yang sama.
-- **4b:** catatan itu bisa dipilih sebagai pembayaran, tanpa membuat catatan uang baru.
+- **4b:** catatan itu bisa dipilih sebagai pembayaran, tanpa membuat catatan uang baru. Bisa saat pembelian dicatat (catatan pada tanggal yang sama), atau dari rincian pembelian yang masih berutang (catatan sejak tanggal pembelian).
+  - Satu catatan hanya untuk satu pembelian dan dihitung utuh. Catatan yang lebih besar dari sisa utang ditolak.
+  - Cukup izin `purchase.create`, karena tidak ada uang yang bergerak. Catatan dari rekening bersama hanya bisa dihubungkan oleh owner, kecuali catatan itu dibuat atas nama outletnya.
+  - Hubungan tidak bisa dilepas. Bila salah pilih, koreksi catatannya lalu catat ulang.
+  - Membatalkan pembelian juga mengoreksi catatan yang dihubungkan.
 
 Penyesuaian stok dengan alasan "restock" tetap ada, misalnya untuk barang titipan atau hadiah. Layarnya diberi petunjuk agar barang yang dibeli dicatat lewat Pembelian.
 
@@ -175,7 +179,7 @@ Menu baru **Inventori → Pembelian**.
 - [x] 8. Pemeriksaan akhir di browser.
 
 ### 4b
-- [ ] 9. Hubungkan catatan `belanja_stok` yang sudah ada.
+- [x] 9. Hubungkan catatan `belanja_stok` yang sudah ada.
 - [ ] 10. Ubah data pembelian (supplier, nomor nota, jatuh tempo, harga).
 - [ ] 11. Belanja bahan baku.
 

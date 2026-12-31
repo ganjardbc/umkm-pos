@@ -11,12 +11,6 @@
       <h1 class="text-2xl font-extrabold tracking-tight text-gray-900 dark:text-gray-50 truncate">Catat Pembelian</h1>
     </div>
 
-    <Message v-if="unlinked.length" severity="warn" :closable="false">
-      Sudah ada belanja stok {{ formatCash(totalUnlinked) }} pada tanggal ini yang dicatat langsung dari
-      {{ unlinkedWallets }}. Kalau itu belanja yang sama, koreksi dulu catatannya di Kas & Rekening supaya uangnya tidak
-      keluar dua kali.
-    </Message>
-
     <UiCard>
       <div class="grid gap-3 md:grid-cols-2">
         <UiFormGroup label="Supplier" variant="vertical">
@@ -141,7 +135,19 @@
         <span class="text-sm text-gray-500 dark:text-gray-400">Total</span>
         <span class="text-xl font-extrabold tabular-nums text-gray-900 dark:text-gray-50">{{ formatCash(total) }}</span>
       </div>
+      <div v-if="unlinked.length" class="space-y-2">
+        <Message severity="warn" size="small" :closable="false">
+          Sudah ada belanja stok yang tercatat pada tanggal ini. Centang kalau itu untuk pembelian ini, supaya uangnya
+          tidak keluar dua kali.
+        </Message>
+        <SpendingPicker v-model="entryIds" :entries="unlinked" :disabled="saving" />
+        <div v-if="linked && rest > 0" class="flex items-center justify-between gap-3 text-sm">
+          <span class="text-gray-500 dark:text-gray-400">Sisa yang belum dibayar</span>
+          <span class="font-bold tabular-nums text-gray-900 dark:text-gray-50">{{ formatCash(rest) }}</span>
+        </div>
+      </div>
       <SelectButton
+        v-if="!settled"
         v-model="mode"
         :options="MODES"
         option-label="label"
@@ -150,7 +156,7 @@
         :disabled="saving"
         aria-label="Cara bayar"
       />
-      <div class="grid gap-3 md:grid-cols-2">
+      <div v-if="!settled" class="grid gap-3 md:grid-cols-2">
         <UiFormGroup v-if="mode === 'partial'" label="Jumlah dibayar sekarang" variant="vertical">
           <InputNumber
             v-model="partialAmount"
@@ -210,6 +216,7 @@ import { CREATE as WALLET_CREATE } from '@/modules/wallet/services/rbac.ts';
 import {
   missing,
   nextCost,
+  restOf,
   totalOf,
   unitCost,
   type DraftItem,
@@ -220,11 +227,13 @@ import {
   getCostBasis,
   getSuppliers,
   getUnlinkedSpending,
+  type Spending,
   type Supplier,
 } from '@/modules/purchase/services/api.ts';
 import { PREFIX_ROUTE_NAME } from '@/modules/purchase/services/constants.ts';
 import { paymentInput } from '@/modules/purchase/services/payment.ts';
 import PaymentFields from '@/modules/purchase/components/PaymentFields.vue';
+import SpendingPicker from '@/modules/purchase/components/SpendingPicker.vue';
 import SupplierFormDialog from '@/modules/purchase/components/SupplierFormDialog.vue';
 
 const MAX_ITEMS = 100; // The API's limit.
@@ -259,7 +268,17 @@ const saving = ref(false);
 const errorMessage = ref('');
 
 const total = computed(() => totalOf(items.value));
-const paying = computed(() => (mode.value === 'full' ? total.value : mode.value === 'partial' ? partialAmount.value ?? 0 : 0));
+// Shopping already recorded from Kas & Rekening or the drawer on the same day.
+const unlinked = ref<Spending[]>([]);
+const entryIds = ref<string[]>([]);
+const linked = computed(() =>
+  unlinked.value.reduce((sum, entry) => sum + (entryIds.value.includes(entry.id) ? entry.amount : 0), 0),
+);
+const rest = computed(() => restOf(total.value, linked.value));
+const settled = computed(() => linked.value > 0 && rest.value === 0);
+const paying = computed(() =>
+  settled.value || mode.value === 'credit' ? 0 : mode.value === 'full' ? Math.max(rest.value, 0) : partialAmount.value ?? 0,
+);
 
 const fail = (error: unknown, fallback: string) =>
   showToast({ type: 'error', title: 'Gagal', message: getErrorMessage(error) || fallback });
@@ -303,17 +322,15 @@ const addProduct = async ({ value }: { value: ProductOption }) => {
   }
 };
 
-// Shopping already recorded from Kas & Rekening or the drawer on the same day.
-const unlinked = ref<Awaited<ReturnType<typeof getUnlinkedSpending>>>([]);
-const totalUnlinked = computed(() => unlinked.value.reduce((sum, entry) => sum + entry.amount, 0));
-const unlinkedWallets = computed(() => [...new Set(unlinked.value.map((entry) => entry.wallet_name))].join(', '));
 watch(
   date,
   async (value) => {
     paidOn.value = value;
     if (dueOn.value && dueOn.value < value) dueOn.value = null;
+    unlinked.value = [];
+    entryIds.value = [];
     try {
-      const found = await getUnlinkedSpending(outlet.id, day(value));
+      const found = await getUnlinkedSpending({ outlet_id: outlet.id, date_from: day(value), date_to: day(value) });
       if (date.value === value) unlinked.value = found;
     } catch (error) {
       fail(error, 'Belanja yang sudah tercatat gagal diperiksa');
@@ -325,7 +342,7 @@ watch(
 // Retrying the same purchase keeps its ref (recorded once); changing it is a new one.
 let clientRef = uuid();
 watch(
-  [supplierId, date, invoiceNo, note, items, mode, walletId, partialAmount, paidOn, dueOn],
+  [supplierId, date, invoiceNo, note, items, mode, walletId, partialAmount, paidOn, dueOn, entryIds],
   () => {
     clientRef = uuid();
     errorMessage.value = '';
@@ -341,6 +358,7 @@ const save = async () => {
     items: items.value,
     walletId: walletId.value,
     partialAmount: partialAmount.value,
+    linked: linked.value,
   });
   errorMessage.value = problem ?? '';
   if (problem) return;
@@ -354,8 +372,9 @@ const save = async () => {
       invoice_no: invoiceNo.value.trim() || undefined,
       note: note.value.trim() || undefined,
       items: items.value.map((item) => ({ product_id: item.product_id, qty: item.qty!, subtotal: item.subtotal! })),
+      entry_ids: entryIds.value.length ? entryIds.value : undefined,
       payment:
-        mode.value === 'credit'
+        settled.value || mode.value === 'credit'
           ? undefined
           : paymentInput(wallets.value, walletId.value!, paying.value, paidOn.value),
       client_ref: clientRef,
