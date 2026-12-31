@@ -43,10 +43,6 @@ describe('TransactionsService', () => {
     users: {
       findMany: jest.fn(),
     },
-    shifts: {
-      findUnique: jest.fn(),
-      findFirst: jest.fn(),
-    },
     customers: {
       findFirst: jest.fn(),
     },
@@ -306,8 +302,9 @@ describe('TransactionsService', () => {
 
       mockPrisma.$transaction.mockImplementation(async (callback: any) => {
         const tx = {
+          wallet_entries: { findFirst: jest.fn().mockResolvedValue(null) },
           transactions: {
-            update: jest.fn().mockResolvedValue({ id: 'tx-1' }),
+            updateMany: jest.fn().mockResolvedValue({ count: 1 }),
           },
           outlet_product_inventory: {
             update: jest.fn().mockResolvedValue({}),
@@ -319,7 +316,7 @@ describe('TransactionsService', () => {
 
         const result = await callback(tx);
 
-        expect(tx.transactions.update).toHaveBeenCalledWith(
+        expect(tx.transactions.updateMany).toHaveBeenCalledWith(
           expect.objectContaining({
             data: expect.objectContaining({
               is_cancelled: true,
@@ -408,9 +405,9 @@ describe('TransactionsService', () => {
       mockPrisma.$transaction.mockImplementation(async (cb: any) =>
         cb({
           transactions: {
-            update: jest.fn(async ({ data }) => {
+            updateMany: jest.fn(async ({ data }) => {
               updates.push(data);
-              return { id: 'tx-1' };
+              return { count: 1 };
             }),
           },
         }),
@@ -736,100 +733,118 @@ describe('TransactionsService', () => {
     });
   });
 
-  describe('cash refund on cancel', () => {
+  describe('refund on cancel', () => {
     const merchantId = 'merchant-1';
-    const userId = 'mgr-1';
+    const userId = 'user-1';
 
-    const setup = (
-      tx: any,
-      paid: { status: string } | null,
-      open: any = null,
-    ) => {
+    const setup = ({
+      sale = { wallet_id: 'drawer-1', amount: 30000 } as any,
+      method = 'cash',
+      session = 'session-1' as string | null,
+      claimed = 1,
+    } = {}) => {
+      mockPrisma.role_permissions.count.mockResolvedValue(1);
       mockPrisma.outlets.findMany.mockResolvedValue([{ id: 'outlet-1' }]);
-      mockPrisma.role_permissions.count.mockResolvedValue(1); // approver
       mockPrisma.transactions.findFirst.mockResolvedValue({
         id: 'abcdef12-0000',
         outlet_id: 'outlet-1',
         is_cancelled: false,
-        payment_method: 'cash',
-        paid_shift_id: 'shift-old',
-        total_amount: '45000.00',
+        payment_method: method,
         transaction_items: [],
-        ...tx,
       });
-      mockPrisma.shifts.findUnique.mockResolvedValue(paid);
-      mockPrisma.shifts.findFirst.mockResolvedValue(open);
-      const entries: any[] = [];
-      const audits: any[] = [];
+      mockWallets.lockOpenSession.mockResolvedValue(session);
+      const wallets: Record<string, string> = {
+        'drawer-1': 'cash',
+        'bank-1': 'bank',
+      };
       mockPrisma.$transaction.mockImplementation(async (cb: any) =>
         cb({
-          transactions: { update: jest.fn(async () => ({ id: 'tx' })) },
-          shift_cash_entries: {
-            create: jest.fn(async ({ data }) => {
-              entries.push(data);
-              return { id: 'entry-1' };
-            }),
+          wallet_entries: { findFirst: jest.fn().mockResolvedValue(sale) },
+          wallets: {
+            findFirst: jest.fn(async ({ where }: any) =>
+              wallets[where.id]
+                ? { id: where.id, type: wallets[where.id] }
+                : null,
+            ),
           },
-          shift_audit_logs: {
-            create: jest.fn(async ({ data }) => audits.push(data)),
+          outlets: {
+            findFirst: jest.fn().mockResolvedValue({ shift_required: true }),
+          },
+          transactions: {
+            updateMany: jest.fn().mockResolvedValue({ count: claimed }),
           },
         }),
       );
-      return { entries, audits };
     };
 
-    const cancel = () =>
+    const cancel = (refund_wallet_id?: string) =>
       service.cancel('abcdef12-0000', merchantId, userId, {
-        reason: 'pelanggan batal',
+        reason: 'salah input',
+        refund_wallet_id,
       });
 
-    it('books the refund as cash out in the open shift when the sale is from a closed shift', async () => {
-      const { entries, audits } = setup(
-        {},
-        { status: 'closed' },
-        { id: 'shift-now' },
+    const refund = (walletId: string) =>
+      expect.objectContaining({
+        walletId,
+        direction: 'out',
+        amount: 30000,
+        category: 'refund',
+        transactionId: 'abcdef12-0000',
+      });
+
+    it('pays back from the wallet that received the sale', async () => {
+      setup();
+      await cancel();
+      expect(mockWallets.recordEntry).toHaveBeenCalledWith(
+        expect.anything(),
+        refund('drawer-1'),
       );
-      await cancel();
-      expect(entries).toEqual([
-        {
-          shift_id: 'shift-now',
-          type: 'out',
-          amount: 45000,
-          reason: 'Refund #ABCDEF12: pelanggan batal',
-          created_by: userId,
-        },
-      ]);
-      expect(audits[0]).toMatchObject({
-        shift_id: 'shift-now',
-        action: 'cash_entry_added',
-        action_details: {
-          refund_of_transaction: 'abcdef12-0000',
-          amount: 45000,
-        },
+    });
+
+    it('lets a QRIS sale be paid back in cash', async () => {
+      setup({ sale: { wallet_id: 'bank-1', amount: 30000 }, method: 'qris' });
+      await cancel('drawer-1');
+      expect(mockWallets.recordEntry).toHaveBeenCalledWith(
+        expect.anything(),
+        refund('drawer-1'),
+      );
+    });
+
+    it('pays back a QRIS sale from the bank without an open drawer', async () => {
+      setup({
+        sale: { wallet_id: 'bank-1', amount: 30000 },
+        method: 'qris',
+        session: null,
       });
+      await cancel();
+      expect(mockWallets.recordEntry).toHaveBeenCalledWith(
+        expect.anything(),
+        refund('bank-1'),
+      );
     });
 
-    it('adds nothing when the sale is still in its own open shift (it just drops out of the total)', async () => {
-      const { entries } = setup({}, { status: 'open' });
-      await cancel();
-      expect(entries).toHaveLength(0);
-      expect(mockPrisma.shifts.findFirst).not.toHaveBeenCalled();
+    it('refuses a cash refund while the drawer is closed', async () => {
+      setup({ session: null });
+      await expect(cancel()).rejects.toThrow('Kasir belum dibuka');
+      expect(mockWallets.recordEntry).not.toHaveBeenCalled();
     });
 
-    it('refuses to refund an old cash sale when no shift is open', async () => {
-      setup({}, { status: 'closed' }, null);
-      await expect(cancel()).rejects.toThrow(/Open a shift first/);
-      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+    it('refuses a wallet of another merchant', async () => {
+      setup();
+      await expect(cancel('someone-else')).rejects.toThrow(NotFoundException);
+      expect(mockWallets.recordEntry).not.toHaveBeenCalled();
     });
 
-    it('ignores non-cash sales and sales without a paid shift', async () => {
-      const a = setup({ payment_method: 'qris' }, { status: 'closed' });
+    it('writes nothing for an unpaid order', async () => {
+      setup({ method: 'pending' });
       await cancel();
-      expect(a.entries).toHaveLength(0);
-      const b = setup({ paid_shift_id: null }, { status: 'closed' });
-      await cancel();
-      expect(b.entries).toHaveLength(0);
-      expect(mockPrisma.shifts.findUnique).not.toHaveBeenCalled();
+      expect(mockWallets.recordEntry).not.toHaveBeenCalled();
+    });
+
+    it('writes nothing when the transaction changed meanwhile', async () => {
+      setup({ claimed: 0 });
+      await expect(cancel()).rejects.toThrow(ConflictException);
+      expect(mockWallets.recordEntry).not.toHaveBeenCalled();
     });
   });
 

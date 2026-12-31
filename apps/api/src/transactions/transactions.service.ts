@@ -471,11 +471,25 @@ export class TransactionsService {
       merchantId,
       dto.approver_pin,
     );
-    const refundShiftId = await this.resolveRefundShift(transaction);
+    await this.prisma.$transaction(async (tx) => {
+      // Locks the drawer before the claim, the same order payTransaction uses.
+      const refund =
+        transaction.payment_method === 'pending'
+          ? null
+          : await this.prepareRefund(
+              tx,
+              transaction,
+              merchantId,
+              dto.refund_wallet_id,
+            );
 
-    const result = await this.prisma.$transaction(async (tx) => {
-      const cancelledTx = await tx.transactions.update({
-        where: { id },
+      // Guards against a double cancel, or a payment landing in between.
+      const claimed = await tx.transactions.updateMany({
+        where: {
+          id,
+          is_cancelled: false,
+          payment_method: transaction.payment_method,
+        },
         data: {
           is_cancelled: true,
           cancel_reason: dto.reason.trim(),
@@ -490,35 +504,26 @@ export class TransactionsService {
           updated_at: new Date(),
         },
       });
+      if (!claimed.count) {
+        throw new ConflictException(
+          'Transaction has changed, reload and try again',
+        );
+      }
 
-      if (refundShiftId) {
-        // The sale already counted in a closed shift, so today's drawer pays it back.
-        const amount = Number(transaction.total_amount);
-        const entry = await tx.shift_cash_entries.create({
-          data: {
-            shift_id: refundShiftId,
-            type: 'out',
-            amount,
-            reason:
-              `Refund #${transaction.id.slice(0, 8).toUpperCase()}: ${dto.reason.trim()}`.slice(
-                0,
-                255,
-              ),
-            created_by: userId,
-          },
-        });
-        await tx.shift_audit_logs.create({
-          data: {
-            shift_id: refundShiftId,
-            action: 'cash_entry_added',
-            user_id: userId,
-            action_details: {
-              entry_id: entry.id,
-              type: 'out',
-              amount,
-              refund_of_transaction: transaction.id,
-            },
-          },
+      if (refund) {
+        await this.walletsService.recordEntry(tx, {
+          merchantId,
+          walletId: refund.walletId,
+          outletId: transaction.outlet_id,
+          transactionId: id,
+          direction: 'out',
+          amount: refund.amount,
+          category: 'refund',
+          note: `Refund #${id.slice(0, 8).toUpperCase()}: ${dto.reason.trim()}`.slice(
+            0,
+            255,
+          ),
+          userId,
         });
       }
 
@@ -566,12 +571,10 @@ export class TransactionsService {
           },
         });
       }
-
-      return cancelledTx;
     });
 
     return this.prisma.transactions.findFirst({
-      where: { id: result.id },
+      where: { id },
       include: { transaction_items: true, customer_sessions: true },
     });
   }
@@ -1058,35 +1061,42 @@ export class TransactionsService {
     return { discountType: type, discountValue: value, discountAmount };
   }
 
-  // Cash refunds. A cash sale cancelled while its own shift is still open simply
-  // drops out of that shift's expected cash. If that shift is already closed its
-  // figures are frozen, so the money must leave the drawer of the shift that is
-  // open now. Returns that shift's id, or null when nothing extra is needed.
-  private async resolveRefundShift(transaction: {
-    outlet_id: string;
-    payment_method: string;
-    paid_shift_id: string | null;
-  }): Promise<string | null> {
-    if (transaction.payment_method !== 'cash' || !transaction.paid_shift_id) {
-      return null;
-    }
-    const paidShift = await this.prisma.shifts.findUnique({
-      where: { id: transaction.paid_shift_id },
-      select: { status: true },
+  // What cancelling a paid sale must pay back, or null if no money was recorded.
+  private async prepareRefund(
+    tx: Prisma.TransactionClient,
+    transaction: { id: string; outlet_id: string },
+    merchantId: string,
+    refundWalletId?: string,
+  ) {
+    const sale = await tx.wallet_entries.findFirst({
+      where: {
+        merchant_id: merchantId,
+        transaction_id: transaction.id,
+        category: 'penjualan',
+      },
     });
-    if (!paidShift || paidShift.status === 'open') return null;
+    if (!sale) return null;
 
-    const openShift = await this.prisma.shifts.findFirst({
-      where: { outlet_id: transaction.outlet_id, status: 'open' },
-      orderBy: { start_time: 'desc' },
-      select: { id: true },
+    const walletId = refundWalletId ?? sale.wallet_id;
+    const wallet = await tx.wallets.findFirst({
+      where: { id: walletId, merchant_id: merchantId },
     });
-    if (!openShift) {
-      throw new BadRequestException(
-        'This cash sale belongs to a closed shift. Open a shift first so the refund can be paid from its cash drawer',
-      );
+    if (!wallet) {
+      throw new NotFoundException(`Wallet with ID ${walletId} not found`);
     }
-    return openShift.id;
+    if (wallet.type === 'cash') {
+      const outlet = await tx.outlets.findFirst({
+        where: { id: transaction.outlet_id, merchant_id: merchantId },
+      });
+      // shortcut: reads shift_required until the column is renamed (A8).
+      if (
+        outlet?.shift_required &&
+        !(await this.walletsService.lockOpenSession(tx, wallet.id))
+      ) {
+        throw new BadRequestException('Kasir belum dibuka');
+      }
+    }
+    return { walletId, amount: Number(sale.amount) };
   }
 
   // Roles are per outlet, so check the role the user holds at this outlet.

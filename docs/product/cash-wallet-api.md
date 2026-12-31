@@ -1,6 +1,6 @@
 # Tahap 2a: API untuk Kas dan Wallet
 
-Status: SEDANG DIKERJAKAN di branch `feat/cash-wallet` (A1 sampai A4 selesai). Tanggal: 2026-12-31.
+Status: SEDANG DIKERJAKAN di branch `feat/cash-wallet` (A1 sampai A5 selesai). Tanggal: 2026-12-31.
 Aturan bisnis ada di [cash-wallet-plan.md](cash-wallet-plan.md). Dokumen ini hanya mengatur cara mengerjakannya. Lanjutannya: [web merchant (2b)](cash-wallet-web-merchant.md) dan [mobile (2c)](cash-wallet-mobile.md).
 
 ## 1. Hasil yang dituju
@@ -103,9 +103,11 @@ Kerjakan berurutan kecuali disebutkan lain.
 - Harga modal disimpan di `transaction_items.cost_snapshot`.
 - Pembatalan penjualan **belum** mengurangi wallet sampai A5.
 
-### [ ] A5. Refund
-- Bergantung pada A4. Ganti `resolveRefundShift` dengan catatan `refund` lewat `recordEntry`.
-- **Selesai bila:** tes mencakup refund di sesi yang sama, dari sesi lama, QRIS dikembalikan tunai, laci tertutup (ditolak), dan pembatalan pesanan belum dibayar (tanpa catatan).
+### [x] A5. Refund
+- Pembatalan penjualan menulis catatan `refund` dari wallet penerima, atau dari `refund_wallet_id`.
+- Refund tunai ditolak bila sesi diwajibkan dan laci belum dibuka. Pesanan belum dibayar tidak membuat catatan.
+- Transaksi tanpa catatan `penjualan` (dibuat sebelum migrasi) dibatalkan tanpa refund di catatan.
+- Pembatalan ganda atau bersamaan ditolak (409 bila bersamaan).
 
 ### [ ] A6. Catat uang laci
 - Bergantung pada A3. `POST /wallets/:id/entries`, pindah dana dua sisi, dan batas kas keluar harian berdasarkan kategori.

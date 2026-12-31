@@ -19,4 +19,10 @@ export class CancelTransactionDto {
   @IsString()
   @Matches(/^\d{6}$/, { message: 'approver_pin must be 6 digits' })
   approver_pin?: string;
+
+  // Wallet the refund is paid from. Default: the one that received the payment.
+  @IsOptional()
+  @IsString()
+  @MaxLength(36)
+  refund_wallet_id?: string;
 }
