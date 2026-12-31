@@ -1,6 +1,6 @@
 <template>
   <Dialog v-model:visible="visible" modal class="w-full max-w-md" header="Catat Uang" :closable="!submitting">
-    <div class="space-y-3">
+    <div class="space-y-4">
       <SelectButton
         v-model="mode"
         :options="MODES"
@@ -10,10 +10,19 @@
         :disabled="submitting"
         aria-label="Jenis catatan"
       />
-      <UiFormGroup :label="mode === 'transfer' ? 'Dari' : 'Wallet'" variant="vertical">
+      <UiFormGroup
+        :label="mode === 'transfer' ? 'Dari' : 'Wallet'"
+        variant="vertical"
+        :error="submitted && !sourceId ? 'Pilih wallet-nya.' : undefined"
+      >
         <Select v-model="sourceId" :options="wallets" option-label="name" option-value="id" fluid :disabled="submitting" />
       </UiFormGroup>
-      <UiFormGroup v-if="mode === 'transfer'" label="Ke" variant="vertical">
+      <UiFormGroup
+        v-if="mode === 'transfer'"
+        label="Ke"
+        variant="vertical"
+        :error="submitted && !targetId ? 'Pilih wallet tujuannya.' : undefined"
+      >
         <Select
           v-model="targetId"
           :options="targets"
@@ -24,7 +33,12 @@
           placeholder="Pilih tujuan"
         />
       </UiFormGroup>
-      <UiFormGroup v-else label="Kategori" variant="vertical">
+      <UiFormGroup
+        v-else
+        label="Kategori"
+        variant="vertical"
+        :error="submitted && !category ? 'Pilih kategorinya.' : undefined"
+      >
         <Select
           v-model="category"
           :options="options"
@@ -36,7 +50,11 @@
         />
         <small v-if="categoryHint(category, custom)" class="text-xs text-gray-400">{{ categoryHint(category, custom) }}</small>
       </UiFormGroup>
-      <UiFormGroup label="Nominal" variant="vertical">
+      <UiFormGroup
+        label="Nominal"
+        variant="vertical"
+        :error="submitted && !amount ? 'Nominal wajib diisi.' : undefined"
+      >
         <InputNumber
           v-model="amount"
           mode="currency"
@@ -45,25 +63,31 @@
           :min="0"
           fluid
           :disabled="submitting"
-          placeholder="Masukkan nominal"
+          placeholder="Rp 0"
         />
       </UiFormGroup>
       <UiFormGroup v-if="canBackdate" label="Tanggal" variant="vertical">
         <DatePicker v-model="date" :max-date="new Date()" date-format="dd M yy" :show-on-focus="false" :manual-input="false" show-icon fluid :disabled="submitting" />
       </UiFormGroup>
-      <UiFormGroup label="Catatan" variant="vertical">
-        <Textarea v-model="note" rows="2" maxlength="255" fluid :disabled="submitting" placeholder="Catatan (opsional)" />
+      <UiFormGroup label="Catatan" variant="vertical" is-optional>
+        <Textarea v-model="note" rows="2" maxlength="255" fluid :disabled="submitting" placeholder="Contoh: bayar listrik bulan ini" />
       </UiFormGroup>
       <Message v-if="goesNegative" severity="warn" size="small">
         Saldo {{ source?.name }} akan minus. Catatan tetap bisa disimpan.
       </Message>
-      <Message v-if="errorMessage" severity="error" size="small">{{ errorMessage }}</Message>
     </div>
 
     <template #footer>
-      <div class="grid grid-cols-2 gap-2.5 w-full">
-        <Button label="Batal" severity="secondary" variant="outlined" fluid :disabled="submitting" @click="visible = false" />
-        <Button label="Simpan" fluid :loading="submitting" :disabled="submitting || !isComplete" @click="onSubmit" />
+      <div class="flex w-full justify-end gap-4">
+        <Button
+          label="Batal"
+          severity="secondary"
+          size="medium"
+          class="w-full md:w-[128px]"
+          :disabled="submitting"
+          @click="visible = false"
+        />
+        <Button label="Simpan" size="medium" class="w-full md:w-[128px]" :loading="submitting" @click="onSubmit" />
       </div>
     </template>
   </Dialog>
@@ -98,7 +122,11 @@ const amount = ref<number | null>(null);
 const date = ref(new Date());
 const note = ref('');
 const submitting = ref(false);
-const errorMessage = ref('');
+const submitted = ref(false);
+
+// Refusals explain what to do first, so they stay long enough to read.
+const fail = (error: unknown, fallback = 'Terjadi kesalahan') =>
+  showToast({ type: 'error', title: 'Gagal', message: getErrorMessage(error) || fallback, life: 8000 });
 let clientRef = '';
 
 const custom = ref<EntryCategory[]>([]);
@@ -130,11 +158,11 @@ watch(visible, async (v) => {
   amount.value = null;
   date.value = new Date();
   note.value = '';
-  errorMessage.value = '';
+  submitted.value = false;
   try {
     custom.value = await getEntryCategories();
   } catch (error) {
-    errorMessage.value = getErrorMessage(error) || 'Kategori sendiri gagal dimuat';
+    fail(error, 'Kategori sendiri gagal dimuat');
   }
 });
 // A category of the other direction would be rejected.
@@ -144,9 +172,13 @@ watch(sourceId, () => { if (targetId.value === sourceId.value) targetId.value = 
 watch([visible, mode, sourceId, targetId, category, amount, date, note], () => { clientRef = uuid(); });
 
 const onSubmit = async () => {
-  if (!isComplete.value || submitting.value) return;
+  if (submitting.value) return;
+  submitted.value = true;
+  if (!isComplete.value) {
+    showToast({ type: 'warn', title: 'Belum lengkap', message: 'Periksa kolom yang ditandai merah.' });
+    return;
+  }
   submitting.value = true;
-  errorMessage.value = '';
   const transfer = mode.value === 'transfer';
   // Today means "now"; an earlier day is sent as its noon.
   const earlier = canBackdate.value && !dayjs(date.value).isSame(new Date(), 'day');
@@ -168,7 +200,7 @@ const onSubmit = async () => {
     visible.value = false;
     emit('saved');
   } catch (error) {
-    errorMessage.value = getErrorMessage(error) || 'Terjadi kesalahan';
+    fail(error);
   } finally {
     submitting.value = false;
   }

@@ -6,8 +6,12 @@
     :header="wallet ? 'Ubah Wallet' : 'Tambah Wallet'"
     :closable="!submitting"
   >
-    <div class="space-y-3">
-      <UiFormGroup label="Nama" variant="vertical">
+    <div class="space-y-4">
+      <UiFormGroup
+        label="Nama"
+        variant="vertical"
+        :error="submitted && !name.trim() ? 'Nama wallet wajib diisi.' : undefined"
+      >
         <InputText v-model="name" maxlength="100" fluid :disabled="submitting" placeholder="Contoh: BCA Toko" />
       </UiFormGroup>
       <UiFormGroup label="Jenis" variant="vertical">
@@ -21,13 +25,19 @@
         Bila outlet punya lebih dari satu laci, setiap perangkat harus memilih lacinya sebelum berjualan.
         Aplikasi mobile belum bisa memilih laci, jadi tidak bisa menerima pembayaran di outlet ini.
       </Message>
-      <Message v-if="errorMessage" severity="error" size="small">{{ errorMessage }}</Message>
     </div>
 
     <template #footer>
-      <div class="grid grid-cols-2 gap-2.5 w-full">
-        <Button label="Batal" severity="secondary" variant="outlined" fluid :disabled="submitting" @click="visible = false" />
-        <Button label="Simpan" fluid :loading="submitting" :disabled="submitting || !name.trim()" @click="onSubmit" />
+      <div class="flex w-full justify-end gap-4">
+        <Button
+          label="Batal"
+          severity="secondary"
+          size="medium"
+          class="w-full md:w-[128px]"
+          :disabled="submitting"
+          @click="visible = false"
+        />
+        <Button label="Simpan" size="medium" class="w-full md:w-[128px]" :loading="submitting" @click="onSubmit" />
       </div>
     </template>
   </Dialog>
@@ -52,20 +62,28 @@ const name = ref('');
 const type = ref<Wallet['type']>('bank');
 const shared = ref(false);
 const submitting = ref(false);
-const errorMessage = ref('');
+const submitted = ref(false);
+
+// Refusals explain what to do first, so they stay long enough to read.
+const fail = (error: unknown, fallback = 'Terjadi kesalahan') =>
+  showToast({ type: 'error', title: 'Gagal', message: getErrorMessage(error) || fallback, life: 8000 });
 
 watch(visible, (v) => {
   if (!v) return;
   name.value = props.wallet?.name ?? '';
   type.value = props.wallet?.type ?? 'bank';
   shared.value = false;
-  errorMessage.value = '';
+  submitted.value = false;
 });
 
 const onSubmit = async () => {
-  if (!name.value.trim() || submitting.value) return;
+  if (submitting.value) return;
+  submitted.value = true;
+  if (!name.value.trim()) {
+    showToast({ type: 'warn', title: 'Belum lengkap', message: 'Periksa kolom yang ditandai merah.' });
+    return;
+  }
   submitting.value = true;
-  errorMessage.value = '';
   try {
     if (props.wallet) {
       await updateWallet(props.wallet.id, { name: name.value.trim(), type: type.value });
@@ -80,7 +98,7 @@ const onSubmit = async () => {
     visible.value = false;
     emit('saved');
   } catch (error) {
-    errorMessage.value = getErrorMessage(error) || 'Terjadi kesalahan';
+    fail(error);
   } finally {
     submitting.value = false;
   }

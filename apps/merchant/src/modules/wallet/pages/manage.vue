@@ -57,13 +57,14 @@
       </UiCard>
 
       <UiCard>
-        <div>
-          <h2 class="text-sm font-bold text-gray-900 dark:text-gray-50">Uang penjualan masuk ke</h2>
-          <p class="text-xs text-gray-500 dark:text-gray-400">
-            Hanya berlaku untuk penjualan berikutnya di outlet ini.
-          </p>
-        </div>
-        <div class="grid gap-3 sm:grid-cols-2">
+        <template #header>
+          <div>
+            <h2 class="text-base font-semibold">Uang penjualan masuk ke</h2>
+            <p class="text-xs text-gray-400">Hanya berlaku untuk penjualan berikutnya di outlet ini.</p>
+          </div>
+        </template>
+
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <UiFormGroup v-for="row in destinations" :key="row.payment_method" :label="getPaymentMethodLabel(row.payment_method)" variant="vertical">
             <Select
               v-model="row.wallet_id"
@@ -77,7 +78,7 @@
           </UiFormGroup>
         </div>
         <div class="flex justify-end">
-          <Button label="Simpan Tujuan" :loading="saving" @click="saveDestinations" />
+          <Button label="Simpan" size="medium" class="w-full md:w-[128px]" :loading="saving" @click="saveDestinations" />
         </div>
       </UiCard>
     </template>

@@ -6,7 +6,7 @@
     :header="category ? 'Ubah Kategori' : 'Tambah Kategori'"
     :closable="!submitting"
   >
-    <div class="space-y-3">
+    <div class="space-y-4">
       <SelectButton
         v-if="!category"
         v-model="direction"
@@ -17,10 +17,18 @@
         :disabled="submitting"
         aria-label="Jenis kategori"
       />
-      <UiFormGroup label="Nama" variant="vertical">
+      <UiFormGroup
+        label="Nama"
+        variant="vertical"
+        :error="submitted && !name.trim() ? 'Nama kategori wajib diisi.' : undefined"
+      >
         <InputText v-model="name" maxlength="60" fluid :disabled="submitting" placeholder="Contoh: Uang parkir" />
       </UiFormGroup>
-      <UiFormGroup label="Kelompok" variant="vertical">
+      <UiFormGroup
+        label="Kelompok"
+        variant="vertical"
+        :error="submitted && !group ? 'Pilih kelompoknya.' : undefined"
+      >
         <Select
           v-model="group"
           :options="CATEGORY_GROUPS[direction]"
@@ -32,13 +40,19 @@
         />
         <small v-if="categoryHint(group)" class="text-xs text-gray-400">{{ categoryHint(group) }}</small>
       </UiFormGroup>
-      <Message v-if="errorMessage" severity="error" size="small">{{ errorMessage }}</Message>
     </div>
 
     <template #footer>
-      <div class="grid grid-cols-2 gap-2.5 w-full">
-        <Button label="Batal" severity="secondary" variant="outlined" fluid :disabled="submitting" @click="visible = false" />
-        <Button label="Simpan" fluid :loading="submitting" :disabled="submitting || !name.trim() || !group" @click="onSubmit" />
+      <div class="flex w-full justify-end gap-4">
+        <Button
+          label="Batal"
+          severity="secondary"
+          size="medium"
+          class="w-full md:w-[128px]"
+          :disabled="submitting"
+          @click="visible = false"
+        />
+        <Button label="Simpan" size="medium" class="w-full md:w-[128px]" :loading="submitting" @click="onSubmit" />
       </div>
     </template>
   </Dialog>
@@ -64,14 +78,18 @@ const direction = ref<'in' | 'out'>('out');
 const name = ref('');
 const group = ref<string | null>(null);
 const submitting = ref(false);
-const errorMessage = ref('');
+const submitted = ref(false);
+
+// Refusals explain what to do first, so they stay long enough to read.
+const fail = (error: unknown, fallback = 'Terjadi kesalahan') =>
+  showToast({ type: 'error', title: 'Gagal', message: getErrorMessage(error) || fallback, life: 8000 });
 
 watch(visible, (v) => {
   if (!v) return;
   direction.value = props.category?.direction ?? 'out';
   name.value = props.category?.name ?? '';
   group.value = props.category ? groupOf(props.category.base_category) : null;
-  errorMessage.value = '';
+  submitted.value = false;
 });
 // A group of the other direction would be rejected.
 watch(direction, () => {
@@ -79,9 +97,13 @@ watch(direction, () => {
 });
 
 const onSubmit = async () => {
-  if (!name.value.trim() || !group.value || submitting.value) return;
+  if (submitting.value) return;
+  submitted.value = true;
+  if (!name.value.trim() || !group.value) {
+    showToast({ type: 'warn', title: 'Belum lengkap', message: 'Periksa kolom yang ditandai merah.' });
+    return;
+  }
   submitting.value = true;
-  errorMessage.value = '';
   try {
     if (props.category) {
       await updateEntryCategory(props.category.id, {
@@ -96,7 +118,7 @@ const onSubmit = async () => {
     visible.value = false;
     emit('saved');
   } catch (error) {
-    errorMessage.value = getErrorMessage(error) || 'Terjadi kesalahan';
+    fail(error);
   } finally {
     submitting.value = false;
   }
