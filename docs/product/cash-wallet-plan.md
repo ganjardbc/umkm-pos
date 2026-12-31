@@ -9,7 +9,7 @@ Status: SEDANG DIKERJAKAN di branch `feat/cash-wallet`, belum dirilis. Tanggal: 
 | 2b. Web merchant | Selesai |
 | 2c. Mobile | Belum dikerjakan |
 | 3. Kas & Rekening | Selesai (3a, 3b, 3c), belum dirilis |
-| 4. Pembelian ke supplier | Belum dikerjakan |
+| 4. Pembelian ke supplier | Dirancang, belum dikerjakan |
 | 5. Kehadiran | Menunggu diminta |
 
 Tahap 2 baru bisa dirilis setelah 2c selesai.
@@ -212,7 +212,9 @@ Rancangan rinci: [cash-wallet-stage3.md](cash-wallet-stage3.md).
 - Nama menu "Kas & Rekening", bukan "Wallet", agar tidak tertukar dengan metode bayar e-wallet.
 
 ### Tahap 4: Pembelian ke supplier
-- Barang masuk menambah stok dan mencatat `belanja_stok`. Perlu rancangan sendiri, termasuk pembelian tempo.
+Rancangan rinci: [cash-wallet-stage4.md](cash-wallet-stage4.md).
+
+- Barang masuk menambah stok, memperbarui harga modal, dan mencatat `belanja_stok` saat dibayar, termasuk pembelian tempo.
 
 ### Tahap 5: Kehadiran, bila diminta
 - Lihat bagian 7.
@@ -242,4 +244,4 @@ Saldo wallet adalah catatan aplikasi, bukan saldo bank. Dana QRIS dapat cair bel
 1. **[diputuskan]** Saldo dan catatan wallet selain laci hanya untuk owner dan manager. Kasir hanya mencatat kas masuk/keluar di laci.
 2. **[diputuskan]** Pengeluaran boleh membuat saldo wallet minus, dengan peringatan.
 3. **[diputuskan]** Pemilik bisa menambah kategori sendiri. Karena pengaruh ke laba ditentukan kategori (bagian 4), rancangan Tahap 3 harus menetapkan kelompok tiap kategori baru.
-4. **[terbuka]** Bagaimana belanja bahan baku dihitung di laba rugi? `belanja_stok` baru menjadi biaya lewat harga modal produk. Kafe yang tidak mengisi harga modal akan terlihat terlalu untung. Harus diputuskan sebelum laporan laba rugi dibuat, tidak menghalangi Tahap 2.
+4. **[terbuka]** Bagaimana belanja bahan baku dihitung di laba rugi? `belanja_stok` baru menjadi biaya lewat harga modal produk. Kafe yang tidak mengisi harga modal akan terlihat terlalu untung. Harus diputuskan sebelum laporan laba rugi dibuat, tidak menghalangi Tahap 2. Pencatatannya sudah diputuskan di [rancangan Tahap 4](cash-wallet-stage4.md), bagian 10; cara laba rugi menghindari hitungan ganda belum.
