@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Card } from '../../../components/Card';
+import { showAlert } from '../../../components/ConfirmDialog';
 import { Icon, type IconName } from '../../../components/Icon';
 import { Screen } from '../../../components/Screen';
 import { useAuth } from '../../../helpers/auth';
@@ -15,6 +16,7 @@ import { CATEGORY_READ, PRODUCT_READ, SELL } from '../../cashier/services/rbac';
 import { CashiersCard } from '../../dashboard/components/CashiersCard';
 import { DASHBOARD_READ, STOCK_READ } from '../../dashboard/services/rbac';
 import { READ as MERCHANT_READ } from '../../merchants/services/rbac';
+import { QrSheet } from '../../outlet/components/QrSheet';
 import { READ as OUTLET_READ } from '../../outlet/services/rbac';
 import { EXPORT as REPORT_EXPORT, READ as REPORT_READ } from '../../reports/services/rbac';
 import { DueCard } from '../../purchase/components/DueCard';
@@ -44,6 +46,8 @@ type Tile = {
   route: string;
   /** Cut the label on one line instead of wrapping it. */
   truncate?: boolean;
+  /** Instead of opening `route`. */
+  onPress?: () => void;
 };
 
 function greeting(hour: number) {
@@ -75,6 +79,8 @@ export default function Home() {
   // The outlet sells without opening a cashier, so there is no drawer to offer.
   const [sessionOff, setSessionOff] = useState(false);
   const [openSheet, setOpenSheet] = useState(false);
+  // The QR sheet of the active outlet, once its secret code is loaded.
+  const [qr, setQr] = useState<{ name: string; guest_session_secret?: string | null } | null>(null);
   // How many of each exist. Missing: not loaded, or this role cannot read it.
   const [counts, setCounts] = useState<{ products?: number; users?: number; sales?: number }>({});
   const [reloadTick, setReloadTick] = useState(0);
@@ -91,6 +97,7 @@ export default function Home() {
     setSessionOff(false);
     setCounts({});
     setOpenSheet(false);
+    setQr(null);
   }, [outlet?.id]);
 
   useFocusEffect(
@@ -162,6 +169,11 @@ export default function Home() {
   const firstName = session.userName.trim().split(/\s+/)[0] || session.userName;
   const low = today?.lowStock ?? 0;
 
+  const openQr = () =>
+    request<{ name: string; guest_session_secret?: string | null }>(`/outlets/${outlet.id}`)
+      .then(setQr)
+      .catch((e) => showAlert({ title: 'Gagal memuat QR', message: e instanceof Error ? e.message : String(e), tone: 'warn' }));
+
   const groups: { title: string; items: Tile[] }[] = [
     {
       title: 'Katalog & Stok',
@@ -197,7 +209,7 @@ export default function Home() {
         { show: can(MERCHANT_READ), label: 'Merchant', icon: 'shop', tint: TINT.purple.fg, bg: TINT.purple.bg, route: '/merchant' },
         { show: can(OUTLET_READ), label: 'Outlet', icon: 'sitemap', tint: TINT.green.fg, bg: TINT.green.bg, route: '/outlet' },
         { show: can(USER_READ), label: 'Pengguna', icon: 'users', tint: TINT.blue.fg, bg: TINT.blue.bg, route: '/users' },
-        { show: can(OUTLET_READ), label: 'QR Outlet', icon: 'qrcode', tint: TINT.brand.fg, bg: TINT.brand.bg, route: `/outlet/${outlet.id}?qr=1` },
+        { show: can(OUTLET_READ), label: 'QR Outlet', icon: 'qrcode', tint: TINT.brand.fg, bg: TINT.brand.bg, route: 'qr', onPress: () => openQr() },
         { show: true, label: 'Printer', icon: 'print', tint: TINT.slate.fg, bg: TINT.slate.bg, route: '/printer' },
       ],
     },
@@ -468,7 +480,7 @@ export default function Home() {
                   key={item.route}
                   accessibilityRole="button"
                   accessibilityLabel={item.label}
-                  onPress={() => router.push(item.route as never)}
+                  onPress={item.onPress ?? (() => router.push(item.route as never))}
                   style={({ pressed }) => [styles.tile, pressed && { opacity: 0.7 }]}
                 >
                   <View style={[styles.tileIcon, { backgroundColor: item.bg }]}>
@@ -481,6 +493,15 @@ export default function Home() {
           </Card>
         );
       })}
+
+      {qr && (
+        <QrSheet
+          outletId={outlet.id}
+          outletName={qr.name}
+          guestSessionSecret={qr.guest_session_secret}
+          onClose={() => setQr(null)}
+        />
+      )}
 
       {openSheet && (
         <OpenSessionSheet

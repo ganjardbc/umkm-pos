@@ -43,7 +43,7 @@ type Detail = {
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export default function OutletDetail() {
-  const { id, qr } = useLocalSearchParams<{ id: string; qr?: string }>();
+  const { id } = useLocalSearchParams<{ id: string }>();
   const { session, outlet, request, refreshOutlets } = useAuth();
   const [detail, setDetail] = useState<Detail | null>(null);
   const [tables, setTables] = useState<Table[] | null>(null);
@@ -51,7 +51,7 @@ export default function OutletDetail() {
   const [tableError, setTableError] = useState('');
   // null = closed, {} = adding.
   const [editing, setEditing] = useState<{ table?: Table } | null>(null);
-  const [qrOpen, setQrOpen] = useState(qr === '1');
+  const [qrOpen, setQrOpen] = useState(false);
   const permissions = outlet?.permissions ?? [];
   const canUpdate = permissions.includes(UPDATE);
   const isCurrent = id === outlet?.id;

@@ -13,21 +13,16 @@ import { Icon, type IconName } from '../../../components/Icon';
 import { Loading } from '../../../components/Loading';
 import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { Screen } from '../../../components/Screen';
-import { Sheet } from '../../../components/Sheet';
 import { Tag } from '../../../components/Tag';
 import { useAuth } from '../../../helpers/auth';
-import { dateTime, money, rupiah } from '../../../helpers/format';
-import { toNumber } from '../../../helpers/number';
+import { dateTime, rupiah } from '../../../helpers/format';
 import { useFocusEffect } from '../../../helpers/useFocusEffect';
 import { colors, font, radius, tags } from '../../../styles/theme';
-import { PaymentForm } from '../../cashier/components/PaymentForm';
-import { type PaymentMethod } from '../../cashier/helpers/cart';
 import { SELL } from '../../cashier/services/rbac';
 import { useCart } from '../../cashier/stores/cart-context';
-import { DrawerSelect } from '../../cash-session/components/DrawerSelect';
-import { useDrawer } from '../../cash-session/hooks/useDrawer';
 import { CancelForm } from '../components/CancelForm';
 import { OrderStatusStepper } from '../components/OrderStatusStepper';
+import { PayOrderSheet } from '../components/PayOrderSheet';
 import { ReceiptActions } from '../components/ReceiptActions';
 import { canAddItems, canPay, isTracked, nextStatus, orderStatusSeverity } from '../helpers/order';
 import { CANCEL, PRINT, UPDATE_STATUS } from '../services/rbac';
@@ -63,15 +58,11 @@ export default function TransactionDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session, outlet, request } = useAuth();
   const { lines, pending, addTo, setAddTo } = useCart();
-  const { drawer, error: drawerError, choose } = useDrawer();
   const [sale, setSale] = useState<Detail | null>(null);
   const [error, setError] = useState('');
   const [actionError, setActionError] = useState('');
   const [busy, setBusy] = useState(false);
   const [panel, setPanel] = useState<'pay' | 'cancel' | null>(null);
-  const [method, setMethod] = useState<PaymentMethod>('cash');
-  const [cash, setCash] = useState('');
-  const [isOffline, setIsOffline] = useState(true);
   const can = (code: string) => !!outlet?.permissions.includes(code);
 
   const load = async () => {
@@ -90,7 +81,7 @@ export default function TransactionDetail() {
     }, [id]),
   );
 
-  // Pay and cancel are not safe to repeat: whatever happened, show what the server holds now.
+  // Cancel and status changes are not safe to repeat: whatever happened, show what the server holds now.
   const act = async (send: () => Promise<unknown>) => {
     setBusy(true);
     setActionError('');
@@ -141,21 +132,6 @@ export default function TransactionDetail() {
       ? tags.warn.fg
       : colors.success;
 
-  const payNow = () =>
-    act(async () => {
-      const received = toNumber(cash);
-      await request(`/transactions/${sale.id}/pay`, {
-        method: 'PATCH',
-        body: {
-          payment_method: method,
-          is_offline: isOffline,
-          // The API picks the open session; with several drawers it needs to know which.
-          ...(drawer?.drawerId && { cash_wallet_id: drawer.drawerId }),
-          ...(method === 'cash' && { cash_received: received, change_amount: money(received - total) }),
-        },
-      });
-    });
-
   const advance = () => {
     if (!next) return;
     const run = () => act(() => request(`/transactions/${sale.id}/status`, { method: 'PATCH', body: { order_status: next.status } }));
@@ -192,12 +168,7 @@ export default function TransactionDetail() {
       <Button
         title="Bayar Sekarang"
         disabled={busy}
-        onPress={() => {
-          setCash('');
-          // Paying overwrites the mark, so start from what the order already has.
-          setIsOffline(!!sale.is_offline);
-          setPanel('pay');
-        }}
+        onPress={() => setPanel('pay')}
         style={styles.flexBtn}
       />
     </View>
@@ -356,38 +327,14 @@ export default function TransactionDetail() {
 
       {/* Payment Modal Sheet */}
       {panel === 'pay' && canPay(sale) && (
-        <Sheet
-          title="Bayar Pesanan"
-          subtitle={code}
-          busy={busy}
-          busyLabel="Memproses..."
+        <PayOrderSheet
+          sale={sale}
           onClose={() => setPanel(null)}
-          footer={
-            <View style={styles.footerRow}>
-              <Button title="Batal" variant="secondary" disabled={busy} onPress={() => setPanel(null)} style={styles.flexBtn} />
-              <Button
-                title={busy ? 'Memproses...' : 'Konfirmasi Bayar'}
-                disabled={busy || (!drawer && !drawerError) || !!drawer?.needsDrawer || (method === 'cash' && toNumber(cash) < total)}
-                onPress={payNow}
-                style={styles.flexBtn}
-              />
-            </View>
-          }
-        >
-          {drawer && <DrawerSelect drawer={drawer} onChange={choose} />}
-          <PaymentForm
-            method={method}
-            setMethod={setMethod}
-            cash={cash}
-            setCash={setCash}
-            canDiscount={false}
-            discount={null}
-            setDiscount={() => {}}
-            sums={{ subtotal: total, discount: 0, total }}
-            isOffline={isOffline}
-            setIsOffline={setIsOffline}
-          />
-        </Sheet>
+          onSettled={(paid) => {
+            if (paid) setPanel(null);
+            load();
+          }}
+        />
       )}
 
       {/* Cancel Modal Sheet */}

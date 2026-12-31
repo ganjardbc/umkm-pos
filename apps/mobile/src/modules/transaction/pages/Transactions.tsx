@@ -18,6 +18,7 @@ import { usePaginatedList } from '../../../helpers/usePaginatedList';
 import { common } from '../../../styles/common';
 import { colors, font, radius } from '../../../styles/theme';
 import { isTracked } from '../helpers/order';
+import { PayOrderSheet } from '../components/PayOrderSheet';
 import { TransactionCard, type TransactionRow } from '../components/TransactionCard';
 import {
   EMPTY_TRANSACTION_FILTERS,
@@ -57,12 +58,14 @@ export default function Transactions() {
   const [tables, setTables] = useState<TableOption[]>([]);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
+  const [paying, setPaying] = useState<TransactionRow | null>(null);
   // The list carries the outlet's setting; kept so an empty result does not bring the chips back.
   const [tracked, setTracked] = useState(true);
 
   useEffect(() => {
     setTracked(true);
     setOrderStatus('');
+    setPaying(null);
     if (!outlet?.id || !outlet.permissions.includes(TABLE_READ)) {
       setTables([]);
       return;
@@ -256,8 +259,19 @@ export default function Transactions() {
             <Loading />
           )
         }
-        renderItem={({ item, index }) => <TransactionCard item={item} number={index + 1} busy={busy} onAdvance={advance} />}
+        renderItem={({ item, index }) => <TransactionCard item={item} number={index + 1} busy={busy} onAdvance={advance} onPay={setPaying} />}
       />
+
+      {paying && (
+        <PayOrderSheet
+          sale={paying}
+          onClose={() => setPaying(null)}
+          onSettled={(paid) => {
+            if (paid) setPaying(null);
+            load(1);
+          }}
+        />
+      )}
 
       {filterOpen && (
         <TransactionFilterSheet
