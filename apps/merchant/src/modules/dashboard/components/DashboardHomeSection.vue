@@ -9,7 +9,12 @@
         </h1>
       </div>
 
-      <div class="flex items-center gap-3 min-w-0">
+      <component
+        :is="outletLink ? RouterLink : 'div'"
+        :to="outletLink"
+        class="flex items-center gap-3 min-w-0 rounded-lg"
+        :class="outletLink ? 'transition-opacity hover:opacity-75' : ''"
+      >
         <div class="text-right min-w-0">
           <div class="text-xs font-bold text-gray-900 dark:text-gray-50 truncate">
             {{ merchant?.name || '-' }}
@@ -22,7 +27,7 @@
         <div class="w-10 h-10 shrink-0 rounded-full bg-primary-50 dark:bg-dark-secondary flex items-center justify-center text-primary dark:text-primary-400">
           <i class="pi pi-shop text-base!" />
         </div>
-      </div>
+      </component>
     </div>
 
     <!-- Responsive 2-Column Overview Grid -->
@@ -231,7 +236,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { RouterLink, useRouter } from 'vue-router';
 import dayjs from 'dayjs';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 import { getCurrency } from '@umkm-pos/ui/helpers/utils';
@@ -249,6 +254,8 @@ import { useCashSession } from '@/modules/cash-session/composables/useCashSessio
 import { CREATE as CASH_SESSION_CREATE, READ as CASH_SESSION_READ } from '@/modules/cash-session/services/rbac.ts';
 import { PREFIX_ROUTE_NAME as CASH_SESSION_ROUTE_NAME, PREFIX_ROUTE_PATH as PRP_CASH_SESSION } from '@/modules/cash-session/services/constants.ts';
 import { formatCash } from '@/modules/cash-session/helpers/summary.ts';
+import { READ as OUTLET_READ } from '@/modules/outlet/services/rbac.ts';
+import { PREFIX_ROUTE_PATH as PRP_OUTLET } from '@/modules/outlet/services/constants.ts';
 import DueCard from '@/modules/purchase/components/DueCard.vue';
 import { READ as PURCHASE_READ } from '@/modules/purchase/services/rbac.ts';
 import CashDialog from '@/modules/cash-session/components/CashDialog.vue';
@@ -257,6 +264,7 @@ const router = useRouter();
 const user = getUser();
 const merchant = getMerchant();
 const outlet = getOutlet();
+const outletLink = outlet?.id && isHasPermission(OUTLET_READ) ? `${PRP_OUTLET}/detail/${outlet.id}` : undefined;
 
 const greetingText = computed(() => {
   const hour = new Date().getHours();
