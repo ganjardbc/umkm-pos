@@ -46,7 +46,7 @@
           option-value="value"
           :allow-empty="false"
           aria-label="Filter selisih kas"
-          class="history-shift-toggle shrink-0 h-[42px] items-stretch"
+          class="history-session-toggle shrink-0 h-[42px] items-stretch"
           @update:model-value="onDifferenceFilterChange"
         />
       </div>
@@ -63,7 +63,7 @@
     />
 
     <UiEmptyState
-      v-else-if="shifts.length === 0"
+      v-else-if="sessions.length === 0"
       icon="pi pi-history"
       :title="hasAnyFilter ? 'Riwayat tidak ditemukan' : 'Riwayat masih kosong'"
       :description="hasAnyFilter ? 'Ubah pencarian atau filter periode untuk melihat data lainnya.' : 'Sesi kasir yang dibuka dan ditutup akan tercatat di sini.'"
@@ -71,11 +71,11 @@
 
     <div v-else class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
       <UiCard
-        v-for="item in shifts"
+        v-for="item in sessions"
         :key="item.id"
         :interactive="isCanDetail && item.status !== 'open'"
         class="relative overflow-hidden gap-3.5!"
-        @click="isCanDetail && item.status !== 'open' && onDetailShift(item)"
+        @click="isCanDetail && item.status !== 'open' && onDetailSession(item)"
       >
         <!-- Header: Date, Time & Owner -->
         <div class="flex items-start justify-between gap-3">
@@ -217,7 +217,7 @@ const diffBannerClass = (value: unknown) => {
 
 // Fetch Data
 const loading = ref(false);
-const shifts = ref<any[]>([]);
+const sessions = ref<any[]>([]);
 const pagination = ref({
   page: 1,
   pageCount: 0,
@@ -246,7 +246,7 @@ const matchesFilter = (s: any) => {
   return true;
 };
 
-const fetchShift = async () => {
+const fetchSessions = async () => {
   try {
     loading.value = true;
     const filtering = hasFilter.value;
@@ -262,11 +262,11 @@ const fetchShift = async () => {
     if (filtering) {
       const all = (data || []).filter(matchesFilter);
       const { page, rows } = pagination.value;
-      shifts.value = all.slice((page - 1) * rows, page * rows);
+      sessions.value = all.slice((page - 1) * rows, page * rows);
       pagination.value.totalRecords = all.length;
       pagination.value.pageCount = Math.ceil(all.length / rows);
     } else {
-      shifts.value = data || [];
+      sessions.value = data || [];
       pagination.value.totalRecords = meta?.total;
       pagination.value.pageCount = meta?.totalPages;
     }
@@ -283,7 +283,7 @@ const fetchShift = async () => {
 
 const applyFilter = () => {
   pagination.value.page = 1;
-  fetchShift();
+  fetchSessions();
 };
 
 const differenceFilterOptions = [
@@ -299,7 +299,7 @@ const onDifferenceFilterChange = (val: boolean | null) => {
 
 const onPageChange = (event: any) => {
   pagination.value.page = event.page + 1;
-  fetchShift();
+  fetchSessions();
 };
 
 let searchDebounceTimer: ReturnType<typeof setTimeout>;
@@ -307,19 +307,19 @@ const search = () => {
   clearTimeout(searchDebounceTimer);
   searchDebounceTimer = setTimeout(() => {
     pagination.value.page = 1;
-    fetchShift();
+    fetchSessions();
   }, 300);
 };
 
-const onDetailShift = (shift: any) => {
+const onDetailSession = (session: any) => {
   router.push({
     name: `${PREFIX_ROUTE_NAME}-detail`,
-    params: { id: shift.id },
+    params: { id: session.id },
   });
 };
 
 onMounted(() => {
-  fetchShift();
+  fetchSessions();
 });
 
 onUnmounted(() => {
@@ -328,12 +328,12 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.history-shift-toggle:deep(.p-togglebutton) {
+.history-session-toggle:deep(.p-togglebutton) {
   height: 100%;
   padding: 0.25rem;
 }
 
-.history-shift-toggle:deep(.p-togglebutton-content) {
+.history-session-toggle:deep(.p-togglebutton-content) {
   height: 100%;
   padding: 0 0.75rem;
   display: flex;

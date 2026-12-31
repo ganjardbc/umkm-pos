@@ -48,19 +48,19 @@
       </div>
     </UiCard>
 
-    <!-- Active Shifts -->
+    <!-- Open drawers -->
     <UiCard
       class="bg-white dark:bg-dark-secondary! rounded-lg shadow"
       :class="{
-        'blur-sm select-none pointer-events-none': !showActiveShifts,
+        'blur-sm select-none pointer-events-none': !showOpenDrawers,
       }"
     >
       <div class="flex justify-between items-center">
         <div class="space-y-1">
-          <p class="text-sm text-gray-400 font-medium">Shift Aktif</p>
+          <p class="text-sm text-gray-400 font-medium">Kasir Buka</p>
           <div v-if="loading" class="h-7 w-16 bg-gray-200 dark:bg-dark animate-pulse rounded"></div>
           <p v-else class="text-2xl font-bold text-purple-600 dark:text-purple-400">
-            {{ formatNumber(activeShiftsCount) }}
+            {{ formatNumber(openDrawersCount) }}
           </p>
         </div>
         <div class="w-12 h-12 flex justify-center items-center bg-purple-50 dark:bg-purple-950/30 rounded-lg text-purple-600 dark:text-purple-400">
@@ -78,12 +78,12 @@ interface Props {
   salesToday: number;
   transactionsToday: number;
   lowStockCount: number;
-  activeShiftsCount: number;
+  openDrawersCount: number;
   loading: boolean;
-  showActiveShifts?: boolean;
+  showOpenDrawers?: boolean;
 }
 
-withDefaults(defineProps<Props>(), { showActiveShifts: true });
+withDefaults(defineProps<Props>(), { showOpenDrawers: true });
 
 const formatCurrency = (value: number): string => {
   return new Intl.NumberFormat('id-ID', {

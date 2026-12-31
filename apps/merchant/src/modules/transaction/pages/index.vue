@@ -289,6 +289,7 @@
 </template>
 
 <script setup lang="ts">
+import { withCashierHint } from '@/modules/cash-session/services/constants.ts';
 import { type ReceiptData } from '../utils/receiptGenerator';
 import { onMounted, ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
@@ -586,7 +587,7 @@ const confirmPayment = async () => {
     showToast({
       type: 'error',
       title: 'Gagal',
-      message: getErrorMessage(error) || 'Gagal memproses pembayaran.',
+      message: withCashierHint(getErrorMessage(error) || 'Gagal memproses pembayaran.'),
     });
   } finally {
     hideLoading();

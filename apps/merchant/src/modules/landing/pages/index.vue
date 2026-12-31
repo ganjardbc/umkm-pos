@@ -37,7 +37,7 @@
             Selamat datang, {{ firstName }}
           </h1>
           <p class="text-sm sm:text-base text-gray-500 dark:text-gray-400 leading-relaxed max-w-md">
-            Kelola transaksi kasir, pantau stok otomatis, dan rapikan shift outlet dalam satu tempat.
+            Kelola transaksi kasir, pantau stok otomatis, dan rapikan kas outlet dalam satu tempat.
           </p>
         </div>
 
@@ -128,7 +128,7 @@ const firstName = computed(() => {
 const highlights = [
   { icon: 'pi pi-desktop', label: 'Kasir Cepat' },
   { icon: 'pi pi-box', label: 'Stok Otomatis' },
-  { icon: 'pi pi-clock', label: 'Kontrol Shift' },
+  { icon: 'pi pi-clock', label: 'Kontrol Kas' },
 ];
 
 // Only steps the signed-in role can actually perform are listed.

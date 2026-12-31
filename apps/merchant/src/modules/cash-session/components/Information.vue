@@ -6,7 +6,7 @@
         <div
           class="w-14 h-14 shrink-0 rounded-2xl flex items-center justify-center font-extrabold text-xl"
           :class="
-            currentShift.status === 'open'
+            currentSession.status === 'open'
               ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300'
               : 'bg-primary-50 text-primary dark:bg-primary-900 dark:text-primary-200'
           "
@@ -19,26 +19,26 @@
             Dibuka Oleh
           </div>
           <h2 class="text-xl sm:text-2xl font-extrabold tracking-tight text-gray-900 dark:text-gray-50 truncate">
-            {{ currentShift.opened_by?.name || '-' }}
+            {{ currentSession.opened_by?.name || '-' }}
           </h2>
           <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 dark:text-gray-400">
             <span class="inline-flex items-center gap-1">
               <i class="pi pi-shop text-[11px]!" />
-              <span>{{ currentShift.outlet?.name || '-' }}</span>
+              <span>{{ currentSession.outlet?.name || '-' }}</span>
             </span>
             <span class="inline-flex items-center gap-1">
               <i class="pi pi-calendar text-[11px]!" />
-              <span>{{ currentShift.opened_at ? formatDate(currentShift.opened_at) : '-' }}</span>
+              <span>{{ currentSession.opened_at ? formatDate(currentSession.opened_at) : '-' }}</span>
             </span>
-            <span v-if="currentShift.closed_at" class="inline-flex items-center gap-1">
+            <span v-if="currentSession.closed_at" class="inline-flex items-center gap-1">
               <i class="pi pi-clock text-[11px]!" />
-              <span>Ditutup {{ formatDateTime(currentShift.closed_at) }}</span>
+              <span>Ditutup {{ formatDateTime(currentSession.closed_at) }}</span>
             </span>
           </div>
         </div>
       </div>
 
-      <Message v-if="currentShift.closed_by_system" severity="warn" icon="pi pi-info-circle">
+      <Message v-if="currentSession.closed_by_system" severity="warn" icon="pi pi-info-circle">
         Ditutup otomatis oleh sistem. Kas akhir tidak dihitung, jadi selisih tidak tersedia.
       </Message>
 
@@ -51,7 +51,7 @@
           <div class="min-w-0">
             <div class="text-[11px] text-gray-500 dark:text-gray-400">Ditutup Oleh</div>
             <div class="text-sm font-bold text-gray-900 dark:text-gray-50 tabular-nums">
-              {{ currentShift.closed_by?.name || (currentShift.closed_by_system ? 'Sistem' : '-') }}
+              {{ currentSession.closed_by?.name || (currentSession.closed_by_system ? 'Sistem' : '-') }}
             </div>
           </div>
         </div>
@@ -63,7 +63,7 @@
           <div class="min-w-0">
             <div class="text-[11px] text-gray-500 dark:text-gray-400">Total Transaksi</div>
             <div class="text-sm font-bold text-gray-900 dark:text-gray-50 tabular-nums">
-              {{ currentShift.total_transactions || 0 }} trx
+              {{ currentSession.total_transactions || 0 }} trx
             </div>
           </div>
         </div>
@@ -75,7 +75,7 @@
           <div class="min-w-0">
             <div class="text-[11px] text-gray-500 dark:text-gray-400">Jam Operasional</div>
             <div class="text-sm font-bold text-gray-900 dark:text-gray-50 truncate">
-              {{ formatRangeTime(currentShift.opened_at, currentShift.closed_at) }}
+              {{ formatRangeTime(currentSession.opened_at, currentSession.closed_at) }}
             </div>
           </div>
         </div>
@@ -90,10 +90,10 @@ import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 import { formatDate, formatDateTime, formatRangeTime } from '@umkm-pos/ui/helpers/utils';
 
 const props = defineProps<{
-  currentShift: any;
+  currentSession: any;
 }>();
 
 const ownerInitial = computed(() =>
-  props.currentShift?.opened_by?.name?.trim().charAt(0).toUpperCase() || '?',
+  props.currentSession?.opened_by?.name?.trim().charAt(0).toUpperCase() || '?',
 );
 </script>

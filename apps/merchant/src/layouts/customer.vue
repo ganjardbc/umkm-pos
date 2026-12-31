@@ -63,7 +63,7 @@
 
         <main class="flex-1 px-4 py-4" :class="contentPaddingClass">
           <Message
-            v-if="showShiftClosedMessage"
+            v-if="showCashierClosedMessage"
             severity="warn"
             icon="pi pi-info-circle"
             :closable="false"
@@ -78,7 +78,7 @@
           v-if="showCartFooter && catalogStore.cartItems.length > 0"
           :items="catalogStore.cartItems"
           :total="catalogStore.cartTotal"
-          :disabled="!catalogStore.isShiftOpen"
+          :disabled="!catalogStore.isCashierOpen"
           @open="goTo('customer-catalog-cart')"
         />
       </template>
@@ -111,8 +111,8 @@ const customerFirstName = computed(() => {
 const showCartFooter = computed(() =>
   ['customer-catalog-home', 'customer-catalog-browse'].includes(String(route.name)),
 );
-const showShiftClosedMessage = computed(() =>
-  Boolean(catalogStore.shiftStatus) && !catalogStore.shiftStatusLoading && !catalogStore.isShiftOpen,
+const showCashierClosedMessage = computed(() =>
+  Boolean(catalogStore.cashierStatus) && !catalogStore.cashierStatusLoading && !catalogStore.isCashierOpen,
 );
 const pageTitle = computed(() => {
   const titles: Record<string, string> = {
@@ -172,7 +172,7 @@ const initializeSession = async () => {
 
   try {
     await catalogStore.loadSession();
-    await catalogStore.refreshShiftStatus(route.params.outletId as string);
+    await catalogStore.refreshCashierStatus(route.params.outletId as string);
     pollTimer = window.setInterval(async () => {
       try {
         const data = await catalogStore.pollSessionStatus();

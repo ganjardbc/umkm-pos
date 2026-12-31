@@ -2,12 +2,12 @@ import {
   PREFIX_ROUTE_PATH,
   PREFIX_ROUTE_NAME,
   PATH_EXPORTS,
-  PATH_SHIFTS,
+  PATH_CASH_SESSIONS,
   PATH_SALES,
   PATH_OUTLETS,
 } from '@/modules/reports/services/constants.ts';
 import { READ, EXPORT } from '@/modules/reports/services/rbac.ts';
-import { READ as SHIFT_READ } from '@/modules/cash-session/services/rbac.ts';
+import { READ as CASH_SESSION_READ } from '@/modules/cash-session/services/rbac.ts';
 
 const crumbs = (label: string, route: string) => [
   { label: 'Beranda', route: '/landing', isActive: false },
@@ -52,14 +52,14 @@ export default [
     },
   },
   {
-    path: PATH_SHIFTS,
-    name: `${PREFIX_ROUTE_NAME}-shifts`,
-    component: () => import('@/modules/reports/pages/ShiftDaily.vue'),
+    path: PATH_CASH_SESSIONS,
+    name: `${PREFIX_ROUTE_NAME}-cash-sessions`,
+    component: () => import('@/modules/reports/pages/CashDaily.vue'),
     meta: {
       title: 'Laporan Harian Kasir',
       layout: 'default',
-      permission: [SHIFT_READ],
-      breadcrumbs: crumbs('Laporan Harian Kasir', PATH_SHIFTS),
+      permission: [CASH_SESSION_READ],
+      breadcrumbs: crumbs('Laporan Harian Kasir', PATH_CASH_SESSIONS),
     },
   },
 ];

@@ -61,7 +61,7 @@ const onSubmit = async ({ values, uploadId, imageCleared }: OutletFormSubmit) =>
       location: values.location,
       guest_session_secret: values.guest_session_secret,
       is_active: values.is_active,
-      shift_required: values.shift_required,
+      cash_session_required: values.cash_session_required,
       // null clears the setting
       cash_out_daily_limit: values.cash_out_daily_limit ?? null,
       auto_close_time: values.auto_close_time || null,
@@ -101,7 +101,7 @@ const fetchDetail = async () => {
       location: data?.location ?? '',
       guest_session_secret: data?.guest_session_secret ?? '',
       is_active: data?.is_active ?? true,
-      shift_required: data?.shift_required !== false,
+      cash_session_required: data?.cash_session_required !== false,
       cash_out_daily_limit: data?.cash_out_daily_limit == null ? null : Number(data.cash_out_daily_limit),
       auto_close_time: data?.auto_close_time || '',
     };

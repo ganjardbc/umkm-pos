@@ -42,7 +42,7 @@ const initialValues: OutletFormValues = {
   location: '',
   guest_session_secret: '',
   is_active: true,
-  shift_required: true,
+  cash_session_required: true,
   cash_out_daily_limit: null,
   auto_close_time: '',
 };
@@ -59,7 +59,7 @@ const onSubmit = async ({ values, slug, uploadId }: OutletFormSubmit) => {
       location: values.location,
       guest_session_secret: values.guest_session_secret || undefined,
       is_active: values.is_active,
-      shift_required: values.shift_required,
+      cash_session_required: values.cash_session_required,
       cash_out_daily_limit: values.cash_out_daily_limit ?? undefined,
       auto_close_time: values.auto_close_time || undefined,
     });

@@ -14,14 +14,14 @@
       />
     </div>
 
-    <ShiftStatus :outlet-id="outlet?.id" />
+    <SessionStatus :outlet-id="outlet?.id" />
   </div>
 </template>
 
 <script setup lang="ts">
 import { useRouter } from 'vue-router';
 import { PREFIX_ROUTE_NAME } from '@/modules/cash-session/services/constants.ts';
-import ShiftStatus from '@/modules/cash-session/components/ShiftStatus.vue';
+import SessionStatus from '@/modules/cash-session/components/SessionStatus.vue';
 import { getOutlet } from '@/helpers/auth.ts';
 
 const router = useRouter();

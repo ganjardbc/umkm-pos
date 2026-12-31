@@ -20,8 +20,8 @@
         </h1>
       </div>
 
-      <!-- Warning Shift -->
-      <ShiftStatus />
+      <!-- Cashier closed warning -->
+      <CashierClosedNotice />
 
       <!-- Products Tab -->
       <CashierProduct />
@@ -44,7 +44,7 @@ import { getOutlet } from '@/helpers/auth.ts';
 import { useAuthStore } from '@/modules/auth/stores/index.ts';
 import { useCashSession } from '@/modules/cash-session/composables/useCashSession.ts';
 import { useCashierStore } from '@/modules/cashier/stores';
-import ShiftStatus from '@/modules/transaction/components/ShiftStatus.vue';
+import CashierClosedNotice from '@/modules/transaction/components/CashierClosedNotice.vue';
 import CashierCart from '@/modules/cashier/components/Cart.vue';
 import CashierProduct from '@/modules/cashier/components/Product.vue';
 

@@ -1,6 +1,6 @@
 # Tahap 2b: Web Merchant untuk Kas dan Wallet
 
-Status: DIKERJAKAN (W1 sampai W4 selesai). Tanggal: 2026-12-31.
+Status: DIKERJAKAN (W1 sampai W4, W6, dan W7 selesai). Tanggal: 2026-12-31.
 Aturan bisnis: [cash-wallet-plan.md](cash-wallet-plan.md). Kontrak API: [cash-wallet-api.md](cash-wallet-api.md). Path di bawah relatif terhadap `apps/merchant/src`.
 
 ## 1. Hasil yang dituju
@@ -32,7 +32,7 @@ Mulai setelah kontrak API disepakati. Uji akhir membutuhkan 2a selesai.
 - Pindahkan `modules/shift` ke `modules/cash-session`. Sesuaikan route, konstanta, izin, menu, dan path di skrip `check` pada `package.json`.
 - Ganti isi `services/api.ts` dengan endpoint baru. Hapus fungsi peserta, serah terima, metrik, setelan outlet, dan `getLastClosingCash`.
 - **Selesai bila:** tidak ada lagi pemanggilan `/api/v1/shifts`.
-- **Catatan:** build web merchant sempat gagal setelah W1 dan hijau lagi setelah W4. Sisa nama file `Shift*` diganti di W7.
+- **Catatan:** build web merchant sempat gagal setelah W1 dan hijau lagi setelah W4. Sisa nama file `Shift*` sudah diganti di W7. Satu-satunya sisa adalah URL `/catalog/shift-status`, yang namanya dipertahankan API.
 
 ### [x] W2. State kasir
 - Bergantung pada W1. Ganti `useShift` menjadi `useCashSession`, bersumber dari satu panggilan `/active`.
@@ -60,13 +60,13 @@ Mulai setelah kontrak API disepakati. Uji akhir membutuhkan 2a selesai.
 - Kirim `client_ref` yang tetap sama saat permintaan yang gagal diulang.
 - **Selesai bila:** ketuk dua kali hanya membuat satu catatan, dan setoran setelah tutup tidak menimbulkan selisih saat buka lagi.
 
-### [ ] W6. Transaksi dan refund
+### [x] W6. Transaksi dan refund
 - Bergantung pada W1. Ubah halaman daftar dan detail transaksi serta `components/ShiftStatus.vue`.
 - Tambah pilihan wallet refund dari `GET /wallets`, dengan wallet asal sebagai pilihan awal. Jangan tampilkan untuk pesanan yang belum dibayar.
 - Bila laci tertutup, tampilkan pesan yang mengarahkan untuk membuka kasir.
 - **Selesai bila:** pembayaran QRIS bisa dikembalikan tunai.
 
-### [ ] W7. Bagian yang ikut terdampak
+### [x] W7. Bagian yang ikut terdampak
 - Dashboard (`DashboardHomeSection.vue`): kartu Kas Laci memakai `/active`. Tata letak tombol saat kartu disembunyikan tidak berubah.
 - `layouts/default.vue`, `UiSidebarShiftStatus.vue`, laporan `ShiftDaily.vue`, form dan detail outlet, katalog pelanggan, notifikasi, serta teks landing.
 - Hapus prop `statusTag` dari `UiSidebarProfile` di `packages/ui` bila admin tidak memakainya.

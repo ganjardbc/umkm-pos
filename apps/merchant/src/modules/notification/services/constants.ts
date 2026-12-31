@@ -6,7 +6,7 @@ export const PREFIX_ROUTE_NAME = 'notification';
 
 import { PREFIX_ROUTE_PATH as TRANSACTION_ROUTE_PATH } from '@/modules/transaction/services/constants';
 import { PREFIX_ROUTE_PATH as STOCK_ROUTE_PATH } from '@/modules/stock/services/constants';
-import { PREFIX_ROUTE_PATH as SHIFT_ROUTE_PATH } from '@/modules/cash-session/services/constants';
+import { PREFIX_ROUTE_PATH as CASH_SESSION_ROUTE_PATH } from '@/modules/cash-session/services/constants';
 import { PREFIX_ROUTE_PATH as PRODUCT_LIST_ROUTE_PATH } from '@/modules/product-lists/services/constants';
 import { PREFIX_ROUTE_PATH as OUTLET_ROUTE_PATH } from '@/modules/outlet/services/constants';
 
@@ -28,7 +28,7 @@ export const NOTIFICATION_TYPES: Record<string, NotificationTypeConfig> = {
   order_item_added: { label: 'Tambahan Pesanan', icon: 'pi pi-cart-plus', tone: 'blue', route: TRANSACTION_ROUTE_PATH },
   transaction: { label: 'Transaksi', icon: 'pi pi-receipt', tone: 'blue', route: TRANSACTION_ROUTE_PATH },
   inventory: { label: 'Stok', icon: 'pi pi-box', tone: 'amber', route: STOCK_ROUTE_PATH },
-  shift: { label: 'Buka/Tutup Kasir', icon: 'pi pi-clock', tone: 'violet', route: SHIFT_ROUTE_PATH },
+  cash_session: { label: 'Buka/Tutup Kasir', icon: 'pi pi-clock', tone: 'violet', route: CASH_SESSION_ROUTE_PATH },
   system: { label: 'Sistem', icon: 'pi pi-info-circle', tone: 'slate' },
   general: { label: 'Umum', icon: 'pi pi-bell', tone: 'slate' },
 };
@@ -38,7 +38,7 @@ export const NOTIFICATION_TYPES: Record<string, NotificationTypeConfig> = {
 // anything else falls back to the list route of its notification type.
 export const NOTIFICATION_REF_DETAIL_ROUTES: Record<string, (id: string) => string> = {
   transaction: (id) => `${TRANSACTION_ROUTE_PATH}/detail/${id}`,
-  shift: (id) => `${SHIFT_ROUTE_PATH}/detail/${id}`,
+  cash_session: (id) => `${CASH_SESSION_ROUTE_PATH}/detail/${id}`,
   product: (id) => `${PRODUCT_LIST_ROUTE_PATH}/detail/${id}`,
   outlet: (id) => `${OUTLET_ROUTE_PATH}/detail/${id}`,
 };

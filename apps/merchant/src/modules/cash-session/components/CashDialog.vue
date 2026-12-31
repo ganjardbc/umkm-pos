@@ -133,7 +133,7 @@
       <div class="rounded-xl border border-gray-200 dark:border-white/10 bg-white dark:bg-dark-secondary p-4 space-y-3">
         <div class="flex items-center justify-between gap-2">
           <label
-            for="open-shift-cash"
+            for="open-session-cash"
             class="text-[11px] font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400"
           >
             Kas Awal di Laci
@@ -151,7 +151,7 @@
 
         <InputNumber
           v-model="amount"
-          input-id="open-shift-cash"
+          input-id="open-session-cash"
           mode="currency"
           currency="IDR"
           locale="id-ID"

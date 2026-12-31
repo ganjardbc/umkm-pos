@@ -18,7 +18,7 @@
     </template>
 
     <template v-if="showCashFooter" #sidebar-footer="{ isCollapsed, navigate }">
-      <UiSidebarShiftStatus
+      <UiSidebarCashSession
         :is-collapsed="isCollapsed"
         @navigate="navigate"
       />
@@ -86,7 +86,7 @@ import { useDarkMode } from '@umkm-pos/ui/composables/useDarkMode';
 
 import UiSidebarOutlet from '@/components/UiSidebarOutlet.vue';
 import UiSidebarNotification from '@/components/UiSidebarNotification.vue';
-import UiSidebarShiftStatus from '@/components/UiSidebarShiftStatus.vue';
+import UiSidebarCashSession from '@/components/UiSidebarCashSession.vue';
 
 import { canInstall, installApp } from '@/helpers/pwa.ts';
 import menus from '@/services/menus.ts';

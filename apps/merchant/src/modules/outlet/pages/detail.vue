@@ -82,7 +82,7 @@
                 <div class="rounded-xl bg-gray-50 dark:bg-dark px-3 py-2.5">
                   <div class="text-[11px] text-gray-500 dark:text-gray-400 truncate">Mode Kasir</div>
                   <div class="mt-0.5 text-sm font-bold text-gray-900 dark:text-gray-50 truncate">
-                    {{ shiftRequiredLabel }}
+                    {{ cashSessionLabel }}
                   </div>
                 </div>
                 <div class="rounded-xl bg-gray-50 dark:bg-dark px-3 py-2.5">
@@ -302,8 +302,8 @@ const showTableDialog = ref(false);
 const editingTable = ref<any>(null);
 
 const activeTablesCount = computed(() => tables.value.filter((t) => t.is_active).length);
-const shiftRequiredLabel = computed(() =>
-  outletDetail.value?.shift_required === false ? 'Tanpa Shift' : 'Wajib Shift',
+const cashSessionLabel = computed(() =>
+  outletDetail.value?.cash_session_required === false ? 'Tanpa Buka Kasir' : 'Wajib Buka Kasir',
 );
 const cashOutLimitLabel = computed(() => {
   const limit = outletDetail.value?.cash_out_daily_limit;

@@ -6,8 +6,8 @@ import {
   differenceLabel,
   differenceSeverity,
   formatCash,
-  formatShiftDuration,
-  isShiftOverdue,
+  formatSessionDuration,
+  isSessionOverdue,
 } from './summary.ts';
 
 const rows = Object.fromEntries(
@@ -49,10 +49,10 @@ assert.equal(differenceDisplay(2000), '+Rp2.000');
 assert.equal(differenceDisplay(-2000), '−Rp2.000');
 assert.equal(differenceDisplay(null), '-');
 
-assert.equal(formatShiftDuration('2026-01-01T00:00:00Z', Date.parse('2026-01-01T01:05:00Z')), '1 jam 5 menit');
-assert.equal(formatShiftDuration('2026-01-01T00:00:00Z', Date.parse('2026-01-01T00:45:00Z')), '45 menit');
+assert.equal(formatSessionDuration('2026-01-01T00:00:00Z', Date.parse('2026-01-01T01:05:00Z')), '1 jam 5 menit');
+assert.equal(formatSessionDuration('2026-01-01T00:00:00Z', Date.parse('2026-01-01T00:45:00Z')), '45 menit');
 
-assert.equal(isShiftOverdue('2026-01-01T00:00:00Z', Date.parse('2026-01-01T11:59:00Z')), false);
-assert.equal(isShiftOverdue('2026-01-01T00:00:00Z', Date.parse('2026-01-01T12:00:00Z')), true);
+assert.equal(isSessionOverdue('2026-01-01T00:00:00Z', Date.parse('2026-01-01T11:59:00Z')), false);
+assert.equal(isSessionOverdue('2026-01-01T00:00:00Z', Date.parse('2026-01-01T12:00:00Z')), true);
 
-console.log('merchant shift summary ok');
+console.log('merchant cash session summary ok');

@@ -1,10 +1,10 @@
 <template>
   <router-link
-    :to="PRP_SHIFT"
-    class="ui-sidebar-shift"
+    :to="PRP_CASH_SESSION"
+    class="ui-sidebar-cash"
     :class="[
-      isCollapsed ? 'ui-sidebar-shift--collapsed' : 'ui-sidebar-shift--expanded',
-      isOpen ? 'ui-sidebar-shift--open' : 'ui-sidebar-shift--closed',
+      isCollapsed ? 'ui-sidebar-cash--collapsed' : 'ui-sidebar-cash--expanded',
+      isOpen ? 'ui-sidebar-cash--open' : 'ui-sidebar-cash--closed',
     ]"
     :title="tooltipText"
     :aria-label="tooltipText"
@@ -39,7 +39,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useCashSession } from '@/modules/cash-session/composables/useCashSession.ts';
-import { PREFIX_ROUTE_PATH as PRP_SHIFT } from '@/modules/cash-session/services/constants.ts';
+import { PREFIX_ROUTE_PATH as PRP_CASH_SESSION } from '@/modules/cash-session/services/constants.ts';
 
 defineProps<{
   isCollapsed?: boolean;
@@ -74,23 +74,23 @@ const tooltipText = computed(() =>
 @import 'tailwindcss';
 @import '@umkm-pos/ui/styles/themes.css';
 
-.ui-sidebar-shift {
+.ui-sidebar-cash {
   @apply relative flex items-center rounded-lg border transition-colors cursor-pointer;
 }
 
-.ui-sidebar-shift--expanded {
+.ui-sidebar-cash--expanded {
   @apply w-full gap-2.5 px-3 py-2;
 }
 
-.ui-sidebar-shift--collapsed {
+.ui-sidebar-cash--collapsed {
   @apply w-11 h-11 justify-center mx-auto;
 }
 
-.ui-sidebar-shift--open {
+.ui-sidebar-cash--open {
   @apply border-emerald-200/80 bg-emerald-50/70 text-emerald-900 hover:bg-emerald-50 dark:border-emerald-900/60 dark:bg-emerald-950/30 dark:text-emerald-200 dark:hover:bg-emerald-950/50;
 }
 
-.ui-sidebar-shift--closed {
+.ui-sidebar-cash--closed {
   @apply border-gray-200/80 bg-gray-100/70 text-gray-800 hover:bg-gray-100 dark:border-white/10 dark:bg-white/5 dark:text-gray-200 dark:hover:bg-white/10;
 }
 </style>

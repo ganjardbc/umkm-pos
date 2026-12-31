@@ -23,8 +23,8 @@
     <UiEmptyState
       v-else-if="report && report.sessions.length === 0"
       icon="pi pi-clock"
-      title="Tidak ada shift pada tanggal ini"
-      description="Pilih tanggal lain untuk melihat ringkasan shift kasir."
+      title="Tidak ada sesi kasir pada tanggal ini"
+      description="Pilih tanggal lain untuk melihat ringkasan sesi kasir."
     />
 
     <template v-else-if="report">
@@ -41,23 +41,23 @@
 
         <div class="grid gap-3 md:grid-cols-2">
           <UiCard
-            v-for="shift in report.sessions"
-            :key="shift.id || shift.opened_at"
+            v-for="session in report.sessions"
+            :key="session.id || session.opened_at"
           >
             <div class="space-y-3">
               <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0 space-y-0.5">
                   <div class="text-sm font-bold text-gray-900 dark:text-gray-50 truncate">
-                    {{ shift.opened_by?.name || 'Kasir' }}
+                    {{ session.opened_by?.name || 'Kasir' }}
                   </div>
                   <div class="text-xs text-gray-500 dark:text-gray-400">
-                    {{ formatRangeTime(shift.opened_at, shift.closed_at) }}
+                    {{ formatRangeTime(session.opened_at, session.closed_at) }}
                   </div>
                 </div>
 
                 <Tag
-                  :value="shift.status === 'open' ? 'Buka' : shift.closed_by_system ? 'Ditutup otomatis' : 'Tutup'"
-                  :severity="shift.status === 'open' ? 'success' : 'secondary'"
+                  :value="session.status === 'open' ? 'Buka' : session.closed_by_system ? 'Ditutup otomatis' : 'Tutup'"
+                  :severity="session.status === 'open' ? 'success' : 'secondary'"
                   class="shrink-0"
                 />
               </div>
@@ -66,40 +66,40 @@
                 <div class="min-w-0">
                   <div class="text-[11px] text-gray-500 dark:text-gray-400">Kas Awal</div>
                   <div class="text-xs font-bold text-gray-900 dark:text-gray-50 truncate">
-                    {{ formatCash(shift.opening_cash) }}
+                    {{ formatCash(session.opening_cash) }}
                   </div>
                 </div>
                 <div class="min-w-0">
                   <div class="text-[11px] text-gray-500 dark:text-gray-400">Penjualan Tunai</div>
                   <div class="text-xs font-bold text-gray-900 dark:text-gray-50 truncate">
-                    {{ formatCash(shift.cash_sales) }}
+                    {{ formatCash(session.cash_sales) }}
                   </div>
                 </div>
                 <div class="min-w-0">
                   <div class="text-[11px] text-gray-500 dark:text-gray-400">Kas Masuk</div>
                   <div class="text-xs font-bold text-emerald-600 dark:text-emerald-400 truncate">
-                    {{ formatCash(shift.cash_in) }}
+                    {{ formatCash(session.cash_in) }}
                   </div>
                 </div>
                 <div class="min-w-0">
                   <div class="text-[11px] text-gray-500 dark:text-gray-400">Kas Keluar</div>
                   <div class="text-xs font-bold text-red-600 dark:text-red-400 truncate">
-                    {{ formatCash(shift.cash_out) }}
+                    {{ formatCash(session.cash_out) }}
                   </div>
                 </div>
                 <div class="min-w-0">
                   <div class="text-[11px] text-gray-500 dark:text-gray-400">Kas Akhir</div>
                   <div class="text-xs font-bold text-gray-900 dark:text-gray-50 truncate">
-                    {{ shift.closed_by_system ? 'Tidak dihitung' : formatCash(shift.closing_cash) }}
+                    {{ session.closed_by_system ? 'Tidak dihitung' : formatCash(session.closing_cash) }}
                   </div>
                 </div>
                 <div class="min-w-0">
                   <div class="text-[11px] text-gray-500 dark:text-gray-400">Selisih</div>
                   <div class="mt-0.5">
                     <Tag
-                      v-if="differenceSeverity(shift.cash_difference)"
-                      :value="formatCash(shift.cash_difference)"
-                      :severity="differenceSeverity(shift.cash_difference) ?? undefined"
+                      v-if="differenceSeverity(session.cash_difference)"
+                      :value="formatCash(session.cash_difference)"
+                      :severity="differenceSeverity(session.cash_difference) ?? undefined"
                       class="text-[10px]!"
                     />
                     <span v-else class="text-xs font-semibold text-gray-500 dark:text-gray-400">-</span>

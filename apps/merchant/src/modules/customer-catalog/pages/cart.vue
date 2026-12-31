@@ -289,7 +289,7 @@
             icon="pi pi-check"
             class="shrink-0 rounded-xl! px-5! py-2.5! font-bold!"
             :loading="isSubmitting"
-            :disabled="!catalogStore.isShiftOpen"
+            :disabled="!catalogStore.isCashierOpen"
             @click="confirmSubmitOrder"
           />
         </div>
@@ -362,7 +362,7 @@ const onClearCart = () => {
 const confirmSubmitOrder = () => {
   if (isSubmitting.value) return;
 
-  if (!catalogStore.isShiftOpen) {
+  if (!catalogStore.isCashierOpen) {
     showToast({
       type: 'warn',
       title: 'Kasir belum dibuka',
@@ -390,8 +390,8 @@ const confirmSubmitOrder = () => {
 const submitOrder = async () => {
   try {
     isSubmitting.value = true;
-    await catalogStore.refreshShiftStatus(outletId);
-    if (!catalogStore.isShiftOpen) {
+    await catalogStore.refreshCashierStatus(outletId);
+    if (!catalogStore.isCashierOpen) {
       showToast({
         type: 'warn',
         title: 'Kasir belum dibuka',

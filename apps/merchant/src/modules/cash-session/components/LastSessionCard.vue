@@ -19,7 +19,7 @@
               {{ ownerName }}
             </div>
             <div class="text-xs text-gray-500 dark:text-gray-400 truncate">
-              {{ shift.closed_by_system ? 'Ditutup otomatis' : 'Ditutup' }} {{ closedTime }}
+              {{ session.closed_by_system ? 'Ditutup otomatis' : 'Ditutup' }} {{ closedTime }}
             </div>
           </div>
           <Tag
@@ -41,7 +41,7 @@
           <div class="rounded-xl bg-gray-50 dark:bg-dark p-3 space-y-0.5">
             <div class="text-xs text-gray-500 dark:text-gray-400">Transaksi</div>
             <div class="text-lg font-extrabold text-gray-900 dark:text-gray-50">
-              {{ shift.total_transactions ?? 0 }}
+              {{ session.total_transactions ?? 0 }}
             </div>
           </div>
         </div>
@@ -102,10 +102,10 @@ import {
   closeSummary,
   differenceDisplay,
   differenceSeverity,
-  type ClosedShiftSummary,
+  type ClosedSessionSummary,
 } from '@/modules/cash-session/helpers/summary.ts';
 
-export interface LastShiftData extends ClosedShiftSummary {
+export interface LastSessionData extends ClosedSessionSummary {
   id: string;
   closed_at?: string | null;
   closed_by_system?: boolean;
@@ -114,24 +114,24 @@ export interface LastShiftData extends ClosedShiftSummary {
 }
 
 const props = defineProps<{
-  shift: LastShiftData;
+  session: LastSessionData;
 }>();
 
 const router = useRouter();
 
-const rows = computed(() => Object.fromEntries(closeSummary(props.shift)));
-const ownerName = computed(() => props.shift.opened_by?.name || '-');
+const rows = computed(() => Object.fromEntries(closeSummary(props.session)));
+const ownerName = computed(() => props.session.opened_by?.name || '-');
 const ownerInitial = computed(() => ownerName.value.trim().charAt(0).toUpperCase() || '?');
-const closedTime = computed(() => (props.shift.closed_at ? formatDateTime(props.shift.closed_at) : '-'));
-const totalIn = computed(() => Number(props.shift.total_cash_in ?? 0));
-const totalOut = computed(() => Number(props.shift.total_cash_out ?? 0));
-const diffSeverity = computed(() => differenceSeverity(props.shift.cash_difference));
+const closedTime = computed(() => (props.session.closed_at ? formatDateTime(props.session.closed_at) : '-'));
+const totalIn = computed(() => Number(props.session.total_cash_in ?? 0));
+const totalOut = computed(() => Number(props.session.total_cash_out ?? 0));
+const diffSeverity = computed(() => differenceSeverity(props.session.cash_difference));
 const diffTagValue = computed(() => {
-  const diff = Number(props.shift.cash_difference ?? 0);
+  const diff = Number(props.session.cash_difference ?? 0);
   return diff === 0 ? 'Kas pas' : differenceDisplay(diff);
 });
 
 const openDetail = () => {
-  router.push({ name: `${PREFIX_ROUTE_NAME}-detail`, params: { id: props.shift.id } });
+  router.push({ name: `${PREFIX_ROUTE_NAME}-detail`, params: { id: props.session.id } });
 };
 </script>

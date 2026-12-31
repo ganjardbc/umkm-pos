@@ -54,7 +54,7 @@
       </div>
     </div>
 
-    <!-- Mobile compact shift card + 2-column fluid actions -->
+    <!-- Mobile compact session card + 2-column fluid actions -->
     <div
       v-if="session"
       class="sm:hidden space-y-2"

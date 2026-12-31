@@ -1,6 +1,6 @@
 export type Money = string | number | null | undefined;
 
-export interface ClosedShiftSummary {
+export interface ClosedSessionSummary {
   opening_cash: Money;
   closing_cash: Money;
   expected_cash: Money;
@@ -18,7 +18,7 @@ export const formatCash = (value: Money): string => {
 };
 
 /** Cash sales are derived: expected = opening + cash sales + cash in - cash out. */
-export const calcCashSales = (s: ClosedShiftSummary): number | null => {
+export const calcCashSales = (s: ClosedSessionSummary): number | null => {
   if (s.expected_cash === null || s.expected_cash === undefined || s.expected_cash === '') return null;
   const expected = Number(s.expected_cash);
   const opening = Number(s.opening_cash ?? 0);
@@ -28,7 +28,7 @@ export const calcCashSales = (s: ClosedShiftSummary): number | null => {
   return roundMoney(expected - opening - totalIn + totalOut);
 };
 
-export const closeSummary = (s: ClosedShiftSummary): [string, string][] => {
+export const closeSummary = (s: ClosedSessionSummary): [string, string][] => {
   const totalIn = Number(s.total_cash_in ?? 0);
   const totalOut = Number(s.total_cash_out ?? 0);
   const sales = calcCashSales(s);
@@ -65,7 +65,7 @@ export const differenceDisplay = (value: Money): string => {
   return `${diff > 0 ? '+' : '−'}${formatCash(Math.abs(diff))}`;
 };
 
-export const formatShiftDuration = (start: string, nowMs: number): string => {
+export const formatSessionDuration = (start: string, nowMs: number): string => {
   const startMs = new Date(start).getTime();
   if (Number.isNaN(startMs)) return '0 menit';
   const minutes = Math.max(0, Math.floor((nowMs - startMs) / 60000));
@@ -73,8 +73,8 @@ export const formatShiftDuration = (start: string, nowMs: number): string => {
   return hours ? `${hours} jam ${minutes % 60} menit` : `${minutes} menit`;
 };
 
-/** A shift still open 12 hours or longer was most likely forgotten. */
-export const isShiftOverdue = (start: string, nowMs: number): boolean => {
+/** A session still open 12 hours or longer was most likely forgotten. */
+export const isSessionOverdue = (start: string, nowMs: number): boolean => {
   const startMs = new Date(start).getTime();
   if (Number.isNaN(startMs)) return false;
   return nowMs - startMs >= 12 * 3600000;

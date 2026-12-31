@@ -1,7 +1,7 @@
 <template>
-  <div class="open-shift">
-    <!-- Shift is closed, user has no permission to open -->
-    <UiCard v-if="!canOpenShift" class="w-full max-w-md p-6! sm:p-7! gap-5! items-center text-center">
+  <div class="open-session">
+    <!-- Session is closed, user has no permission to open -->
+    <UiCard v-if="!canOpenSession" class="w-full max-w-md p-6! sm:p-7! gap-5! items-center text-center">
       <div class="w-16 h-16 flex items-center justify-center rounded-2xl bg-amber-50 dark:bg-amber-950/40 ring-1 ring-amber-200/70 dark:ring-amber-900/50">
         <i class="pi pi-lock text-2xl! text-amber-600 dark:text-amber-400" />
       </div>
@@ -25,7 +25,7 @@
       />
     </UiCard>
 
-    <!-- Shift is closed, user can open -->
+    <!-- Session is closed, user can open -->
     <UiCard v-else class="w-full max-w-md p-6! sm:p-7! gap-5!">
       <div class="flex items-start justify-between gap-4 w-full">
         <div class="min-w-0 flex-1 space-y-1.5">
@@ -87,7 +87,7 @@ import CashDialog from '@/modules/cash-session/components/CashDialog.vue';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 
 const outlet = getOutlet();
-const canOpenShift = computed(() => isHasPermission(CREATE));
+const canOpenSession = computed(() => isHasPermission(CREATE));
 const showDialog = ref(false);
 const { lastClosingCash, suggestedOpening, previousUncounted, open, refresh } = useCashSession();
 
@@ -102,7 +102,7 @@ const onOpenSession = async (openingCash: number) => {
 @import "tailwindcss";
 @import "@umkm-pos/ui/styles/themes.css";
 
-.open-shift {
+.open-session {
   @apply w-full flex items-center justify-center p-4;
   min-height: calc(100dvh - 104px);
 }

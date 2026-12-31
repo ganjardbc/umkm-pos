@@ -133,7 +133,7 @@
               description="Outlet nonaktif tidak bisa dipakai berjualan."
             />
             <UiSwitchCard
-              name="shift_required"
+              name="cash_session_required"
               title="Wajibkan buka/tutup kasir"
               description="Bila dimatikan, kasir langsung berjualan tanpa membuka kasir dan kas tidak dicatat. Tidak bisa dimatikan selama kasir sedang buka."
             />
@@ -231,7 +231,7 @@ export interface OutletFormValues {
   location: string;
   guest_session_secret?: string | null;
   is_active: boolean;
-  shift_required: boolean;
+  cash_session_required: boolean;
   cash_out_daily_limit?: number | null;
   auto_close_time?: string | null;
 }
@@ -262,7 +262,7 @@ const resolver = zodResolver(
     location: z.string({ error: 'Lokasi wajib diisi.' }).trim().min(1, { error: 'Lokasi wajib diisi.' }),
     guest_session_secret: z.string().nullable().optional(),
     is_active: z.boolean(),
-    shift_required: z.boolean(),
+    cash_session_required: z.boolean(),
     cash_out_daily_limit: z.number().min(0, { error: 'Batas tidak boleh negatif.' }).nullable().optional(),
     auto_close_time: z
       .string()

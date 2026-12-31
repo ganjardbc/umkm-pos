@@ -5,7 +5,7 @@
       <UiLoading message="Memuat..." />
     </UiCard>
 
-    <!-- Load error: distinguish from empty / no shift -->
+    <!-- Load error: distinguish from empty / no session -->
     <UiCard v-else-if="loadError" class="py-10 text-center">
       <div class="flex flex-col items-center gap-3">
         <i class="pi pi-exclamation-circle text-3xl text-red-500" />
@@ -16,7 +16,7 @@
       </div>
     </UiCard>
 
-    <!-- Shift Open -->
+    <!-- Session Open -->
     <template v-else-if="session">
       <Message
         v-if="overdue"
@@ -93,7 +93,7 @@
       </UiCard>
     </template>
 
-    <!-- Shift Closed, shift not required -->
+    <!-- Session Closed, session not required -->
     <UiCard v-else-if="!cashSessionRequired">
       <UiEmptyState
         class="py-8!"
@@ -104,7 +104,7 @@
       />
     </UiCard>
 
-    <!-- Shift Closed, shift required: status card + LastShiftCard or ShiftGuide -->
+    <!-- Session Closed, session required: status card + LastSessionCard or SessionGuide -->
     <template v-else>
       <UiCard>
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -127,8 +127,8 @@
         </div>
       </UiCard>
 
-      <LastShiftCard v-if="lastSession && lastSession !== 'none'" :shift="lastSession" />
-      <ShiftGuide v-else-if="lastSession === 'none'" />
+      <LastSessionCard v-if="lastSession && lastSession !== 'none'" :session="lastSession" />
+      <SessionGuide v-else-if="lastSession === 'none'" />
     </template>
 
     <CashDialog
@@ -147,13 +147,13 @@
 import { onMounted, onBeforeUnmount, watch, ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
 import CashDialog from '@/modules/cash-session/components/CashDialog.vue';
-import LastShiftCard, { type LastShiftData } from '@/modules/cash-session/components/LastShiftCard.vue';
-import ShiftGuide from '@/modules/cash-session/components/ShiftGuide.vue';
+import LastSessionCard, { type LastSessionData } from '@/modules/cash-session/components/LastSessionCard.vue';
+import SessionGuide from '@/modules/cash-session/components/SessionGuide.vue';
 import { useCashSession } from '@/modules/cash-session/composables/useCashSession.ts';
 import { isHasPermission } from '@/helpers/auth.ts';
 import { CREATE, UPDATE } from '@/modules/cash-session/services/rbac.ts';
 import { PREFIX_ROUTE_NAME } from '@/modules/cash-session/services/constants.ts';
-import { formatCash, formatShiftDuration, isShiftOverdue } from '@/modules/cash-session/helpers/summary.ts';
+import { formatCash, formatSessionDuration, isSessionOverdue } from '@/modules/cash-session/helpers/summary.ts';
 import { formatTime } from '@umkm-pos/ui/helpers/utils';
 import { showToast } from '@umkm-pos/ui/helpers/toast';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
@@ -192,11 +192,11 @@ const canClose = computed(() => isHasPermission(UPDATE));
 // Elapsed time & overdue (>= 12h), refreshed once a minute.
 const nowMs = ref(Date.now());
 let timer: ReturnType<typeof setInterval> | undefined;
-const durationText = computed(() => formatShiftDuration(session.value?.opened_at || '', nowMs.value));
-const overdue = computed(() => isShiftOverdue(session.value?.opened_at || '', nowMs.value));
+const durationText = computed(() => formatSessionDuration(session.value?.opened_at || '', nowMs.value));
+const overdue = computed(() => isSessionOverdue(session.value?.opened_at || '', nowMs.value));
 
 // 'none' = outlet has never had a closed session; undefined = not loaded or lookup failed.
-const lastSession = ref<LastShiftData | 'none' | undefined>(undefined);
+const lastSession = ref<LastSessionData | 'none' | undefined>(undefined);
 
 const closedHint = computed(() => {
   if (!canOpen.value) return 'Anda tidak memiliki akses untuk membuka kasir. Hubungi pemilik outlet.';

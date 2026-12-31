@@ -33,7 +33,7 @@ export default [
   {
     path: `${PREFIX_ROUTE_PATH}/history`,
     name: `${PREFIX_ROUTE_NAME}-history`,
-    component: () => import('@/modules/cash-session/pages/HistoryShift.vue'),
+    component: () => import('@/modules/cash-session/pages/History.vue'),
     meta: {
       title: 'Riwayat Kasir',
       layout: 'default',

@@ -34,11 +34,11 @@ import { PERMISSIONS as USER_PERMISSIONS } from '@/modules/user/services/rbac.ts
 import { PREFIX_ROUTE_PATH as PRP_CUSTOMERS } from '@/modules/customers/services/constants';
 import { PERMISSIONS as CUSTOMER_PERMISSIONS } from '@/modules/customers/services/rbac.ts';
 
-// Reports & Shift
-import { PATH_EXPORTS as PRP_REPORT_EXPORTS, PATH_SHIFTS as PRP_REPORT_SHIFTS, PATH_SALES as PRP_REPORT_SALES, PATH_OUTLETS as PRP_REPORT_OUTLETS } from '@/modules/reports/services/constants';
+// Reports & cash sessions
+import { PATH_EXPORTS as PRP_REPORT_EXPORTS, PATH_CASH_SESSIONS as PRP_REPORT_CASH, PATH_SALES as PRP_REPORT_SALES, PATH_OUTLETS as PRP_REPORT_OUTLETS } from '@/modules/reports/services/constants';
 import { PERMISSIONS as REPORTS_PERMISSIONS, EXPORT_PERMISSIONS as REPORTS_EXPORT_PERMISSIONS } from '@/modules/reports/services/rbac.ts';
-import { PREFIX_ROUTE_PATH as PRP_SHIFT } from '@/modules/cash-session/services/constants';
-import { PERMISSIONS as SHIFT_PERMISSIONS } from '@/modules/cash-session/services/rbac.ts';
+import { PREFIX_ROUTE_PATH as PRP_CASH_SESSION } from '@/modules/cash-session/services/constants';
+import { PERMISSIONS as CASH_SESSION_PERMISSIONS } from '@/modules/cash-session/services/rbac.ts';
 
 export default [
   {
@@ -63,8 +63,8 @@ export default [
     icon: 'pi pi-clock',
     label: 'Buka/Tutup Kasir',
     featureFlag: DEFAULT_FEATURE_FLAG,
-    permissions: SHIFT_PERMISSIONS,
-    route: PRP_SHIFT,
+    permissions: CASH_SESSION_PERMISSIONS,
+    route: PRP_CASH_SESSION,
   },
   {
     group: 'Penjualan',
@@ -141,8 +141,8 @@ export default [
     icon: 'pi pi-wallet',
     label: 'Laporan Kasir',
     featureFlag: DEFAULT_FEATURE_FLAG,
-    permissions: SHIFT_PERMISSIONS,
-    route: PRP_REPORT_SHIFTS,
+    permissions: CASH_SESSION_PERMISSIONS,
+    route: PRP_REPORT_CASH,
   },
   {
     group: 'Laporan',

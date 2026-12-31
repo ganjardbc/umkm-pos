@@ -17,7 +17,7 @@
     />
   </div>
 
-  <OpenShift v-else-if="!canSell" />
+  <OpenSession v-else-if="!canSell" />
 
   <div
     v-else
@@ -29,8 +29,8 @@
   >
     <!-- POS Product -->
     <div class="pos__content">
-      <!-- Unified header: title + compact shift status pill & quick actions -->
-      <CashierShiftBar />
+      <!-- Unified header: title + compact drawer status pill & quick actions -->
+      <CashierSessionBar />
 
       <!-- Products Tab -->
       <CashierProduct />
@@ -57,10 +57,10 @@ import { getOutlet } from '@/helpers/auth.ts';
 import { useAuthStore } from '@/modules/auth/stores/index.ts';
 import { useCashSession } from '@/modules/cash-session/composables/useCashSession.ts';
 import { useCashierStore } from '@/modules/cashier/stores';
-import CashierShiftBar from '@/modules/cashier/components/ShiftBar.vue';
+import CashierSessionBar from '@/modules/cashier/components/SessionBar.vue';
 import CashierCart from '@/modules/cashier/components/Cart.vue';
 import CashierProduct from '@/modules/cashier/components/Product.vue';
-import OpenShift from '@/modules/cashier/components/OpenShift.vue';
+import OpenSession from '@/modules/cashier/components/OpenSession.vue';
 import UiLoading from '@umkm-pos/ui/components/UiLoading.vue';
 
 const outlet = getOutlet();

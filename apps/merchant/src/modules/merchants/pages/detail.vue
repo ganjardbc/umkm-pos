@@ -122,7 +122,7 @@
             </span>
           </div>
           <p class="text-xs text-gray-500 dark:text-gray-400">
-            Pilih outlet untuk mengelola meja, pengaturan shift, dan QR menu pelanggan.
+            Pilih outlet untuk mengelola meja, pengaturan buka kasir, dan QR menu pelanggan.
           </p>
         </div>
 

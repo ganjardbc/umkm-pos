@@ -161,10 +161,10 @@
           </button>
 
           <button
-            v-else-if="showQuickShift"
+            v-else-if="showQuickCashSession"
             type="button"
             class="flex items-center gap-3 rounded-2xl border border-gray-200 bg-white dark:bg-dark-secondary dark:border-gray-700 p-3.5 text-left cursor-pointer transition-all duration-150 hover:shadow-lg dark:hover:shadow-2xl hover:-translate-y-0.5 active:scale-[0.99]"
-            @click="router.push(PRP_SHIFT)"
+            @click="router.push(PRP_CASH_SESSION)"
           >
             <div class="w-10 h-10 shrink-0 rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-950/50 dark:text-amber-400 flex items-center justify-center">
               <i class="pi pi-clock text-base!" />
@@ -228,7 +228,7 @@
       mode="open"
       :suggested-opening="suggestedOpening"
       :previous-uncounted="previousUncounted"
-      :submit="onOpenShift"
+      :submit="onOpenSession"
     />
   </div>
 </template>
@@ -258,8 +258,8 @@ import {
   getActiveCashSession,
   openCashSession,
 } from '@/modules/cash-session/services/api.ts';
-import { CREATE as SHIFT_CREATE, READ as SHIFT_READ } from '@/modules/cash-session/services/rbac.ts';
-import { PREFIX_ROUTE_NAME as SHIFT_ROUTE_NAME, PREFIX_ROUTE_PATH as PRP_SHIFT } from '@/modules/cash-session/services/constants.ts';
+import { CREATE as CASH_SESSION_CREATE, READ as CASH_SESSION_READ } from '@/modules/cash-session/services/rbac.ts';
+import { PREFIX_ROUTE_NAME as CASH_SESSION_ROUTE_NAME, PREFIX_ROUTE_PATH as PRP_CASH_SESSION } from '@/modules/cash-session/services/constants.ts';
 import { formatCash } from '@/modules/cash-session/helpers/summary.ts';
 import CashDialog from '@/modules/cash-session/components/CashDialog.vue';
 
@@ -283,8 +283,8 @@ const firstName = computed(() => {
 
 // Permissions
 const canStockRead = computed(() => isHasPermission(STOCK_READ));
-const canShift = computed(() => isHasPermission(SHIFT_READ));
-const canOpenShift = computed(() => isHasPermission(SHIFT_CREATE));
+const canCashSession = computed(() => isHasPermission(CASH_SESSION_READ));
+const canOpenSession = computed(() => isHasPermission(CASH_SESSION_CREATE));
 const canProductCreate = computed(() => isHasPermission(PRODUCT_CREATE));
 const canProductRead = computed(() => isHasPermission(PRODUCT_READ));
 const canUserCreate = computed(() => isHasPermission(USER_CREATE));
@@ -303,7 +303,7 @@ const drawer = ref<{
   cashOut: number;
 } | null>(null);
 
-const showCashDrawer = computed(() => canShift.value && !cashSessionOff.value);
+const showCashDrawer = computed(() => canCashSession.value && !cashSessionOff.value);
 
 const drawerHeadline = computed(() => {
   if (!drawer.value) return 'Rp—';
@@ -347,31 +347,31 @@ const hasPendingSteps = computed(() => steps.value.some((s) => !s.done));
 // Quick actions
 const showQuickCashier = computed(() => canSell.value && canProductRead.value);
 const showQuickAddProduct = computed(() => canProductCreate.value);
-const showQuickShift = computed(() => !showQuickAddProduct.value && canShift.value);
+const showQuickCashSession = computed(() => !showQuickAddProduct.value && canCashSession.value);
 const quickActionCount = computed(
-  () => Number(showQuickCashier.value) + Number(showQuickAddProduct.value || showQuickShift.value),
+  () => Number(showQuickCashier.value) + Number(showQuickAddProduct.value || showQuickCashSession.value),
 );
 const showQuickActions = computed(() => quickActionCount.value > 0);
 const hasRightColumn = computed(() => showCashDrawer.value || showQuickActions.value);
 
-// Open shift modal directly from Kas Laci card when closed
+// Open-drawer modal directly from Kas Laci card when closed
 const showOpenDialog = ref(false);
 const suggestedOpening = ref<number | null>(null);
 const previousUncounted = ref(false);
 
 const onTapCashDrawer = async () => {
   if (drawer.value?.open === false) {
-    if (canOpenShift.value && outlet?.id) {
+    if (canOpenSession.value && outlet?.id) {
       showOpenDialog.value = true;
     } else {
-      router.push(PRP_SHIFT);
+      router.push(PRP_CASH_SESSION);
     }
     return;
   }
-  router.push({ name: `${SHIFT_ROUTE_NAME}-cash` });
+  router.push({ name: `${CASH_SESSION_ROUTE_NAME}-cash` });
 };
 
-const onOpenShift = async (openingCash: number) => {
+const onOpenSession = async (openingCash: number) => {
   const response = await openCashSession({ outlet_id: outlet.id, opening_cash: openingCash });
   const opened = response?.data?.data;
   if (opened?.id) {
@@ -403,7 +403,7 @@ const loadToday = async () => {
 };
 
 const loadDrawer = async () => {
-  if (!canShift.value || !outlet?.id) return;
+  if (!canCashSession.value || !outlet?.id) return;
   try {
     const data = (await getActiveCashSession(outlet.id))?.data?.data;
     cashSessionOff.value = !data.cash_session_required;

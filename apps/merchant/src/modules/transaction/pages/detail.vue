@@ -265,6 +265,8 @@
 
   <CancelReasonModal
     v-model:visibility="showCancelModal"
+      :outlet-id="transactionDetail?.outlet_id"
+      :payment-method="transactionDetail?.payment_method"
     @confirm="(payload) => cancelTransaction(cancelTargetId, payload)"
   />
 
@@ -311,6 +313,7 @@ import {
 } from '@/modules/transaction/helpers/order.ts';
 import OrderStatusStepper from '@/modules/transaction/components/OrderStatusStepper.vue';
 import ReceiptModal from '@/modules/transaction/components/ReceiptModal.vue';
+import { withCashierHint } from '@/modules/cash-session/services/constants.ts';
 import CancelReasonModal from '@/modules/transaction/components/CancelReasonModal.vue';
 import PaymentModal from '@/modules/transaction/components/PaymentModal.vue';
 
@@ -379,7 +382,7 @@ const fetchDetail = async () => {
 // Actions
 const cancelTransaction = async (
   id: string,
-  payload: { reason: string; approver_pin?: string },
+  payload: { reason: string; approver_pin?: string; refund_wallet_id?: string },
 ) => {
   try {
     showLoading();
@@ -398,7 +401,7 @@ const cancelTransaction = async (
     showToast({
       type: 'error',
       title: 'Gagal',
-      message: getErrorMessage(error) || 'Terjadi kesalahan.',
+      message: withCashierHint(getErrorMessage(error) || 'Terjadi kesalahan.'),
     });
   } finally {
     hideLoading();
@@ -499,7 +502,7 @@ const onPayTransaction = async () => {
     showToast({
       type: 'error',
       title: 'Gagal',
-      message: getErrorMessage(error) || 'Gagal memproses pembayaran.',
+      message: withCashierHint(getErrorMessage(error) || 'Gagal memproses pembayaran.'),
     });
   } finally {
     hideLoading();
