@@ -1,6 +1,6 @@
 <template>
   <div class="w-full space-y-6">
-    <!-- Top Overview: Greeting, Today Sales, Kas Laci, Quick Actions, Onboarding -->
+    <!-- Top Overview: Greeting, Today Sales, Kas Laci, Quick Actions -->
     <DashboardHomeSection />
 
     <!-- Analytics & Reports Section -->

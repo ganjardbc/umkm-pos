@@ -219,51 +219,6 @@
       </div>
     </UiCard>
 
-    <!-- Onboarding Steps: check per step, disappears once every step is done -->
-    <UiCard v-if="hasPendingSteps">
-      <div class="space-y-3">
-        <div class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-          Langkah Awal
-        </div>
-
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-          <button
-            v-for="(step, index) in steps"
-            :key="step.to"
-            type="button"
-            class="flex items-center gap-3 rounded-xl border border-gray-200 dark:border-gray-700 p-3 text-left cursor-pointer transition-colors hover:bg-gray-50 dark:hover:bg-dark"
-            @click="router.push(step.to)"
-          >
-            <div
-              class="w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-sm font-bold"
-              :class="
-                step.done
-                  ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400'
-                  : 'bg-primary-50 text-primary dark:bg-dark dark:text-primary-400'
-              "
-            >
-              <i v-if="step.done" class="pi pi-check text-xs!" />
-              <span v-else>{{ index + 1 }}</span>
-            </div>
-
-            <div class="min-w-0 flex-1">
-              <div
-                class="text-sm font-semibold truncate"
-                :class="step.done ? 'text-gray-400 line-through' : 'text-gray-900 dark:text-gray-50'"
-              >
-                {{ step.title }}
-              </div>
-              <div class="text-xs text-gray-500 dark:text-gray-400 truncate">
-                {{ step.description }}
-              </div>
-            </div>
-
-            <i class="pi pi-chevron-right text-xs text-gray-400 shrink-0" />
-          </button>
-        </div>
-      </div>
-    </UiCard>
-
     <CashDialog
       v-model:visible="showOpenDialog"
       mode="open"
@@ -286,13 +241,8 @@ import { getCashiersToday, getSalesSummary, type CashierToday } from '@/modules/
 import { getListInventory } from '@/modules/stock/services/api.ts';
 import { READ as STOCK_READ } from '@/modules/stock/services/rbac.ts';
 import { PREFIX_ROUTE_PATH as PRP_STOCK } from '@/modules/stock/services/constants.ts';
-import { getListProduct } from '@/modules/product-lists/services/api.ts';
 import { CREATE as PRODUCT_CREATE, READ as PRODUCT_READ } from '@/modules/product-lists/services/rbac.ts';
 import { PREFIX_ROUTE_PATH as PRP_PRODUCT } from '@/modules/product-lists/services/constants.ts';
-import { getListUser } from '@/modules/user/services/api.ts';
-import { CREATE as USER_CREATE } from '@/modules/user/services/rbac.ts';
-import { PREFIX_ROUTE_PATH as PRP_USER } from '@/modules/user/services/constants.ts';
-import { getListTransaction } from '@/modules/transaction/services/api.ts';
 import { CREATE as TRANSACTION_CREATE } from '@/modules/cashier/services/rbac.ts';
 import { PREFIX_ROUTE_PATH as PRP_CASHIER } from '@/modules/cashier/services/constants.ts';
 import { useCashSession } from '@/modules/cash-session/composables/useCashSession.ts';
@@ -327,7 +277,6 @@ const canCashSession = computed(() => isHasPermission(CASH_SESSION_READ));
 const canOpenSession = computed(() => isHasPermission(CASH_SESSION_CREATE));
 const canProductCreate = computed(() => isHasPermission(PRODUCT_CREATE));
 const canProductRead = computed(() => isHasPermission(PRODUCT_READ));
-const canUserCreate = computed(() => isHasPermission(USER_CREATE));
 const canPurchaseRead = computed(() => isHasPermission(PURCHASE_READ));
 const canSell = computed(() => isHasPermission(TRANSACTION_CREATE));
 
@@ -370,38 +319,6 @@ const drawerHeadline = computed(() => {
   if (drawer.value.expectedCash != null) return formatCash(drawer.value.expectedCash);
   return 'Kasir Sedang Buka';
 });
-
-// Onboarding counts
-const counts = ref<{ products?: number; users?: number; sales?: number }>({});
-
-const steps = computed(() =>
-  [
-    {
-      done: (counts.value.products ?? 0) > 0,
-      show: canProductCreate.value && counts.value.products !== undefined,
-      title: 'Tambah produk pertama',
-      description: 'Isi nama, harga, dan stok awal.',
-      to: `${PRP_PRODUCT}/create`,
-    },
-    {
-      // The signed-in user is already user #1.
-      done: (counts.value.users ?? 0) > 1,
-      show: canUserCreate.value && counts.value.users !== undefined,
-      title: 'Tambah staf',
-      description: 'Buat akun kasir dan atur perannya.',
-      to: `${PRP_USER}/create`,
-    },
-    {
-      done: (counts.value.sales ?? 0) > 0,
-      show: canSell.value && canProductRead.value && counts.value.sales !== undefined,
-      title: 'Buat transaksi pertama',
-      description: 'Buka kasir, pilih produk, lalu bayar.',
-      to: PRP_CASHIER,
-    },
-  ].filter((step) => step.show),
-);
-
-const hasPendingSteps = computed(() => steps.value.some((s) => !s.done));
 
 // Quick actions
 const showQuickCashier = computed(() => canSell.value && canProductRead.value);
@@ -501,32 +418,9 @@ const loadDrawer = async () => {
       };
 };
 
-const loadOnboardingCounts = async () => {
-  if (!outlet?.id) return;
-  const [products, users, sales] = await Promise.all([
-    canProductCreate.value
-      ? getListProduct({ page: 1, limit: 1, outlet_id: outlet.id })
-          .then((r) => Number(r?.data?.data?.meta?.total ?? 0))
-          .catch(() => undefined)
-      : Promise.resolve(undefined),
-    canUserCreate.value
-      ? getListUser({ page: 1, limit: 1 })
-          .then((r) => Number(r?.data?.data?.meta?.total ?? 0))
-          .catch(() => undefined)
-      : Promise.resolve(undefined),
-    canSell.value && canProductRead.value
-      ? getListTransaction({ page: 1, limit: 1, outlet_id: outlet.id })
-          .then((r) => Number(r?.data?.data?.meta?.total ?? 0))
-          .catch(() => undefined)
-      : Promise.resolve(undefined),
-  ]);
-  counts.value = { products, users, sales };
-};
-
 onMounted(() => {
   loadToday();
   loadCashiers();
   loadDrawer();
-  loadOnboardingCounts();
 });
 </script>
