@@ -1192,6 +1192,72 @@ describe('TransactionsService', () => {
       expect(created).toHaveLength(0);
     });
 
+    describe('outlet without order tracking', () => {
+      const untracked = (transaction: object = {}) => {
+        const mocks = setup();
+        const outlet = {
+          id: 'outlet-1',
+          merchant_id: merchantId,
+          order_tracking_enabled: false,
+        };
+        mockPrisma.outlets.findFirst.mockResolvedValue(outlet);
+        mockPrisma.outlets.findMany.mockResolvedValue([{ id: 'outlet-1' }]);
+        mockPrisma.transactions.findFirst.mockResolvedValue({
+          id: 'tx-1',
+          outlet_id: 'outlet-1',
+          outlets: outlet,
+          is_cancelled: false,
+          payment_method: 'pending',
+          order_status: 'diterima',
+          total_amount: '10000.00',
+          transaction_items: [{ product_id: 'product-1', qty: 1 }],
+          ...transaction,
+        });
+        return mocks;
+      };
+      const setStatus = (order_status: string) =>
+        service.updateStatus('tx-1', { order_status }, merchantId, userId);
+
+      it('completes a sale paid at the cashier, keeps pay-later open', async () => {
+        const { created } = untracked();
+        await create();
+        await create({ pay_now: false });
+        expect(created[0].order_status).toBe('selesai');
+        expect(created[0].completed_at).toBeInstanceOf(Date);
+        expect(created[1]).toMatchObject({
+          order_status: 'diterima',
+          completed_at: null,
+        });
+      });
+
+      it('completes an unconfirmed QR order on payment and closes its session', async () => {
+        const { updated, tx } = untracked({
+          order_status: 'menunggu_konfirmasi',
+          customer_session_id: 'session-qr',
+        });
+        const update = jest.fn();
+        Object.assign(tx, { customer_sessions: { update } });
+        await pay({ payment_method: 'cash' });
+        expect(updated[0].order_status).toBe('selesai');
+        expect(updated[0].accepted_at).toBeInstanceOf(Date);
+        expect(update).toHaveBeenCalledWith(
+          expect.objectContaining({ where: { id: 'session-qr' } }),
+        );
+      });
+
+      it('refuses to close an unpaid order or to take a middle step', async () => {
+        untracked();
+        await expect(setStatus('selesai')).rejects.toThrow('Invalid status');
+        await expect(setStatus('diproses')).rejects.toThrow('Invalid status');
+      });
+
+      it('closes a paid order left in a middle step', async () => {
+        untracked({ order_status: 'diproses', payment_method: 'cash' });
+        await setStatus('selesai');
+        expect(mockPrisma.transactions.update).toHaveBeenCalled();
+      });
+    });
+
     describe('with two drawers', () => {
       const twoDrawers = (options = {}) => {
         const mocks = setup(options);

@@ -49,7 +49,7 @@
 
         <!-- Order Status Stepper -->
         <OrderStatusStepper
-          v-if="!transactionDetail.is_cancelled"
+          v-if="!transactionDetail.is_cancelled && isOrderTracked(transactionDetail)"
           :status="transactionDetail.order_status"
           :action-label="canAdvance ? nextStep?.label : undefined"
           @advance="onAdvanceStatus"
@@ -221,7 +221,7 @@
 
           <!-- Primary action: Bayar (when unpaid) or Cetak Struk (when paid) -->
           <div
-            v-if="!transactionDetail.is_cancelled && (showPrimaryPay || showPrimaryPrint)"
+            v-if="!transactionDetail.is_cancelled && (showPrimaryPay || showPrimaryPrint || showSummaryAdvance)"
             class="transaction-summary__actions"
           >
             <Button
@@ -238,6 +238,15 @@
               label="Cetak Struk"
               fluid
               @click="openPrintReceipt(transactionDetail)"
+            />
+            <!-- The stepper holds this button when the outlet tracks orders -->
+            <Button
+              v-if="showSummaryAdvance"
+              severity="success"
+              variant="outlined"
+              :label="nextStep?.label"
+              fluid
+              @click="onAdvanceStatus"
             />
           </div>
         </UiCard>
@@ -309,6 +318,7 @@ import {
   formatTransactionCode,
   getOrderSourceLabel,
   getPaymentMethodLabel,
+  isOrderTracked,
   nextOrderStatus,
   orderStatusSeverity,
 } from '@/modules/transaction/helpers/order.ts';
@@ -343,6 +353,7 @@ const isCanAddItems = computed(() => (
 
 const nextStep = computed(() => nextOrderStatus(transactionDetail.value));
 const canAdvance = computed(() => Boolean(isCanUpdateStatus.value && nextStep.value));
+const showSummaryAdvance = computed(() => canAdvance.value && !isOrderTracked(transactionDetail.value));
 const showPrimaryPay = computed(() => Boolean(isCanPay.value && transactionDetail.value?.payment_method === 'pending'));
 const showPrimaryPrint = computed(() => Boolean(isCanPrint.value && transactionDetail.value?.payment_method !== 'pending'));
 

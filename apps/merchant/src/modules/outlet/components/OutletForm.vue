@@ -128,6 +128,11 @@
 
           <div class="space-y-3">
             <UiSwitchCard
+              name="order_tracking_enabled"
+              title="Lacak proses pesanan"
+              description="Matikan untuk toko yang barangnya langsung dibawa pembeli. Pesanan yang dibayar langsung selesai."
+            />
+            <UiSwitchCard
               name="is_active"
               title="Outlet aktif"
               description="Outlet nonaktif tidak bisa dipakai berjualan."
@@ -231,6 +236,7 @@ export interface OutletFormValues {
   location: string;
   guest_session_secret?: string | null;
   is_active: boolean;
+  order_tracking_enabled: boolean;
   cash_session_required: boolean;
   cash_out_daily_limit?: number | null;
   auto_close_time?: string | null;
@@ -262,6 +268,7 @@ const resolver = zodResolver(
     location: z.string({ error: 'Lokasi wajib diisi.' }).trim().min(1, { error: 'Lokasi wajib diisi.' }),
     guest_session_secret: z.string().nullable().optional(),
     is_active: z.boolean(),
+    order_tracking_enabled: z.boolean(),
     cash_session_required: z.boolean(),
     cash_out_daily_limit: z.number().min(0, { error: 'Batas tidak boleh negatif.' }).nullable().optional(),
     auto_close_time: z

@@ -26,6 +26,11 @@ assert.deepEqual(nextOrderStatus({ order_status: 'diterima' }), { status: 'dipro
 assert.deepEqual(nextOrderStatus({ order_status: 'diproses' }), { status: 'sampai', label: 'Sampai' });
 assert.deepEqual(nextOrderStatus({ order_status: 'sampai' }), { status: 'selesai', label: 'Selesai' });
 assert.equal(nextOrderStatus({ order_status: 'selesai' }), null);
+
+const untracked = { outlets: { order_tracking_enabled: false } };
+assert.equal(nextOrderStatus({ ...untracked, order_status: 'menunggu_konfirmasi' })?.label, 'Terima');
+assert.equal(nextOrderStatus({ ...untracked, order_status: 'diterima', payment_method: 'pending' }), null);
+assert.equal(nextOrderStatus({ ...untracked, order_status: 'diproses', payment_method: 'cash' })?.status, 'selesai');
 assert.equal(nextOrderStatus({ order_status: 'diterima', is_cancelled: true }), null);
 
 assert.equal(orderStepIndex('menunggu_konfirmasi'), 0);

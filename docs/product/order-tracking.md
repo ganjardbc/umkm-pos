@@ -1,6 +1,6 @@
 # Lacak Proses Pesanan per Outlet
 
-Status: DIRANCANG, belum dikerjakan. Tanggal: 2027-01-01.
+Status: API dan web selesai (tugas 1–5); sudah dicek di browser; mobile belum. Tanggal: 2027-01-01.
 
 ## 1. Masalah
 Setiap transaksi kasir dimulai dari `diterima`, termasuk yang sudah lunas, lalu harus dimajukan satu per satu: Proses → Sampai → Selesai. Alur ini cocok untuk F&B. Di toko retail, barang sudah dibawa pembeli saat dibayar, sehingga langkah-langkah itu hanya menjadi pekerjaan tambahan dan daftar transaksi penuh pesanan yang tampak belum selesai.
@@ -52,13 +52,13 @@ Saat setelan aktif, semua perilaku sama seperti sekarang.
 Tombol "Terima" dan "Selesai" sekarang ada di dalam stepper, jadi perlu tempat sendiri saat stepper disembunyikan.
 
 ## 6. Tugas
-- [ ] 1. API: migrasi, setelan outlet, dan respons transaksi.
-- [ ] 2. API: aturan status saat membuat, membayar, dan mengubah status, beserta tes.
-- [ ] 3. Web: form dan detail outlet.
-- [ ] 4. Web: daftar dan detail transaksi.
-- [ ] 5. Web: halaman pesanan pelanggan.
+- [x] 1. API: migrasi, setelan outlet, dan respons transaksi.
+- [x] 2. API: aturan status saat membuat, membayar, dan mengubah status, beserta tes.
+- [x] 3. Web: form dan detail outlet.
+- [x] 4. Web: daftar dan detail transaksi.
+- [x] 5. Web: halaman pesanan pelanggan. Tanpa perubahan kode: halaman hanya menampilkan status saat ini, jadi otomatis mengikuti aturan server.
 - [ ] 6. Mobile: form outlet, daftar, dan detail transaksi. Digabung dengan [Tahap 2c](cash-wallet-mobile.md) supaya layar transaksi diubah sekali.
-- [ ] 7. Pemeriksaan akhir di browser dan perangkat.
+- [ ] 7. Pemeriksaan akhir di browser dan perangkat. Browser sudah (2027-01-01); perangkat menunggu tugas 6.
 
 Aplikasi mobile lama tetap jalan: di outlet yang setelannya mati, pesanan yang dibayar langsung tampil sebagai Selesai.
 

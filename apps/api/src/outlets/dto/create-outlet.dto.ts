@@ -74,6 +74,16 @@ export class CreateOutletDto {
   cash_session_required?: boolean;
 
   @ApiPropertyOptional({
+    example: true,
+    description:
+      'Whether orders are tracked step by step. false = a paid order is completed at once',
+    default: true,
+  })
+  @IsOptional()
+  @IsBoolean()
+  order_tracking_enabled?: boolean;
+
+  @ApiPropertyOptional({
     example: 500000,
     description:
       'Max total cash-out per day (excluding refunds). null = no limit',

@@ -5,6 +5,7 @@ export interface OrderLike {
   payment_method?: string | null;
   order_status?: string | null;
   order_source?: string | null;
+  outlets?: { order_tracking_enabled?: boolean } | null;
 }
 
 export const ORDER_STEPS = [
@@ -46,9 +47,15 @@ export const formatTransactionCode = (trx?: OrderLike | null): string => {
   return '-';
 };
 
+export const isOrderTracked = (order?: OrderLike | null): boolean =>
+  order?.outlets?.order_tracking_enabled !== false;
+
 export const nextOrderStatus = (order?: OrderLike | null): { status: string; label: string } | null => {
   if (!order || order.is_cancelled) return null;
-  return NEXT_STATUS[order.order_status ?? ''] ?? null;
+  const next = NEXT_STATUS[order.order_status ?? ''] ?? null;
+  if (!next || isOrderTracked(order) || order.order_status === 'menunggu_konfirmasi') return next;
+  // Same rule as the API: without tracking a paid order goes straight to done.
+  return order.payment_method === 'pending' ? null : { status: 'selesai', label: 'Selesai' };
 };
 
 export const orderStepIndex = (status?: string | null): number =>

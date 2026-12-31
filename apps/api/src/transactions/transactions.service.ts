@@ -418,7 +418,18 @@ export class TransactionsService {
       throw new BadRequestException('Cancelled transaction cannot be updated');
     }
 
-    const nextExpected = ORDER_STATUS_TRANSITIONS[transaction.order_status];
+    let nextExpected = ORDER_STATUS_TRANSITIONS[transaction.order_status];
+    // Without tracking there are no middle steps: a confirmed order closes once paid.
+    if (
+      transaction.outlets?.order_tracking_enabled === false &&
+      nextExpected &&
+      transaction.order_status !== ORDER_STATUS_PENDING
+    ) {
+      nextExpected =
+        transaction.payment_method === 'pending'
+          ? null
+          : ORDER_STATUS_COMPLETED;
+    }
     if (!nextExpected || dto.order_status !== nextExpected) {
       throw new BadRequestException(
         `Invalid status transition from ${transaction.order_status} to ${dto.order_status}`,
@@ -627,6 +638,8 @@ export class TransactionsService {
       true,
     );
     const tableId = dto.table_id ?? null;
+    // Without order tracking the goods leave with the buyer, so paid means done.
+    const completeNow = payNow && outlet.order_tracking_enabled === false;
 
     const customer = dto.customer_id
       ? await this.prisma.customers.findFirst({
@@ -677,8 +690,11 @@ export class TransactionsService {
           cash_received: payNow ? prepared.cashReceived : null,
           change_amount: payNow ? prepared.changeAmount : null,
           order_source: ORDER_SOURCE_POS,
-          order_status: ORDER_STATUS_ACCEPTED,
+          order_status: completeNow
+            ? ORDER_STATUS_COMPLETED
+            : ORDER_STATUS_ACCEPTED,
           accepted_at: new Date(),
+          completed_at: completeNow ? new Date() : null,
           is_offline: dto.is_offline ?? false,
           device_id: dto.device_id ?? null,
           client_ref: dto.client_ref ?? null,
@@ -793,6 +809,7 @@ export class TransactionsService {
       false,
       true,
     );
+    const completeNow = outlet.order_tracking_enabled === false;
     // The customer owes the stored total (order-time prices and discount),
     // not what the items would cost today.
     const { cashReceived, changeAmount } = this.validatePayment(
@@ -825,12 +842,24 @@ export class TransactionsService {
           is_offline: dto.is_offline ?? false,
           cash_session_id: sessionId,
           cashier_id: userId,
+          ...(completeNow && {
+            order_status: ORDER_STATUS_COMPLETED,
+            accepted_at: transaction.accepted_at ?? new Date(),
+            completed_at: transaction.completed_at ?? new Date(),
+          }),
           updated_by: userId,
           updated_at: new Date(),
         },
       });
       if (claimed.count !== 1) {
         throw new ConflictException('Transaction has already been paid');
+      }
+
+      if (completeNow && transaction.customer_session_id) {
+        await tx.customer_sessions.update({
+          where: { id: transaction.customer_session_id },
+          data: { status: 'closed', updated_at: new Date() },
+        });
       }
 
       await this.walletsService.recordEntry(tx, {

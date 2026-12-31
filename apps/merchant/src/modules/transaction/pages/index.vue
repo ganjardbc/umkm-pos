@@ -30,7 +30,7 @@
     </div>
 
     <!-- Order status chips (active tab only) -->
-    <div v-if="activeTab === 'active'" class="flex flex-wrap gap-2">
+    <div v-if="activeTab === 'active' && isTracked" class="flex flex-wrap gap-2">
       <Chip
         v-for="item in orderStatusFilters"
         :key="String(item.value)"
@@ -321,6 +321,7 @@ import {
   formatTransactionCode,
   getOrderSourceLabel,
   getPaymentMethodLabel,
+  isOrderTracked,
   nextOrderStatus,
   orderStatusSeverity,
 } from '@/modules/transaction/helpers/order.ts';
@@ -355,6 +356,9 @@ const orderSourceOptions = [
   { label: 'POS', value: 'pos' },
   { label: 'QR Menu', value: 'customer_catalog' },
 ];
+
+// The stored outlet may predate the setting; the list response corrects it.
+const isTracked = ref(isOrderTracked({ outlets: outlet }));
 
 const tables = ref<any[]>([]);
 const loading = ref(false);
@@ -499,6 +503,7 @@ const fetchTransaction = async () => {
     const { data, meta } = response?.data?.data || {};
 
     transactions.value = data || [];
+    if (transactions.value.length) isTracked.value = isOrderTracked(transactions.value[0]);
     pagination.value.totalRecords = meta?.total;
     pagination.value.pageCount = meta?.totalPages;
   } catch (error) {

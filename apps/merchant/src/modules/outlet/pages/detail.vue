@@ -86,6 +86,12 @@
                   </div>
                 </div>
                 <div class="rounded-xl bg-gray-50 dark:bg-dark px-3 py-2.5">
+                  <div class="text-[11px] text-gray-500 dark:text-gray-400 truncate">Lacak Pesanan</div>
+                  <div class="mt-0.5 text-sm font-bold text-gray-900 dark:text-gray-50 truncate">
+                    {{ outletDetail.order_tracking_enabled === false ? 'Nonaktif' : 'Aktif' }}
+                  </div>
+                </div>
+                <div class="rounded-xl bg-gray-50 dark:bg-dark px-3 py-2.5">
                   <div class="text-[11px] text-gray-500 dark:text-gray-400 truncate">Tutup Otomatis</div>
                   <div class="mt-0.5 text-sm font-bold text-gray-900 dark:text-gray-50 truncate">
                     {{ outletDetail.auto_close_time || 'Nonaktif' }}
