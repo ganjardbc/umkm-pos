@@ -276,7 +276,7 @@ defineExpose({ isCollapsed, isSmallSidebar, handleOpenSidebar });
 }
 
 .default-layout__sidebar--full {
-  @apply w-60 relative;
+  @apply w-68 relative;
 }
 
 .default-layout__sidebar-collapse {

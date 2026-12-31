@@ -18,3 +18,14 @@ export const businessDayRange = (date: string) => {
 /** 00:00 WIB of the business day that contains `now` */
 export const startOfBusinessDay = (now = new Date()): Date =>
   businessDayRange(businessDayKey(now)).from;
+
+/** Most recent occurrence of HH:mm (WIB) at or before `now`. */
+export const lastOccurrence = (hhmm: string, now: Date): Date => {
+  const [h, m] = hhmm.split(':').map(Number);
+  // Work on a WIB wall-clock copy via the UTC getters/setters, then shift back.
+  const wallNow = new Date(now.getTime() + BUSINESS_TZ_OFFSET_MS);
+  const at = new Date(wallNow);
+  at.setUTCHours(h, m, 0, 0);
+  if (at > wallNow) at.setUTCDate(at.getUTCDate() - 1);
+  return new Date(at.getTime() - BUSINESS_TZ_OFFSET_MS);
+};

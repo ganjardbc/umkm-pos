@@ -16,7 +16,8 @@ import { rupiah } from '../../../helpers/format';
 import { useFocusEffect } from '../../../helpers/useFocusEffect';
 import { common } from '../../../styles/common';
 import { colors, font, radius, stats, tags } from '../../../styles/theme';
-import { SHIFT_READ } from '../../shift/services/rbac';
+import { loadDrawer } from '../../cash-session/services/api';
+import { CASH_SESSION_READ } from '../../cash-session/services/rbac';
 import { Bar } from '../components/Bar';
 import { Stat } from '../components/Stat';
 import { DASHBOARD_READ, STOCK_READ } from '../services/rbac';
@@ -27,7 +28,7 @@ type Report = {
   outletComparison: { outlet_id: string; outlet_name: string; total_revenue: number; total_transactions: number }[];
 };
 type Day = { report_date: string; total_sales: number; total_transactions: number };
-type Today = { sales: number; transactions: number; lowStock: number | null; activeShifts: number | null };
+type Today = { sales: number; transactions: number; lowStock: number | null; openDrawers: number | null };
 
 const PERIODS = [
   { days: 0, label: 'Hari ini' },
@@ -59,7 +60,7 @@ export default function Dashboard() {
     const todayStr = ymd(new Date());
     const todayQuery = `date_from=${todayStr}&date_to=${todayStr}&outlet_id=${outlet.id}`;
     try {
-      const [report, daily, now, stock, shifts, shiftSetting] = await Promise.all([
+      const [report, daily, now, stock, sessions, drawer] = await Promise.all([
         request<Report>(`/reports/dashboard?${query}&limit=10`),
         request<Day[]>(`/reports/daily?${query}`),
         request<Report['summary']>(`/reports/summary?${todayQuery}`),
@@ -67,12 +68,10 @@ export default function Dashboard() {
         outlet.permissions.includes(STOCK_READ)
           ? request<{ meta: { total: number } }>(`/stock/inventory?outlet_id=${outlet.id}&low_stock_only=true&limit=1`).catch(() => null)
           : null,
-        outlet.permissions.includes(SHIFT_READ)
-          ? request<{ meta: { total: number } }>(`/shifts?outlet_id=${outlet.id}&status=open&limit=1`).catch(() => null)
+        outlet.permissions.includes(CASH_SESSION_READ)
+          ? request<{ meta: { total: number } }>(`/cash-sessions?outlet_id=${outlet.id}&status=open&limit=1`).catch(() => null)
           : null,
-        outlet.permissions.includes(SHIFT_READ)
-          ? request<{ shift_required?: boolean }>(`/shifts/outlet/${outlet.id}/setting`).catch(() => null)
-          : null,
+        outlet.permissions.includes(CASH_SESSION_READ) ? loadDrawer(request, outlet.id).catch(() => null) : null,
       ]);
       // A slower answer for an earlier period or outlet must not win.
       if (id === latest.current) {
@@ -83,7 +82,7 @@ export default function Dashboard() {
             sales: now.total_sales,
             transactions: now.total_transactions,
             lowStock: stock?.meta.total ?? null,
-            activeShifts: shiftSetting?.shift_required === false ? null : (shifts?.meta.total ?? null),
+            openDrawers: drawer?.required === false ? null : (sessions?.meta.total ?? null),
           },
         });
       }
@@ -136,10 +135,10 @@ export default function Dashboard() {
                 <Icon name="cart" size={12} color={colors.white} />
                 <Text style={styles.pillText}>{data.today.transactions} transaksi</Text>
               </View>
-              {data.today.activeShifts !== null && (
+              {data.today.openDrawers !== null && (
                 <View style={[styles.pill, styles.glass]}>
                   <Icon name="clock" size={12} color={colors.white} />
-                  <Text style={styles.pillText}>{data.today.activeShifts} kasir aktif</Text>
+                  <Text style={styles.pillText}>{data.today.openDrawers} laci buka</Text>
                 </View>
               )}
               {data.today.lowStock !== null && data.today.lowStock > 0 && (
@@ -211,12 +210,12 @@ export default function Dashboard() {
 
 const styles = StyleSheet.create({
   hero: {
-    backgroundColor: tags.warn.fg,
+    backgroundColor: colors.primary,
     borderRadius: 20,
     padding: 18,
     gap: 6,
     overflow: 'hidden',
-    shadowColor: tags.warn.fg,
+    shadowColor: colors.primary,
     shadowOpacity: 0.1,
     shadowRadius: 6,
     shadowOffset: { width: 0, height: 2 },

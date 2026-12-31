@@ -45,7 +45,7 @@ Controller prefixes present in `apps/api/src` (all under `/api/v1`):
 | Catalog | `products`, `products/categories` |
 | Stock | `stock` |
 | Transactions | `transactions`, `transactions/:transactionId/items` |
-| Shifts | `shifts`, `shifts/:shift_id/audit-log`, `shifts/:shift_id/participants/:user_id/metrics` |
+| Cash | `cash-sessions`, `wallets` |
 | Reports | `reports` |
 | Other | `notification` (singular), `uploads` |
 | Self-order (public, no controller prefix) | `customer-sessions/start`, `catalog/*` |

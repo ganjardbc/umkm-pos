@@ -128,14 +128,19 @@
 
           <div class="space-y-3">
             <UiSwitchCard
+              name="order_tracking_enabled"
+              title="Lacak proses pesanan"
+              description="Matikan untuk toko yang barangnya langsung dibawa pembeli. Pesanan yang dibayar langsung selesai."
+            />
+            <UiSwitchCard
               name="is_active"
               title="Outlet aktif"
               description="Outlet nonaktif tidak bisa dipakai berjualan."
             />
             <UiSwitchCard
-              name="shift_required"
+              name="cash_session_required"
               title="Wajibkan buka/tutup kasir"
-              description="Bila dimatikan, kasir langsung berjualan tanpa membuka kasir dan kas tidak dicatat. Tidak bisa dimatikan selama kasir sedang buka."
+              description="Bila dimatikan, kasir langsung berjualan tanpa membuka kasir. Penjualan tunai tetap masuk saldo laci, tetapi uangnya tidak dihitung per sesi. Tidak bisa dimatikan selama kasir sedang buka."
             />
           </div>
         </UiCard>
@@ -161,7 +166,7 @@
               v-else
               class="flex flex-col items-center gap-2 text-gray-400"
             >
-              <i class="pi pi-image text-4xl" />
+              <i class="pi pi-image text-4xl!" />
               <span class="text-xs">Belum ada logo</span>
             </div>
           </div>
@@ -231,7 +236,8 @@ export interface OutletFormValues {
   location: string;
   guest_session_secret?: string | null;
   is_active: boolean;
-  shift_required: boolean;
+  order_tracking_enabled: boolean;
+  cash_session_required: boolean;
   cash_out_daily_limit?: number | null;
   auto_close_time?: string | null;
 }
@@ -262,7 +268,8 @@ const resolver = zodResolver(
     location: z.string({ error: 'Lokasi wajib diisi.' }).trim().min(1, { error: 'Lokasi wajib diisi.' }),
     guest_session_secret: z.string().nullable().optional(),
     is_active: z.boolean(),
-    shift_required: z.boolean(),
+    order_tracking_enabled: z.boolean(),
+    cash_session_required: z.boolean(),
     cash_out_daily_limit: z.number().min(0, { error: 'Batas tidak boleh negatif.' }).nullable().optional(),
     auto_close_time: z
       .string()

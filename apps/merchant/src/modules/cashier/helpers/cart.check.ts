@@ -42,7 +42,6 @@ const sampleItems: cart.CartItem[] = [
 const clientRef = cart.uuid();
 const cashPayload = cart.buildCheckoutPayload({
   outletId: 'outlet-1',
-  shiftId: 'shift-1',
   paymentMethod: 'cash',
   isOffline: true,
   deviceId: 'dev-1',
@@ -59,7 +58,6 @@ const cashPayload = cart.buildCheckoutPayload({
 
 assert.equal(cashPayload.client_ref, clientRef);
 assert.equal(cashPayload.outlet_id, 'outlet-1');
-assert.equal(cashPayload.shift_id, 'shift-1');
 assert.equal(cashPayload.is_offline, true);
 assert.equal(cashPayload.cash_received, 60000);
 assert.equal(cashPayload.change_amount, 10000);
@@ -71,20 +69,22 @@ assert.deepEqual(cashPayload.items[0].option_ids, ['opt-1']);
 assert.equal(cashPayload.items[1].customer_note, undefined);
 assert.equal(cashPayload.items[1].option_ids, undefined);
 
-// Non-cash omits cash fields; held order sets pay_now: false and omits discount/cash.
+// Non-cash omits cash fields; held order sets pay_now: false, keeps the discount and omits cash.
 const qrisPayload = cart.buildCheckoutPayload({
   outletId: 'outlet-1',
   paymentMethod: 'qris',
   isOffline: false,
   deviceId: 'dev-1',
   clientRef: 'ref-qris',
+  cashWalletId: 'drawer-2',
   cashReceived: 0,
   changeAmount: 0,
   items: sampleItems,
 });
+// Every paid sale names its drawer; an unpaid order gets one when it is paid.
+assert.equal(qrisPayload.cash_wallet_id, 'drawer-2');
 assert.equal(qrisPayload.cash_received, undefined);
 assert.equal(qrisPayload.change_amount, undefined);
-assert.equal(qrisPayload.shift_id, undefined);
 assert.equal(qrisPayload.is_offline, false);
 assert.equal('discount_type' in qrisPayload, false);
 
@@ -94,14 +94,17 @@ const heldPayload = cart.buildCheckoutPayload({
   isOffline: true,
   deviceId: 'dev-1',
   clientRef: 'ref-held',
+  cashWalletId: 'drawer-2',
   discountType: 'percent',
   discountValue: 10,
   discountAmount: 5500,
   items: sampleItems,
 });
 assert.equal(heldPayload.pay_now, false);
+assert.equal(heldPayload.cash_wallet_id, undefined);
 assert.equal(heldPayload.is_offline, true);
-assert.equal('discount_type' in heldPayload, false);
+assert.equal(heldPayload.discount_type, 'percent');
+assert.equal(heldPayload.discount_value, 10);
 assert.equal(heldPayload.cash_received, undefined);
 
 // Retry reuses the exact pending payload and client_ref without calling buildFresh.

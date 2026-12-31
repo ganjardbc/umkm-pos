@@ -330,19 +330,23 @@
     <Divider class="m-0!" />
 
     <div
-      v-if="isUserInShift"
+      v-if="canSell"
       class="post-cart__footer"
       :class="{
         'post-cart__footer--mobile': isMobile,
       }"
     >
       <div class="pos-cart__section space-y-3 bg-gray-50/60 dark:bg-dark">
+        <div v-if="orderDiscount > 0" class="flex items-center justify-between text-sm">
+          <span class="text-gray-500 dark:text-gray-400">Diskon</span>
+          <span class="font-semibold text-emerald-600 dark:text-emerald-400">-{{ getCurrency(orderDiscount) }}</span>
+        </div>
         <div class="flex items-center justify-between">
           <span class="text-xs font-medium uppercase tracking-wider text-gray-500 dark:text-gray-400">
             Total ({{ posStore.cartItemCount }} item)
           </span>
           <span class="text-xl font-extrabold tracking-tight text-primary dark:text-primary-400">
-            {{ getCurrency(posStore.cartTotal) }}
+            {{ getCurrency(posStore.cartTotal - orderDiscount) }}
           </span>
         </div>
         <div
@@ -353,7 +357,7 @@
             label="Tambah ke Pesanan"
             icon="pi pi-plus"
             fluid
-            :disabled="posStore.cartItems.length === 0 || isAddingItems"
+            :disabled="posStore.cartItems.length === 0 || isAddingItems || posStore.hasPendingCheckout"
             @click="onAddItemsToOrder"
           />
         </div>
@@ -468,7 +472,7 @@ import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 import UiLazyImage from '@umkm-pos/ui/components/UiLazyImage.vue';
 import UiEmptyState from '@umkm-pos/ui/components/UiEmptyState.vue';
 import UiQtyStepper from '@umkm-pos/ui/components/UiQtyStepper.vue';
-import { useShift } from '@/modules/shift/composables/useShift.ts';
+import { useCashSession } from '@/modules/cash-session/composables/useCashSession.ts';
 import PaymentModal from '@/modules/transaction/components/PaymentModal.vue';
 import ReceiptModal from '@/modules/transaction/components/ReceiptModal.vue';
 import CustomerFormDialog from '@/modules/customers/components/CustomerFormDialog.vue';
@@ -498,7 +502,7 @@ const getDeviceId = (): string => {
   }
 };
 
-const { shiftRequired } = useShift();
+const { canSell, drawerId, refresh: refreshCashSession } = useCashSession();
 
 // Receipt shown right after a successful payment
 const isCanPrint = computed(() => isHasPermission(PRINT));
@@ -528,14 +532,6 @@ const showReceiptModal = ref(false);
 const receiptData = ref({} as ReceiptData);
 
 const props = defineProps({
-  isUserInShift: {
-    type: Boolean,
-    default: false,
-  },
-  shiftId: {
-    type: String,
-    default: ''
-  },
   outletId: {
     type: String,
     default: ''
@@ -565,7 +561,6 @@ const isAddingItems = ref(false);
 
 const transactionForm = ref({
   outlet_id: '',
-  shift_id: '',
   table_id: '',
   payment_method: 'cash',
   is_offline: true,
@@ -583,11 +578,22 @@ const discountValue = ref<number | null>(null);
 const discountAmount = computed(() =>
   isCanDiscount.value ? calcDiscountAmount(posStore.cartTotal, discountType.value, discountValue.value) : 0,
 );
+// Items added to an existing order take that order's discount.
+const orderDiscount = computed(() => (props.targetTransactionId ? 0 : discountAmount.value));
 const payableTotal = computed(() => posStore.cartTotal - discountAmount.value);
 const hasInsufficientCash = computed(() => isCashPayment.value && cashPaidAmount.value < payableTotal.value);
 const cashChangeAmount = computed(() =>
   isCashPayment.value ? Math.max(0, cashPaidAmount.value - payableTotal.value) : 0,
 );
+
+// Nothing of a finished order may reach the next customer.
+const resetOrder = () => {
+  cashPaidAmount.value = 0;
+  discountType.value = '';
+  discountValue.value = null;
+  customer.value = null;
+  transactionForm.value.table_id = '';
+};
 
 const fetchTables = async (outletId: string) => {
   if (!outletId) {
@@ -640,6 +646,7 @@ const onClearCart = () => {
     type: 'warn',
     accept: () => {
       posStore.clearCart();
+      resetOrder();
       showToast({
         type: 'success',
         title: 'Keranjang Dikosongkan',
@@ -653,8 +660,10 @@ const onClearCart = () => {
 const isCanCheckout = computed(() => {
   return (
     posStore.cartItems.length === 0 ||
+    // An unconfirmed order can only be resent as it was.
+    posStore.hasPendingCheckout ||
     isCheckingOut.value ||
-    (shiftRequired.value && !transactionForm.value.shift_id) ||
+    !canSell.value ||
     !transactionForm.value.outlet_id ||
     !transactionForm.value.payment_method
   );
@@ -679,7 +688,7 @@ const onCheckout = async () => {
       return;
     }
 
-    if (shiftRequired.value && !transactionForm.value.shift_id) {
+    if (!canSell.value) {
       showToast({
         type: 'error',
         title: 'Validasi Gagal',
@@ -714,13 +723,13 @@ const onCheckout = async () => {
     const payload = resolveCheckoutPayload(posStore.pendingCheckout, () =>
       buildCheckoutPayload({
         outletId: transactionForm.value.outlet_id,
-        shiftId: transactionForm.value.shift_id || undefined,
         paymentMethod: transactionForm.value.payment_method,
         isOffline: transactionForm.value.is_offline,
         deviceId: transactionForm.value.device_id,
         clientRef: uuid(),
         tableId: transactionForm.value.table_id || undefined,
         customerId: customer.value?.id,
+        cashWalletId: drawerId.value,
         cashReceived: isCashPayment.value ? cashPaidAmount.value : undefined,
         changeAmount: isCashPayment.value ? cashChangeAmount.value : undefined,
         discountType: discountType.value || undefined,
@@ -758,23 +767,24 @@ const onCheckout = async () => {
 
       // Emit event to parent to handle form clearing
       emit('checkout-success');
-      cashPaidAmount.value = 0;
-      discountType.value = '';
-      discountValue.value = null;
-      customer.value = null;
+      resetOrder();
     }
   } catch (error: any) {
     console.error('Checkout error:', error);
     const rejected = isCheckoutRejected(error?.response?.status);
     if (rejected) {
       posStore.clearPendingCheckout();
+      refreshCashSession();
+    } else {
+      // Changes made here would not be in the resent order.
+      showPaymentModal.value = false;
     }
     showToast({
       type: 'error',
       title: 'Transaksi Gagal',
       message: rejected
         ? error.response?.data?.message || 'Gagal memproses transaksi'
-        : 'Koneksi terputus atau server bermasalah. Tekan bayar lagi untuk mengirim ulang tanpa dobel transaksi.',
+        : 'Koneksi terputus atau server bermasalah. Tekan Kirim Ulang di keranjang agar transaksi tidak tercatat dua kali.',
     });
   } finally {
     isCheckingOut.value = false;
@@ -805,13 +815,15 @@ const submitCreateOrder = async () => {
     const payload = resolveCheckoutPayload(posStore.pendingCheckout, () =>
       buildCheckoutPayload({
         outletId: transactionForm.value.outlet_id,
-        shiftId: transactionForm.value.shift_id || undefined,
         paymentMethod: 'pending',
         isOffline: transactionForm.value.is_offline,
         deviceId: transactionForm.value.device_id,
         clientRef: uuid(),
         tableId: transactionForm.value.table_id || undefined,
         customerId: customer.value?.id,
+        discountType: discountType.value || undefined,
+        discountValue: discountValue.value,
+        discountAmount: discountAmount.value,
         items: posStore.cartItems,
       }),
     );
@@ -831,12 +843,14 @@ const submitCreateOrder = async () => {
       openCloseCart();
 
       emit('checkout-success');
+      resetOrder();
     }
   } catch (error: any) {
     console.error('Create order error:', error);
     const rejected = isCheckoutRejected(error?.response?.status);
     if (rejected) {
       posStore.clearPendingCheckout();
+      refreshCashSession();
     }
     showToast({
       type: 'error',
@@ -918,10 +932,6 @@ const openCloseCart = () => {
 watch(() => props.outletId, (newVal: string) => {
   transactionForm.value.outlet_id = newVal;
   fetchTables(newVal);
-}, { immediate: true });
-
-watch(() => props.shiftId, (newVal: string) => {
-  transactionForm.value.shift_id = newVal;
 }, { immediate: true });
 
 watch(() => transactionForm.value.payment_method, (method: string) => {

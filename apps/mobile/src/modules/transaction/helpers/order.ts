@@ -1,5 +1,13 @@
 // Pure order rules, mirroring the web detail page. The API stays the final guard.
-type Order = { is_cancelled?: boolean; payment_method: string; order_status?: string };
+type Order = {
+  is_cancelled?: boolean;
+  payment_method: string;
+  order_status?: string;
+  outlets?: { order_tracking_enabled?: boolean } | null;
+};
+
+/** An API without the flag keeps every step. */
+export const isTracked = (order?: Pick<Order, 'outlets'>) => order?.outlets?.order_tracking_enabled !== false;
 
 export const ORDER_STEPS = [
   { status: 'menunggu_konfirmasi', label: 'Konfirmasi' },
@@ -16,8 +24,12 @@ const NEXT: Record<string, { status: string; label: string }> = {
   sampai: { status: 'selesai', label: 'Selesaikan Pesanan' },
 };
 
-export const nextStatus = (order: Order) =>
-  order.is_cancelled ? null : (NEXT[order.order_status ?? ''] ?? null);
+export function nextStatus(order: Order) {
+  const next = order.is_cancelled ? null : (NEXT[order.order_status ?? ''] ?? null);
+  // Without tracking only two steps are left: accept a QR order, and finish a paid one.
+  if (!next || isTracked(order) || order.order_status === 'menunggu_konfirmasi') return next;
+  return order.payment_method === 'pending' ? null : NEXT.sampai;
+}
 
 export const orderStepIndex = (status?: string) =>
   ORDER_STEPS.findIndex((s) => s.status === status);

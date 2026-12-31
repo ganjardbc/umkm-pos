@@ -49,7 +49,7 @@
 
         <!-- Order Status Stepper -->
         <OrderStatusStepper
-          v-if="!transactionDetail.is_cancelled"
+          v-if="!transactionDetail.is_cancelled && isOrderTracked(transactionDetail)"
           :status="transactionDetail.order_status"
           :action-label="canAdvance ? nextStep?.label : undefined"
           @advance="onAdvanceStatus"
@@ -221,7 +221,7 @@
 
           <!-- Primary action: Bayar (when unpaid) or Cetak Struk (when paid) -->
           <div
-            v-if="!transactionDetail.is_cancelled && (showPrimaryPay || showPrimaryPrint)"
+            v-if="!transactionDetail.is_cancelled && (showPrimaryPay || showPrimaryPrint || showSummaryAdvance)"
             class="transaction-summary__actions"
           >
             <Button
@@ -238,6 +238,15 @@
               label="Cetak Struk"
               fluid
               @click="openPrintReceipt(transactionDetail)"
+            />
+            <!-- The stepper holds this button when the outlet tracks orders -->
+            <Button
+              v-if="showSummaryAdvance"
+              severity="success"
+              variant="outlined"
+              :label="nextStep?.label"
+              fluid
+              @click="onAdvanceStatus"
             />
           </div>
         </UiCard>
@@ -265,6 +274,8 @@
 
   <CancelReasonModal
     v-model:visibility="showCancelModal"
+      :outlet-id="transactionDetail?.outlet_id"
+      :payment-method="transactionDetail?.payment_method"
     @confirm="(payload) => cancelTransaction(cancelTargetId, payload)"
   />
 
@@ -282,6 +293,7 @@
     v-model:is-offline="paymentForm.is_offline"
     v-model:cash-amount="paymentForm.cash_amount"
     :total-amount="Number(transactionDetail?.total_amount || 0)"
+    pick-drawer
     @confirm="onPayTransaction"
   />
 </template>
@@ -294,7 +306,6 @@ import { getErrorMessage, getCurrency, formatDateTime, formatPrice } from '@umkm
 import { showConfirm, showToast } from '@umkm-pos/ui/helpers/toast';
 import { showLoading, hideLoading } from '@umkm-pos/ui/helpers/loading';
 import { isHasPermission } from '@/helpers/auth.ts';
-import { useShift } from '@/modules/shift/composables/useShift.ts';
 import {
   getDetailTransaction,
   postCancelTransaction,
@@ -307,12 +318,15 @@ import {
   formatTransactionCode,
   getOrderSourceLabel,
   getPaymentMethodLabel,
+  isOrderTracked,
   nextOrderStatus,
   orderStatusSeverity,
 } from '@/modules/transaction/helpers/order.ts';
 import OrderStatusStepper from '@/modules/transaction/components/OrderStatusStepper.vue';
 import ReceiptModal from '@/modules/transaction/components/ReceiptModal.vue';
+import { withCashierHint } from '@/modules/cash-session/services/constants.ts';
 import CancelReasonModal from '@/modules/transaction/components/CancelReasonModal.vue';
+import { useCashSession } from '@/modules/cash-session/composables/useCashSession.ts';
 import PaymentModal from '@/modules/transaction/components/PaymentModal.vue';
 
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
@@ -320,7 +334,6 @@ import UiLoading from '@umkm-pos/ui/components/UiLoading.vue';
 import Tag from 'primevue/tag';
 import Button from 'primevue/button';
 
-const { currentShift } = useShift();
 const route = useRoute();
 const router = useRouter();
 const transactionID = computed(() => route.params.id as string);
@@ -340,6 +353,7 @@ const isCanAddItems = computed(() => (
 
 const nextStep = computed(() => nextOrderStatus(transactionDetail.value));
 const canAdvance = computed(() => Boolean(isCanUpdateStatus.value && nextStep.value));
+const showSummaryAdvance = computed(() => canAdvance.value && !isOrderTracked(transactionDetail.value));
 const showPrimaryPay = computed(() => Boolean(isCanPay.value && transactionDetail.value?.payment_method === 'pending'));
 const showPrimaryPrint = computed(() => Boolean(isCanPrint.value && transactionDetail.value?.payment_method !== 'pending'));
 
@@ -381,7 +395,7 @@ const fetchDetail = async () => {
 // Actions
 const cancelTransaction = async (
   id: string,
-  payload: { reason: string; approver_pin?: string },
+  payload: { reason: string; approver_pin?: string; refund_wallet_id?: string },
 ) => {
   try {
     showLoading();
@@ -400,7 +414,7 @@ const cancelTransaction = async (
     showToast({
       type: 'error',
       title: 'Gagal',
-      message: getErrorMessage(error) || 'Terjadi kesalahan.',
+      message: withCashierHint(getErrorMessage(error) || 'Terjadi kesalahan.'),
     });
   } finally {
     hideLoading();
@@ -457,6 +471,7 @@ const onAdvanceStatus = () => {
 };
 
 // Pay (independent of order status)
+const { drawerId } = useCashSession();
 const showPaymentModal = ref(false);
 const paymentForm = ref({
   payment_method: 'cash',
@@ -480,13 +495,13 @@ const onPayTransaction = async () => {
     const payload: any = {
       payment_method: paymentForm.value.payment_method,
       is_offline: paymentForm.value.is_offline,
+      cash_wallet_id: drawerId.value || undefined,
       cash_received: paymentForm.value.payment_method === 'cash' ? paymentForm.value.cash_amount : undefined,
       change_amount: paymentForm.value.payment_method === 'cash'
         ? Math.max(0, paymentForm.value.cash_amount - Number(transactionDetail.value?.total_amount || 0))
         : undefined,
     };
 
-    payload.shift_id = currentShift.id || undefined;
     const response = await patchTransactionPay(transactionID.value, payload);
     if (response.data) {
       showToast({
@@ -502,7 +517,7 @@ const onPayTransaction = async () => {
     showToast({
       type: 'error',
       title: 'Gagal',
-      message: getErrorMessage(error) || 'Gagal memproses pembayaran.',
+      message: withCashierHint(getErrorMessage(error) || 'Gagal memproses pembayaran.'),
     });
   } finally {
     hideLoading();

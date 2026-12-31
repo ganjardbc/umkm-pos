@@ -14,7 +14,6 @@
       </Message>
 
       <div
-        ref="qrCardRef"
         class="mx-auto max-w-md rounded-md bg-linear-to-b from-primary-50 via-white to-stone-50 p-6 shadow-sm ring-1 ring-primary-100"
       >
         <div class="text-center space-y-2">
@@ -82,8 +81,9 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
-import html2canvas from 'html2canvas';
 import QRCode from 'qrcode';
+import { showToast } from '@umkm-pos/ui/helpers/toast';
+import { downloadQrPoster } from '@/modules/outlet/utils/qrPoster.ts';
 
 const props = defineProps<{
   outlet: any;
@@ -99,7 +99,6 @@ const visible = computed({
   set: (val: boolean) => emit('update:visible', val),
 });
 
-const qrCardRef = ref<HTMLElement | null>(null);
 const qrCodeDataUrl = ref('');
 
 const customerCatalogUrl = computed(() => {
@@ -124,23 +123,19 @@ const generateQrCode = async () => {
 };
 
 const downloadQrCard = async () => {
-  if (!qrCardRef.value || !props.outlet) return;
+  if (!qrCodeDataUrl.value || !props.outlet) return;
   try {
-    const canvas = await html2canvas(qrCardRef.value, {
-      backgroundColor: '#ffffff',
-      scale: 2,
-      useCORS: true,
-      logging: false,
-      allowTaint: true,
-    });
-    const link = document.createElement('a');
-    link.href = canvas.toDataURL('image/png');
-    link.download = `outlet-qr-${props.outlet.slug}.png`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    await downloadQrPoster(
+      {
+        name: props.outlet.name,
+        secret: props.outlet.guest_session_secret,
+        url: customerCatalogUrl.value,
+        qr: qrCodeDataUrl.value,
+      },
+      `outlet-qr-${props.outlet.slug || props.outlet.id}.png`,
+    );
   } catch {
-    // silent
+    showToast({ type: 'error', title: 'Gagal mengunduh', message: 'Tidak dapat menyimpan gambar QR.' });
   }
 };
 

@@ -13,21 +13,18 @@ import { Icon, type IconName } from '../../../components/Icon';
 import { Loading } from '../../../components/Loading';
 import { LoadingOverlay } from '../../../components/LoadingOverlay';
 import { Screen } from '../../../components/Screen';
-import { Sheet } from '../../../components/Sheet';
 import { Tag } from '../../../components/Tag';
 import { useAuth } from '../../../helpers/auth';
-import { dateTime, money, rupiah } from '../../../helpers/format';
-import { toNumber } from '../../../helpers/number';
+import { dateTime, rupiah } from '../../../helpers/format';
 import { useFocusEffect } from '../../../helpers/useFocusEffect';
 import { colors, font, radius, tags } from '../../../styles/theme';
-import { PaymentForm } from '../../cashier/components/PaymentForm';
-import { type PaymentMethod } from '../../cashier/helpers/cart';
 import { SELL } from '../../cashier/services/rbac';
 import { useCart } from '../../cashier/stores/cart-context';
 import { CancelForm } from '../components/CancelForm';
 import { OrderStatusStepper } from '../components/OrderStatusStepper';
+import { PayOrderSheet } from '../components/PayOrderSheet';
 import { ReceiptActions } from '../components/ReceiptActions';
-import { canAddItems, canPay, nextStatus, orderStatusSeverity } from '../helpers/order';
+import { canAddItems, canPay, isTracked, nextStatus, orderStatusSeverity } from '../helpers/order';
 import { CANCEL, PRINT, UPDATE_STATUS } from '../services/rbac';
 import { STATUS } from '../services/status-labels';
 import { PAYMENT_LABELS, type Sale } from '../utils/receipt';
@@ -37,6 +34,7 @@ type Detail = Sale & {
   is_cancelled?: boolean;
   cancel_reason?: string | null;
   order_status?: string;
+  outlets?: { order_tracking_enabled?: boolean } | null;
   cashier?: { name?: string } | null;
   store_tables?: { name: string } | null;
   customer_name_snapshot?: string | null;
@@ -65,9 +63,6 @@ export default function TransactionDetail() {
   const [actionError, setActionError] = useState('');
   const [busy, setBusy] = useState(false);
   const [panel, setPanel] = useState<'pay' | 'cancel' | null>(null);
-  const [method, setMethod] = useState<PaymentMethod>('cash');
-  const [cash, setCash] = useState('');
-  const [isOffline, setIsOffline] = useState(true);
   const can = (code: string) => !!outlet?.permissions.includes(code);
 
   const load = async () => {
@@ -86,7 +81,7 @@ export default function TransactionDetail() {
     }, [id]),
   );
 
-  // Pay and cancel are not safe to repeat: whatever happened, show what the server holds now.
+  // Cancel and status changes are not safe to repeat: whatever happened, show what the server holds now.
   const act = async (send: () => Promise<unknown>) => {
     setBusy(true);
     setActionError('');
@@ -137,24 +132,6 @@ export default function TransactionDetail() {
       ? tags.warn.fg
       : colors.success;
 
-  const payNow = () =>
-    act(async () => {
-      // Cash has to land in the open shift when the outlet uses shifts; the API checks it.
-      const shiftId = await request<{ data: { id: string }[] }>(`/shifts?outlet_id=${outlet.id}&status=open&limit=1`)
-        .then((page) => page.data[0]?.id)
-        .catch(() => undefined);
-      const received = toNumber(cash);
-      await request(`/transactions/${sale.id}/pay`, {
-        method: 'PATCH',
-        body: {
-          payment_method: method,
-          is_offline: isOffline,
-          shift_id: shiftId,
-          ...(method === 'cash' && { cash_received: received, change_amount: money(received - total) }),
-        },
-      });
-    });
-
   const advance = () => {
     if (!next) return;
     const run = () => act(() => request(`/transactions/${sale.id}/status`, { method: 'PATCH', body: { order_status: next.status } }));
@@ -191,12 +168,7 @@ export default function TransactionDetail() {
       <Button
         title="Bayar Sekarang"
         disabled={busy}
-        onPress={() => {
-          setCash('');
-          // Paying overwrites the mark, so start from what the order already has.
-          setIsOffline(!!sale.is_offline);
-          setPanel('pay');
-        }}
+        onPress={() => setPanel('pay')}
         style={styles.flexBtn}
       />
     </View>
@@ -256,7 +228,7 @@ export default function TransactionDetail() {
           />
         )}
 
-        {!sale.is_cancelled && (
+        {!sale.is_cancelled && isTracked(sale) && (
           <OrderStatusStepper
             status={sale.order_status}
             action={allowAdvance ? { label: next.label, disabled: busy, onPress: advance } : undefined}
@@ -334,6 +306,9 @@ export default function TransactionDetail() {
           </Card>
         </View>
 
+        {/* Without tracking there is no stepper to hold the button. */}
+        {!isTracked(sale) && allowAdvance && <Button title={next.label} disabled={busy} onPress={advance} />}
+
         {/* Destructive Cancel Action safely in scroll body */}
         {!sale.is_cancelled && can(CANCEL) && (
           <View style={styles.dangerSection}>
@@ -352,43 +327,21 @@ export default function TransactionDetail() {
 
       {/* Payment Modal Sheet */}
       {panel === 'pay' && canPay(sale) && (
-        <Sheet
-          title="Bayar Pesanan"
-          subtitle={code}
-          busy={busy}
-          busyLabel="Memproses..."
+        <PayOrderSheet
+          sale={sale}
           onClose={() => setPanel(null)}
-          footer={
-            <View style={styles.footerRow}>
-              <Button title="Batal" variant="secondary" disabled={busy} onPress={() => setPanel(null)} style={styles.flexBtn} />
-              <Button
-                title={busy ? 'Memproses...' : 'Konfirmasi Bayar'}
-                disabled={busy || (method === 'cash' && toNumber(cash) < total)}
-                onPress={payNow}
-                style={styles.flexBtn}
-              />
-            </View>
-          }
-        >
-          <PaymentForm
-            method={method}
-            setMethod={setMethod}
-            cash={cash}
-            setCash={setCash}
-            canDiscount={false}
-            discount={null}
-            setDiscount={() => {}}
-            sums={{ subtotal: total, discount: 0, total }}
-            isOffline={isOffline}
-            setIsOffline={setIsOffline}
-          />
-        </Sheet>
+          onSettled={(paid) => {
+            if (paid) setPanel(null);
+            load();
+          }}
+        />
       )}
 
       {/* Cancel Modal Sheet */}
       {panel === 'cancel' && !sale.is_cancelled && (
         <CancelForm
           code={code}
+          paymentMethod={sale.payment_method}
           busy={busy}
           onClose={() => setPanel(null)}
           onSubmit={(body) => act(() => request(`/transactions/${sale.id}/cancel`, { method: 'POST', body }))}

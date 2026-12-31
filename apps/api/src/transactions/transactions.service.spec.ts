@@ -10,7 +10,9 @@ import { TransactionsService } from './transactions.service';
 import { PrismaService } from '../database/prisma.service';
 import { ValidationPipe } from '../common/pipes/validation.pipe';
 import { PayTransactionDto } from './dto/pay-transaction.dto';
-import { ShiftsService } from '../shifts/shifts.service';
+import { WalletsService } from '../wallets/wallets.service';
+
+jest.mock('../common/utils/lock-products');
 
 describe('TransactionsService', () => {
   let service: TransactionsService;
@@ -43,10 +45,6 @@ describe('TransactionsService', () => {
     users: {
       findMany: jest.fn(),
     },
-    shifts: {
-      findUnique: jest.fn(),
-      findFirst: jest.fn(),
-    },
     customers: {
       findFirst: jest.fn(),
     },
@@ -59,13 +57,18 @@ describe('TransactionsService', () => {
     inventory_movements: {
       create: jest.fn(),
     },
+    outlet_payment_wallets: {
+      findFirst: jest.fn(),
+    },
+    wallets: {
+      findMany: jest.fn(),
+    },
     $transaction: jest.fn(),
   };
 
-  const mockShiftsService = {
-    validateShiftOpen: jest.fn(),
-    isActiveParticipant: jest.fn(),
-    isShiftRequired: jest.fn(),
+  const mockWallets = {
+    lockOpenSession: jest.fn(),
+    recordEntry: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -77,15 +80,20 @@ describe('TransactionsService', () => {
           useValue: mockPrisma,
         },
         {
-          provide: ShiftsService,
-          useValue: mockShiftsService,
+          provide: WalletsService,
+          useValue: mockWallets,
         },
       ],
     }).compile();
 
     service = module.get<TransactionsService>(TransactionsService);
     jest.clearAllMocks();
-    mockShiftsService.isShiftRequired.mockResolvedValue(true);
+    mockPrisma.outlet_payment_wallets.findFirst.mockImplementation(
+      async ({ where }: any) => ({
+        wallet_id: where.payment_method === 'cash' ? 'drawer-1' : 'bank-1',
+      }),
+    );
+    mockPrisma.wallets.findMany.mockResolvedValue([{ id: 'drawer-1' }]);
     mockPrisma.user_roles.findMany.mockResolvedValue([
       {
         user_id: 'user-1',
@@ -98,11 +106,6 @@ describe('TransactionsService', () => {
   describe('create', () => {
     const merchantId = 'merchant-1';
     const userId = 'user-1';
-
-    beforeEach(() => {
-      // these tests cover inventory, not shifts
-      mockShiftsService.isShiftRequired.mockResolvedValue(false);
-    });
 
     it('should reject sale when outlet inventory is insufficient even if legacy product stock is high', async () => {
       mockPrisma.outlets.findFirst.mockResolvedValue({
@@ -242,7 +245,6 @@ describe('TransactionsService', () => {
 
     beforeEach(() => {
       mockPrisma.transactions.findFirst.mockReset();
-      mockShiftsService.isShiftRequired.mockResolvedValue(false);
     });
 
     it('returns the existing transaction on a resend, without selling again', async () => {
@@ -262,7 +264,7 @@ describe('TransactionsService', () => {
     });
 
     const failCreate = (error: unknown) =>
-      mockShiftsService.isShiftRequired.mockRejectedValue(error);
+      mockPrisma.outlets.findFirst.mockRejectedValue(error);
 
     it('returns the winner when a concurrent request committed first', async () => {
       failCreate({ code: 'P2002' });
@@ -306,8 +308,9 @@ describe('TransactionsService', () => {
 
       mockPrisma.$transaction.mockImplementation(async (callback: any) => {
         const tx = {
+          wallet_entries: { findFirst: jest.fn().mockResolvedValue(null) },
           transactions: {
-            update: jest.fn().mockResolvedValue({ id: 'tx-1' }),
+            updateMany: jest.fn().mockResolvedValue({ count: 1 }),
           },
           outlet_product_inventory: {
             update: jest.fn().mockResolvedValue({}),
@@ -319,7 +322,7 @@ describe('TransactionsService', () => {
 
         const result = await callback(tx);
 
-        expect(tx.transactions.update).toHaveBeenCalledWith(
+        expect(tx.transactions.updateMany).toHaveBeenCalledWith(
           expect.objectContaining({
             data: expect.objectContaining({
               is_cancelled: true,
@@ -408,9 +411,9 @@ describe('TransactionsService', () => {
       mockPrisma.$transaction.mockImplementation(async (cb: any) =>
         cb({
           transactions: {
-            update: jest.fn(async ({ data }) => {
+            updateMany: jest.fn(async ({ data }) => {
               updates.push(data);
-              return { id: 'tx-1' };
+              return { count: 1 };
             }),
           },
         }),
@@ -516,7 +519,6 @@ describe('TransactionsService', () => {
     ];
 
     const setup = () => {
-      mockShiftsService.isShiftRequired.mockResolvedValue(false);
       mockPrisma.outlets.findFirst.mockResolvedValue({ id: 'outlet-1' });
       mockPrisma.products.findMany.mockResolvedValue([
         { id: 'product-1', name: 'Kopi', price: 10000, is_active: true },
@@ -540,7 +542,9 @@ describe('TransactionsService', () => {
               items.push(...data);
             }),
           },
-          outlet_product_inventory: { update: jest.fn() },
+          outlet_product_inventory: {
+            update: jest.fn().mockResolvedValue({ stock_qty: 9 }),
+          },
           inventory_movements: { create: jest.fn() },
         }),
       );
@@ -619,13 +623,13 @@ describe('TransactionsService', () => {
 
     it('pay-later reuses the stored snapshot even if the option was removed since', async () => {
       setup();
-      mockShiftsService.isShiftRequired.mockResolvedValue(false);
       mockPrisma.product_option_groups.findMany.mockResolvedValue([]);
       mockPrisma.transactions.findFirst.mockResolvedValue({
         id: 'tx-1',
         outlet_id: 'outlet-1',
         is_cancelled: false,
         payment_method: 'pending',
+        total_amount: '15000.00',
         transaction_items: [
           {
             product_id: 'product-1',
@@ -644,7 +648,9 @@ describe('TransactionsService', () => {
       mockPrisma.$transaction.mockImplementation(async (cb: any) =>
         cb({
           transactions: { updateMany: jest.fn(async () => ({ count: 1 })) },
-          outlet_product_inventory: { update: jest.fn() },
+          outlet_product_inventory: {
+            update: jest.fn().mockResolvedValue({ stock_qty: 9 }),
+          },
           inventory_movements: { create: jest.fn() },
         }),
       );
@@ -665,7 +671,6 @@ describe('TransactionsService', () => {
     const userId = 'user-1';
 
     const setup = (customer: any) => {
-      mockShiftsService.isShiftRequired.mockResolvedValue(false);
       mockPrisma.outlets.findFirst.mockResolvedValue({ id: 'outlet-1' });
       mockPrisma.products.findMany.mockResolvedValue([
         { id: 'product-1', name: 'P', price: 10000, is_active: true },
@@ -684,7 +689,9 @@ describe('TransactionsService', () => {
             }),
           },
           transaction_items: { createMany: jest.fn() },
-          outlet_product_inventory: { update: jest.fn() },
+          outlet_product_inventory: {
+            update: jest.fn().mockResolvedValue({ stock_qty: 9 }),
+          },
           inventory_movements: { create: jest.fn() },
         }),
       );
@@ -739,100 +746,127 @@ describe('TransactionsService', () => {
     });
   });
 
-  describe('cash refund on cancel', () => {
+  describe('refund on cancel', () => {
     const merchantId = 'merchant-1';
-    const userId = 'mgr-1';
+    const userId = 'user-1';
 
-    const setup = (
-      tx: any,
-      paid: { status: string } | null,
-      open: any = null,
-    ) => {
+    const setup = ({
+      sale = { wallet_id: 'drawer-1', amount: 30000 } as any,
+      method = 'cash',
+      session = 'session-1' as string | null,
+      claimed = 1,
+      active = true,
+    } = {}) => {
+      mockPrisma.role_permissions.count.mockResolvedValue(1);
       mockPrisma.outlets.findMany.mockResolvedValue([{ id: 'outlet-1' }]);
-      mockPrisma.role_permissions.count.mockResolvedValue(1); // approver
       mockPrisma.transactions.findFirst.mockResolvedValue({
         id: 'abcdef12-0000',
         outlet_id: 'outlet-1',
         is_cancelled: false,
-        payment_method: 'cash',
-        paid_shift_id: 'shift-old',
-        total_amount: '45000.00',
+        payment_method: method,
         transaction_items: [],
-        ...tx,
       });
-      mockPrisma.shifts.findUnique.mockResolvedValue(paid);
-      mockPrisma.shifts.findFirst.mockResolvedValue(open);
-      const entries: any[] = [];
-      const audits: any[] = [];
+      mockWallets.lockOpenSession.mockResolvedValue(session);
+      const wallets: Record<string, string> = {
+        'drawer-1': 'cash',
+        'bank-1': 'bank',
+      };
       mockPrisma.$transaction.mockImplementation(async (cb: any) =>
         cb({
-          transactions: { update: jest.fn(async () => ({ id: 'tx' })) },
-          shift_cash_entries: {
-            create: jest.fn(async ({ data }) => {
-              entries.push(data);
-              return { id: 'entry-1' };
-            }),
+          wallet_entries: { findFirst: jest.fn().mockResolvedValue(sale) },
+          wallets: {
+            findFirst: jest.fn(async ({ where }: any) =>
+              wallets[where.id]
+                ? { id: where.id, type: wallets[where.id], is_active: active }
+                : null,
+            ),
           },
-          shift_audit_logs: {
-            create: jest.fn(async ({ data }) => audits.push(data)),
+          outlets: {
+            findFirst: jest
+              .fn()
+              .mockResolvedValue({ cash_session_required: true }),
+          },
+          transactions: {
+            updateMany: jest.fn().mockResolvedValue({ count: claimed }),
           },
         }),
       );
-      return { entries, audits };
     };
 
-    const cancel = () =>
+    const cancel = (refund_wallet_id?: string) =>
       service.cancel('abcdef12-0000', merchantId, userId, {
-        reason: 'pelanggan batal',
+        reason: 'salah input',
+        refund_wallet_id,
       });
 
-    it('books the refund as cash out in the open shift when the sale is from a closed shift', async () => {
-      const { entries, audits } = setup(
-        {},
-        { status: 'closed' },
-        { id: 'shift-now' },
+    const refund = (walletId: string) =>
+      expect.objectContaining({
+        walletId,
+        direction: 'out',
+        amount: 30000,
+        category: 'refund',
+        transactionId: 'abcdef12-0000',
+      });
+
+    it('pays back from the wallet that received the sale', async () => {
+      setup();
+      await cancel();
+      expect(mockWallets.recordEntry).toHaveBeenCalledWith(
+        expect.anything(),
+        refund('drawer-1'),
       );
-      await cancel();
-      expect(entries).toEqual([
-        {
-          shift_id: 'shift-now',
-          type: 'out',
-          amount: 45000,
-          reason: 'Refund #ABCDEF12: pelanggan batal',
-          created_by: userId,
-        },
-      ]);
-      expect(audits[0]).toMatchObject({
-        shift_id: 'shift-now',
-        action: 'cash_entry_added',
-        action_details: {
-          refund_of_transaction: 'abcdef12-0000',
-          amount: 45000,
-        },
+    });
+
+    it('asks for another wallet when the original one is inactive', async () => {
+      setup({ active: false });
+      await expect(cancel()).rejects.toThrow('Pilih wallet lain');
+      expect(mockWallets.recordEntry).not.toHaveBeenCalled();
+    });
+
+    it('lets a QRIS sale be paid back in cash', async () => {
+      setup({ sale: { wallet_id: 'bank-1', amount: 30000 }, method: 'qris' });
+      await cancel('drawer-1');
+      expect(mockWallets.recordEntry).toHaveBeenCalledWith(
+        expect.anything(),
+        refund('drawer-1'),
+      );
+    });
+
+    it('pays back a QRIS sale from the bank without an open drawer', async () => {
+      setup({
+        sale: { wallet_id: 'bank-1', amount: 30000 },
+        method: 'qris',
+        session: null,
       });
+      await cancel();
+      expect(mockWallets.recordEntry).toHaveBeenCalledWith(
+        expect.anything(),
+        refund('bank-1'),
+      );
     });
 
-    it('adds nothing when the sale is still in its own open shift (it just drops out of the total)', async () => {
-      const { entries } = setup({}, { status: 'open' });
-      await cancel();
-      expect(entries).toHaveLength(0);
-      expect(mockPrisma.shifts.findFirst).not.toHaveBeenCalled();
+    it('refuses a cash refund while the drawer is closed', async () => {
+      setup({ session: null });
+      await expect(cancel()).rejects.toThrow('Kasir belum dibuka');
+      expect(mockWallets.recordEntry).not.toHaveBeenCalled();
     });
 
-    it('refuses to refund an old cash sale when no shift is open', async () => {
-      setup({}, { status: 'closed' }, null);
-      await expect(cancel()).rejects.toThrow(/Open a shift first/);
-      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+    it('refuses a wallet of another merchant', async () => {
+      setup();
+      await expect(cancel('someone-else')).rejects.toThrow(NotFoundException);
+      expect(mockWallets.recordEntry).not.toHaveBeenCalled();
     });
 
-    it('ignores non-cash sales and sales without a paid shift', async () => {
-      const a = setup({ payment_method: 'qris' }, { status: 'closed' });
+    it('writes nothing for an unpaid order', async () => {
+      setup({ method: 'pending' });
       await cancel();
-      expect(a.entries).toHaveLength(0);
-      const b = setup({ paid_shift_id: null }, { status: 'closed' });
-      await cancel();
-      expect(b.entries).toHaveLength(0);
-      expect(mockPrisma.shifts.findUnique).not.toHaveBeenCalled();
+      expect(mockWallets.recordEntry).not.toHaveBeenCalled();
+    });
+
+    it('writes nothing when the transaction changed meanwhile', async () => {
+      setup({ claimed: 0 });
+      await expect(cancel()).rejects.toThrow(ConflictException);
+      expect(mockWallets.recordEntry).not.toHaveBeenCalled();
     });
   });
 
@@ -851,7 +885,6 @@ describe('TransactionsService', () => {
       mockPrisma.outlet_product_inventory.findMany.mockResolvedValue([
         { outlet_id: 'outlet-1', product_id: 'product-1', stock_qty: 10 },
       ]);
-      mockShiftsService.isShiftRequired.mockResolvedValue(false);
       mockPrisma.role_permissions.count.mockResolvedValue(canDiscount ? 1 : 0);
       const created: any[] = [];
       mockPrisma.$transaction.mockImplementation(async (cb: any) =>
@@ -863,7 +896,9 @@ describe('TransactionsService', () => {
             }),
           },
           transaction_items: { createMany: jest.fn() },
-          outlet_product_inventory: { update: jest.fn() },
+          outlet_product_inventory: {
+            update: jest.fn().mockResolvedValue({ stock_qty: 9 }),
+          },
           inventory_movements: { create: jest.fn() },
         }),
       );
@@ -944,16 +979,54 @@ describe('TransactionsService', () => {
       ).rejects.toThrow(ForbiddenException);
     });
 
-    it('rejects a discount on a pay-later order', async () => {
-      setup();
-      await expect(
-        create({
-          pay_now: false,
-          discount_type: 'percent',
-          discount_value: 10,
-        }),
-      ).rejects.toThrow(BadRequestException);
+    it('keeps the discount on a pay-later order', async () => {
+      const created = setup();
+      await create({
+        pay_now: false,
+        discount_type: 'percent',
+        discount_value: 10,
+      });
+      expect(created[0]).toMatchObject({
+        payment_method: 'pending',
+        total_amount: 9000,
+        discount_amount: 1000,
+      });
     });
+
+    it.each([
+      ['percent', 10, 9000, 1000],
+      ['amount', 1000, 10000, 0],
+      [null, null, 10000, 0],
+    ])(
+      'items added to an order with a %s discount',
+      async (discount_type, discount_value, total, discount) => {
+        setup();
+        mockPrisma.transactions.findFirst.mockResolvedValue({
+          id: 'tx-1',
+          outlet_id: 'outlet-1',
+          payment_method: 'pending',
+          discount_type,
+          discount_value,
+        });
+        const update = jest.fn().mockResolvedValue({ id: 'tx-1' });
+        mockPrisma.$transaction.mockImplementation(async (cb: any) =>
+          cb({
+            $queryRaw: jest.fn(),
+            transaction_items: { createMany: jest.fn() },
+            transactions: { update },
+          }),
+        );
+        await service.addItemsToCatalogOrder(
+          'tx-1',
+          [{ product_id: 'product-1', qty: 1 }] as any,
+          merchantId,
+        );
+        expect(update.mock.calls[0][0].data).toMatchObject({
+          total_amount: { increment: total },
+          discount_amount: { increment: discount },
+        });
+      },
+    );
 
     it('no discount keeps the old behaviour and skips the permission check', async () => {
       const created = setup(false);
@@ -967,14 +1040,15 @@ describe('TransactionsService', () => {
     });
   });
 
-  describe('shift cash tracking (paid_shift_id)', () => {
+  describe('money ledger and cash session', () => {
     const merchantId = 'merchant-1';
     const userId = 'user-1';
 
-    const setup = (shiftOk = true, participant = true) => {
+    const setup = ({ required = true, session = 'session-1' as any } = {}) => {
       mockPrisma.outlets.findFirst.mockResolvedValue({
         id: 'outlet-1',
         merchant_id: merchantId,
+        cash_session_required: required,
       });
       mockPrisma.products.findMany.mockResolvedValue([
         {
@@ -982,6 +1056,7 @@ describe('TransactionsService', () => {
           merchant_id: merchantId,
           name: 'P',
           price: 10000,
+          cost: '6000.00',
           stock_qty: 100,
           is_active: true,
         },
@@ -994,53 +1069,52 @@ describe('TransactionsService', () => {
           is_active: true,
         },
       ]);
-      if (shiftOk)
-        mockShiftsService.validateShiftOpen.mockResolvedValue(undefined);
-      else
-        mockShiftsService.validateShiftOpen.mockRejectedValue(
-          new BadRequestException('Shift is not available for transactions'),
-        );
-      mockShiftsService.isActiveParticipant.mockResolvedValue(participant);
+      mockWallets.lockOpenSession.mockResolvedValue(session);
       const created: any[] = [];
       const updated: any[] = [];
-      mockPrisma.$transaction.mockImplementation(async (cb: any) =>
-        cb({
-          transactions: {
-            create: jest.fn(async ({ data }) => {
-              created.push(data);
-              return { id: 'tx-1' };
-            }),
-            updateMany: jest.fn(async ({ data }) => {
-              updated.push(data);
-              return { count: 1 };
-            }),
-          },
-          transaction_items: { createMany: jest.fn() },
-          outlet_product_inventory: { update: jest.fn() },
-          inventory_movements: { create: jest.fn() },
-        }),
-      );
+      const items: any[] = [];
+      const stock = jest.fn().mockResolvedValue({ stock_qty: 9 });
+      const tx = {
+        cash_sessions: {
+          findFirst: jest.fn(async () => session && { id: session }),
+        },
+        transactions: {
+          create: jest.fn(async ({ data }) => {
+            created.push(data);
+            return { id: 'tx-1' };
+          }),
+          updateMany: jest.fn(async ({ data }) => {
+            updated.push(data);
+            return { count: 1 };
+          }),
+        },
+        transaction_items: {
+          createMany: jest.fn(async ({ data }) => items.push(...data)),
+        },
+        outlet_product_inventory: { update: stock },
+        inventory_movements: { create: jest.fn() },
+      };
+      mockPrisma.$transaction.mockImplementation(async (cb: any) => cb(tx));
       mockPrisma.transactions.findFirst.mockResolvedValue({
         id: 'tx-1',
         outlet_id: 'outlet-1',
         is_cancelled: false,
         payment_method: 'pending',
-        shift_id: 'shift-A',
+        total_amount: '10000.00',
         transaction_items: [{ product_id: 'product-1', qty: 1 }],
       });
-      return { created, updated };
+      return { created, updated, items, stock, tx };
     };
 
-    const create = (pay_now: boolean) =>
+    const create = (extra: object = {}) =>
       service.create(
         {
           outlet_id: 'outlet-1',
-          shift_id: 'shift-A',
           payment_method: 'cash',
-          pay_now,
           cash_received: 10000,
           change_amount: 0,
           items: [{ product_id: 'product-1', qty: 1 }],
+          ...extra,
         } as any,
         merchantId,
         userId,
@@ -1054,159 +1128,257 @@ describe('TransactionsService', () => {
         userId,
       );
 
-    // AC-6, AC-7
-    it('direct payment sets paid_shift_id to the creating shift', async () => {
-      const { created } = setup();
-      await create(true);
-      expect(created[0].shift_id).toBe('shift-A');
-      expect(created[0].paid_shift_id).toBe('shift-A');
-    });
+    const entry = () => mockWallets.recordEntry.mock.calls[0][1];
 
-    it('pay-later order leaves paid_shift_id empty', async () => {
-      const { created } = setup();
-      await create(false);
-      expect(created[0].shift_id).toBe('shift-A');
-      expect(created[0].paid_shift_id).toBeNull();
-    });
-
-    // AC-7
-    it('pay-later created in shift A paid cash in shift B goes to paid_shift_id B only', async () => {
-      const { updated } = setup();
-      await pay({ payment_method: 'cash', shift_id: 'shift-B' });
-      expect(mockShiftsService.validateShiftOpen).toHaveBeenCalledWith(
-        'shift-B',
-      );
-      expect(updated[0].paid_shift_id).toBe('shift-B');
-      expect(updated[0]).not.toHaveProperty('shift_id');
-    });
-
-    // AC-8
-    it('non-cash payment without shift_id is allowed and sets no paid shift', async () => {
-      const { updated } = setup();
-      await service.payTransaction(
-        'tx-1',
-        { payment_method: 'qris' },
-        merchantId,
-        userId,
-      );
-      expect(updated[0].payment_method).toBe('qris');
-      expect(updated[0].paid_shift_id).toBeNull();
-    });
-
-    it('a concurrent second pay gets 409 and does not touch stock', async () => {
+    it('pay-later charges the stored total, not the current product price', async () => {
       setup();
-      const inventory = jest.fn();
-      mockPrisma.$transaction.mockImplementation(async (cb: any) =>
-        cb({
-          transactions: { updateMany: jest.fn(async () => ({ count: 0 })) },
-          outlet_product_inventory: { update: inventory },
-        }),
+      mockPrisma.products.findMany.mockResolvedValue([
+        { id: 'product-1', name: 'P', price: 20000, is_active: true },
+      ]);
+      await expect(
+        pay({ payment_method: 'cash', cash_received: 9000 }),
+      ).rejects.toThrow('cash_received must be');
+      await pay({ payment_method: 'cash' });
+      expect(entry()).toMatchObject({ amount: 10000 });
+    });
+
+    it('books a POS cash sale into the drawer and the open session', async () => {
+      const { created, items } = setup();
+      await create();
+      expect(created[0]).toMatchObject({
+        cash_session_id: 'session-1',
+        cashier_id: userId,
+      });
+      expect(entry()).toMatchObject({
+        walletId: 'drawer-1',
+        category: 'penjualan',
+        direction: 'in',
+        amount: 10000,
+        transactionId: 'tx-1',
+      });
+      expect(items[0].cost_snapshot).toBe(6000);
+    });
+
+    it('books a non-cash sale into its mapped wallet, same session', async () => {
+      const { created } = setup();
+      await create({ payment_method: 'qris' });
+      expect(created[0].cash_session_id).toBe('session-1');
+      expect(entry().walletId).toBe('bank-1');
+    });
+
+    it('writes no entry for an unpaid order but still needs an open drawer', async () => {
+      const { created } = setup();
+      await create({ pay_now: false });
+      expect(created[0].cash_session_id).toBeNull();
+      expect(mockWallets.recordEntry).not.toHaveBeenCalled();
+    });
+
+    it.each([true, false])(
+      'rejects a sale while the drawer is closed (pay_now %s)',
+      async (pay_now) => {
+        const { created, stock } = setup({ session: null });
+        await expect(create({ pay_now })).rejects.toThrow('Kasir belum dibuka');
+        expect(created).toHaveLength(0);
+        expect(stock).not.toHaveBeenCalled();
+      },
+    );
+
+    it('rejects a payment method the outlet has no wallet for', async () => {
+      const { created } = setup();
+      mockPrisma.outlet_payment_wallets.findFirst.mockResolvedValue(null);
+      await expect(create({ payment_method: 'transfer' })).rejects.toThrow(
+        'not available',
       );
+      expect(created).toHaveLength(0);
+    });
+
+    describe('outlet without order tracking', () => {
+      const untracked = (transaction: object = {}) => {
+        const mocks = setup();
+        const outlet = {
+          id: 'outlet-1',
+          merchant_id: merchantId,
+          order_tracking_enabled: false,
+        };
+        mockPrisma.outlets.findFirst.mockResolvedValue(outlet);
+        mockPrisma.outlets.findMany.mockResolvedValue([{ id: 'outlet-1' }]);
+        mockPrisma.transactions.findFirst.mockResolvedValue({
+          id: 'tx-1',
+          outlet_id: 'outlet-1',
+          outlets: outlet,
+          is_cancelled: false,
+          payment_method: 'pending',
+          order_status: 'diterima',
+          total_amount: '10000.00',
+          transaction_items: [{ product_id: 'product-1', qty: 1 }],
+          ...transaction,
+        });
+        return mocks;
+      };
+      const setStatus = (order_status: string) =>
+        service.updateStatus('tx-1', { order_status }, merchantId, userId);
+
+      it('completes a sale paid at the cashier, keeps pay-later open', async () => {
+        const { created } = untracked();
+        await create();
+        await create({ pay_now: false });
+        expect(created[0].order_status).toBe('selesai');
+        expect(created[0].completed_at).toBeInstanceOf(Date);
+        expect(created[1]).toMatchObject({
+          order_status: 'diterima',
+          completed_at: null,
+        });
+      });
+
+      it('completes an unconfirmed QR order on payment and closes its session', async () => {
+        const { updated, tx } = untracked({
+          order_status: 'menunggu_konfirmasi',
+          customer_session_id: 'session-qr',
+        });
+        const update = jest.fn();
+        Object.assign(tx, { customer_sessions: { update } });
+        await pay({ payment_method: 'cash' });
+        expect(updated[0].order_status).toBe('selesai');
+        expect(updated[0].accepted_at).toBeInstanceOf(Date);
+        expect(update).toHaveBeenCalledWith(
+          expect.objectContaining({ where: { id: 'session-qr' } }),
+        );
+      });
+
+      it('refuses to close an unpaid order or to take a middle step', async () => {
+        untracked();
+        await expect(setStatus('selesai')).rejects.toThrow('Invalid status');
+        await expect(setStatus('diproses')).rejects.toThrow('Invalid status');
+      });
+
+      it('closes a paid order left in a middle step', async () => {
+        untracked({ order_status: 'diproses', payment_method: 'cash' });
+        await setStatus('selesai');
+        expect(mockPrisma.transactions.update).toHaveBeenCalled();
+      });
+    });
+
+    describe('with two drawers', () => {
+      const twoDrawers = (options = {}) => {
+        const mocks = setup(options);
+        mockPrisma.wallets.findMany.mockResolvedValue([
+          { id: 'drawer-1' },
+          { id: 'drawer-2' },
+        ]);
+        return mocks;
+      };
+
+      it.each(['cash', 'qris'])(
+        'refuses a %s sale or payment that names no drawer',
+        async (payment_method) => {
+          const { created, updated } = twoDrawers();
+          await expect(create({ payment_method })).rejects.toThrow(
+            'Pilih laci kasir',
+          );
+          await expect(pay({ payment_method })).rejects.toThrow(
+            'Pilih laci kasir',
+          );
+          expect([...created, ...updated]).toHaveLength(0);
+        },
+      );
+
+      it.each([
+        ['cash', 'drawer-2'],
+        ['qris', 'bank-1'],
+      ])(
+        'books %s into %s on the session of the named drawer',
+        async (payment_method, walletId) => {
+          const dto = { payment_method, cash_wallet_id: 'drawer-2' };
+          twoDrawers();
+          await create(dto);
+          await pay(dto);
+          expect(
+            mockWallets.recordEntry.mock.calls.map((call) => call[1].walletId),
+          ).toEqual([walletId, walletId]);
+          expect(
+            mockWallets.lockOpenSession.mock.calls.map((call) => call[1]),
+          ).toEqual(['drawer-2', 'drawer-2']);
+        },
+      );
+
+      it('refuses a drawer that is not an active one of this outlet', async () => {
+        const { created } = twoDrawers();
+        await expect(create({ cash_wallet_id: 'drawer-9' })).rejects.toThrow(
+          'Laci kasir tidak tersedia',
+        );
+        expect(created).toHaveLength(0);
+      });
+
+      it('takes an unpaid order without a drawer', async () => {
+        const { created } = twoDrawers();
+        await create({ pay_now: false });
+        expect(created).toHaveLength(1);
+        expect(mockWallets.lockOpenSession).not.toHaveBeenCalled();
+      });
+    });
+
+    it('sells without a session when the outlet does not use them', async () => {
+      const { created } = setup({ required: false });
+      await create();
+      expect(created[0].cash_session_id).toBeNull();
+      expect(entry().walletId).toBe('drawer-1');
+      expect(mockWallets.lockOpenSession).not.toHaveBeenCalled();
+    });
+
+    it('a pay-later order joins the session that is open when it is paid', async () => {
+      const { updated } = setup({ session: 'session-2' });
+      await pay({ payment_method: 'cash' });
+      expect(updated[0].cash_session_id).toBe('session-2');
+      expect(entry().amount).toBe(10000);
+    });
+
+    it('rejects a pay-later cash payment while the drawer is closed', async () => {
+      const { updated } = setup({ session: null });
+      await expect(pay({ payment_method: 'cash' })).rejects.toThrow(
+        'Kasir belum dibuka',
+      );
+      expect(updated).toHaveLength(0);
+    });
+
+    it('takes a non-cash payment while the drawer is closed', async () => {
+      const { updated } = setup({ session: null });
+      await pay({ payment_method: 'qris' });
+      expect(updated[0]).toMatchObject({
+        payment_method: 'qris',
+        cash_session_id: null,
+      });
+    });
+
+    it('a concurrent second pay gets 409 and books nothing', async () => {
+      const { stock, tx } = setup();
+      tx.transactions.updateMany.mockResolvedValue({ count: 0 });
       await expect(pay({ payment_method: 'qris' })).rejects.toThrow(
         ConflictException,
       );
-      expect(inventory).not.toHaveBeenCalled();
+      expect(mockWallets.recordEntry).not.toHaveBeenCalled();
+      expect(stock).not.toHaveBeenCalled();
     });
 
-    // AC-9
-    it('rejects cash payment without shift_id', async () => {
-      const { updated } = setup();
-      await expect(pay({ payment_method: 'cash' })).rejects.toThrow(
-        BadRequestException,
-      );
-      expect(updated).toHaveLength(0);
+    it('a stock failure aborts the database transaction holding the entry', async () => {
+      const { stock } = setup();
+      stock.mockRejectedValue(new Error('stock'));
+      await expect(create()).rejects.toThrow('stock');
     });
 
-    it('rejects cash payment when shift is not open', async () => {
-      const { updated } = setup(false);
+    it('refuses a sale whose stock was taken by another one meanwhile', async () => {
+      const { stock } = setup();
+      stock.mockResolvedValue({ stock_qty: -1 });
+      await expect(create()).rejects.toThrow('Available: 0, Requested: 1');
+    });
+
+    it('rejects shift_id from an outdated client', async () => {
+      const pipe = new ValidationPipe();
       await expect(
-        pay({ payment_method: 'cash', shift_id: 'shift-B' }),
-      ).rejects.toThrow(BadRequestException);
-      expect(updated).toHaveLength(0);
-    });
-
-    it('rejects cash payment by a non-participant', async () => {
-      const { updated } = setup(true, false);
-      await expect(
-        pay({ payment_method: 'cash', shift_id: 'shift-B' }),
-      ).rejects.toThrow(ForbiddenException);
-      expect(updated).toHaveLength(0);
-    });
-
-    // AC-5, AC-14
-    it('shift off: POS sale without shift_id is saved with null shift and stock decremented', async () => {
-      const { created } = setup();
-      mockShiftsService.isShiftRequired.mockResolvedValue(false);
-      await service.create(
-        {
-          outlet_id: 'outlet-1',
-          payment_method: 'cash',
-          cash_received: 10000,
-          change_amount: 0,
-          items: [{ product_id: 'product-1', qty: 1 }],
-        } as any,
-        merchantId,
-        userId,
-      );
-      expect(created[0].shift_id).toBeNull();
-      expect(created[0].paid_shift_id).toBeNull();
-      expect(mockShiftsService.validateShiftOpen).not.toHaveBeenCalled();
-      expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
-    });
-
-    it('shift off: a client-sent shift_id is ignored and stored null', async () => {
-      const { created } = setup();
-      mockShiftsService.isShiftRequired.mockResolvedValue(false);
-      await create(true);
-      expect(created[0].shift_id).toBeNull();
-      expect(created[0].paid_shift_id).toBeNull();
-      expect(mockShiftsService.validateShiftOpen).not.toHaveBeenCalled();
-    });
-
-    // AC-6
-    it('shift on: POS sale without shift_id is rejected with 400, no transaction, no stock change', async () => {
-      const { created } = setup();
-      await expect(
-        service.create(
-          {
-            outlet_id: 'outlet-1',
-            payment_method: 'cash',
-            cash_received: 10000,
-            change_amount: 0,
-            items: [{ product_id: 'product-1', qty: 1 }],
-          } as any,
-          merchantId,
-          userId,
+        pipe.transform(
+          { payment_method: 'cash', shift_id: 'x' },
+          { type: 'body', metatype: PayTransactionDto },
         ),
       ).rejects.toThrow(BadRequestException);
-      expect(created).toHaveLength(0);
-      expect(mockPrisma.$transaction).not.toHaveBeenCalled();
-    });
-
-    // AC-7
-    it('shift off: pay-later cash payment without shift is accepted with empty paid_shift_id', async () => {
-      const { updated } = setup();
-      mockShiftsService.isShiftRequired.mockResolvedValue(false);
-      await pay({ payment_method: 'cash' });
-      expect(updated[0].payment_method).toBe('cash');
-      expect(updated[0].paid_shift_id).toBeNull();
-      expect(mockShiftsService.validateShiftOpen).not.toHaveBeenCalled();
-    });
-
-    it('DTO requires a UUID shift_id when present (presence for cash is enforced by the service)', async () => {
-      const pipe = new ValidationPipe();
-      const v = (b: any) =>
-        pipe.transform(b, { type: 'body', metatype: PayTransactionDto });
-      await expect(
-        v({ payment_method: 'cash', shift_id: 'not-a-uuid' }),
-      ).rejects.toThrow(BadRequestException);
-      await expect(v({ payment_method: 'qris' })).resolves.toBeDefined();
-      await expect(
-        v({
-          payment_method: 'cash',
-          shift_id: '550e8400-e29b-41d4-a716-446655440021',
-        }),
-      ).resolves.toBeDefined();
     });
   });
 

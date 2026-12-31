@@ -1,5 +1,53 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Theme colors, not @utility: only these support opacity modifiers such as bg-primary-900/40. */
+@theme inline {
+  --color-primary-25: var(--primary-25);
+  --color-primary-50: var(--primary-50);
+  --color-primary-100: var(--primary-100);
+  --color-primary-200: var(--primary-200);
+  --color-primary-300: var(--primary-300);
+  --color-primary-400: var(--primary-400);
+  --color-primary-500: var(--primary-500);
+  --color-primary-600: var(--primary-600);
+  --color-primary-700: var(--primary-700);
+  --color-primary-800: var(--primary-800);
+  --color-primary-900: var(--primary-900);
+  --color-secondary-25: var(--secondary-25);
+  --color-secondary-50: var(--secondary-50);
+  --color-secondary-100: var(--secondary-100);
+  --color-secondary-200: var(--secondary-200);
+  --color-secondary-300: var(--secondary-300);
+  --color-secondary-400: var(--secondary-400);
+  --color-secondary-500: var(--secondary-500);
+  --color-secondary-600: var(--secondary-600);
+  --color-secondary-700: var(--secondary-700);
+  --color-secondary-800: var(--secondary-800);
+  --color-secondary-900: var(--secondary-900);
+  --color-accent-25: var(--accent-25);
+  --color-accent-50: var(--accent-50);
+  --color-accent-100: var(--accent-100);
+  --color-accent-200: var(--accent-200);
+  --color-accent-300: var(--accent-300);
+  --color-accent-400: var(--accent-400);
+  --color-accent-500: var(--accent-500);
+  --color-accent-600: var(--accent-600);
+  --color-accent-700: var(--accent-700);
+  --color-accent-800: var(--accent-800);
+  --color-accent-900: var(--accent-900);
+  --color-tertiary-25: var(--tertiary-25);
+  --color-tertiary-50: var(--tertiary-50);
+  --color-tertiary-100: var(--tertiary-100);
+  --color-tertiary-200: var(--tertiary-200);
+  --color-tertiary-300: var(--tertiary-300);
+  --color-tertiary-400: var(--tertiary-400);
+  --color-tertiary-500: var(--tertiary-500);
+  --color-tertiary-600: var(--tertiary-600);
+  --color-tertiary-700: var(--tertiary-700);
+  --color-tertiary-800: var(--tertiary-800);
+  --color-tertiary-900: var(--tertiary-900);
+}
+
 /* ============================================
    PRIMARY COLOR UTILITIES
    ============================================ */
@@ -8,114 +56,15 @@
 @utility bg-primary {
   background-color: var(--primary-color);
 }
-@utility bg-primary-25 {
-  background-color: var(--primary-25);
-}
-@utility bg-primary-50 {
-  background-color: var(--primary-50);
-}
-@utility bg-primary-100 {
-  background-color: var(--primary-100);
-}
-@utility bg-primary-200 {
-  background-color: var(--primary-200);
-}
-@utility bg-primary-300 {
-  background-color: var(--primary-300);
-}
-@utility bg-primary-400 {
-  background-color: var(--primary-400);
-}
-@utility bg-primary-500 {
-  background-color: var(--primary-500);
-}
-@utility bg-primary-600 {
-  background-color: var(--primary-600);
-}
-@utility bg-primary-700 {
-  background-color: var(--primary-700);
-}
-@utility bg-primary-800 {
-  background-color: var(--primary-800);
-}
-@utility bg-primary-900 {
-  background-color: var(--primary-900);
-}
 
 /* Text Utility */
 @utility text-primary {
   color: var(--primary-color);
 }
-@utility text-primary-25 {
-  color: var(--primary-25);
-}
-@utility text-primary-50 {
-  color: var(--primary-50);
-}
-@utility text-primary-100 {
-  color: var(--primary-100);
-}
-@utility text-primary-200 {
-  color: var(--primary-200);
-}
-@utility text-primary-300 {
-  color: var(--primary-300);
-}
-@utility text-primary-400 {
-  color: var(--primary-400);
-}
-@utility text-primary-500 {
-  color: var(--primary-500);
-}
-@utility text-primary-600 {
-  color: var(--primary-600);
-}
-@utility text-primary-700 {
-  color: var(--primary-700);
-}
-@utility text-primary-800 {
-  color: var(--primary-800);
-}
-@utility text-primary-900 {
-  color: var(--primary-900);
-}
 
 /* Border Utility */
 @utility border-primary {
   border-color: var(--primary-color);
-}
-@utility border-primary-25 {
-  border-color: var(--primary-25);  
-}
-@utility border-primary-50 {
-  border-color: var(--primary-50);  
-}
-@utility border-primary-100 {
-  border-color: var(--primary-100);  
-}
-@utility border-primary-200 {
-  border-color: var(--primary-200);  
-}
-@utility border-primary-300 {
-  border-color: var(--primary-300);  
-}
-@utility border-primary-400 {
-  border-color: var(--primary-400);  
-}
-@utility border-primary-500 {
-  border-color: var(--primary-500);  
-}
-@utility border-primary-600 {
-  border-color: var(--primary-600);  
-}
-@utility border-primary-700 {
-  border-color: var(--primary-700);  
-}
-@utility border-primary-800 {
-  border-color: var(--primary-800);  
-}
-@utility border-primary-900 {
-  border-color: var(--primary-900);  
 }
 
 /* Gradient Background Utility */
@@ -135,114 +84,15 @@
 @utility bg-secondary {
   background-color: var(--secondary-color);
 }
-@utility bg-secondary-25 {
-  background-color: var(--secondary-25);
-}
-@utility bg-secondary-50 {
-  background-color: var(--secondary-50);
-}
-@utility bg-secondary-100 {
-  background-color: var(--secondary-100);
-}
-@utility bg-secondary-200 {
-  background-color: var(--secondary-200);
-}
-@utility bg-secondary-300 {
-  background-color: var(--secondary-300);
-}
-@utility bg-secondary-400 {
-  background-color: var(--secondary-400);
-}
-@utility bg-secondary-500 {
-  background-color: var(--secondary-500);
-}
-@utility bg-secondary-600 {
-  background-color: var(--secondary-600);
-}
-@utility bg-secondary-700 {
-  background-color: var(--secondary-700);
-}
-@utility bg-secondary-800 {
-  background-color: var(--secondary-800);
-}
-@utility bg-secondary-900 {
-  background-color: var(--secondary-900);
-}
 
 /* Text Utility */
 @utility text-secondary {
   color: var(--secondary-color);
 }
-@utility text-secondary-25 {
-  color: var(--secondary-25);
-}
-@utility text-secondary-50 {
-  color: var(--secondary-50);
-}
-@utility text-secondary-100 {
-  color: var(--secondary-100);
-}
-@utility text-secondary-200 {
-  color: var(--secondary-200);
-}
-@utility text-secondary-300 {
-  color: var(--secondary-300);
-}
-@utility text-secondary-400 {
-  color: var(--secondary-400);
-}
-@utility text-secondary-500 {
-  color: var(--secondary-500);
-}
-@utility text-secondary-600 {
-  color: var(--secondary-600);
-}
-@utility text-secondary-700 {
-  color: var(--secondary-700);
-}
-@utility text-secondary-800 {
-  color: var(--secondary-800);
-}
-@utility text-secondary-900 {
-  color: var(--secondary-900);
-}
 
 /* Border Utility */
 @utility border-secondary {
   border-color: var(--secondary-color);
-}
-@utility border-secondary-25 {
-  border-color: var(--secondary-25);
-}
-@utility border-secondary-50 {
-  border-color: var(--secondary-50);
-}
-@utility border-secondary-100 {
-  border-color: var(--secondary-100);
-}
-@utility border-secondary-200 {
-  border-color: var(--secondary-200);
-}
-@utility border-secondary-300 {
-  border-color: var(--secondary-300);
-}
-@utility border-secondary-400 {
-  border-color: var(--secondary-400);
-}
-@utility border-secondary-500 {
-  border-color: var(--secondary-500);
-}
-@utility border-secondary-600 {
-  border-color: var(--secondary-600);
-}
-@utility border-secondary-700 {
-  border-color: var(--secondary-700);
-}
-@utility border-secondary-800 {
-  border-color: var(--secondary-800);
-}
-@utility border-secondary-900 {
-  border-color: var(--secondary-900);
 }
 
 /* Gradient Background Utility */
@@ -261,114 +111,15 @@
 @utility bg-accent {
   background-color: var(--accent-color);
 }
-@utility bg-accent-25 {
-  background-color: var(--accent-25);
-}
-@utility bg-accent-50 {
-  background-color: var(--accent-50);
-}
-@utility bg-accent-100 {
-  background-color: var(--accent-100);
-}
-@utility bg-accent-200 {
-  background-color: var(--accent-200);
-}
-@utility bg-accent-300 {
-  background-color: var(--accent-300);
-}
-@utility bg-accent-400 {
-  background-color: var(--accent-400);
-}
-@utility bg-accent-500 {
-  background-color: var(--accent-500);
-}
-@utility bg-accent-600 {
-  background-color: var(--accent-600);
-}
-@utility bg-accent-700 {
-  background-color: var(--accent-700);
-}
-@utility bg-accent-800 {
-  background-color: var(--accent-800);
-}
-@utility bg-accent-900 {
-  background-color: var(--accent-900);
-}
 
 /* Text Utility */
 @utility text-accent {
   color: var(--accent-color);
 }
-@utility text-accent-25 {
-  color: var(--accent-25);
-}
-@utility text-accent-50 {
-  color: var(--accent-50);
-}
-@utility text-accent-100 {
-  color: var(--accent-100);
-}
-@utility text-accent-200 {
-  color: var(--accent-200);
-}
-@utility text-accent-300 {
-  color: var(--accent-300);
-}
-@utility text-accent-400 {
-  color: var(--accent-400);
-}
-@utility text-accent-500 {
-  color: var(--accent-500);
-}
-@utility text-accent-600 {
-  color: var(--accent-600);
-}
-@utility text-accent-700 {
-  color: var(--accent-700);
-}
-@utility text-accent-800 {
-  color: var(--accent-800);
-}
-@utility text-accent-900 {
-  color: var(--accent-900);
-}
 
 /* Border Utility */
 @utility border-accent {
   border-color: var(--accent-color);
-}
-@utility border-accent-25 {
-  border-color: var(--accent-25);
-}
-@utility border-accent-50 {
-  border-color: var(--accent-50);
-}
-@utility border-accent-100 {
-  border-color: var(--accent-100);
-}
-@utility border-accent-200 {
-  border-color: var(--accent-200);
-}
-@utility border-accent-300 {
-  border-color: var(--accent-300);
-}
-@utility border-accent-400 {
-  border-color: var(--accent-400);
-}
-@utility border-accent-500 {
-  border-color: var(--accent-500);
-}
-@utility border-accent-600 {
-  border-color: var(--accent-600);
-}
-@utility border-accent-700 {
-  border-color: var(--accent-700);
-}
-@utility border-accent-800 {
-  border-color: var(--accent-800);
-}
-@utility border-accent-900 {
-  border-color: var(--accent-900);
 }
 
 /* Gradient Background Utility */
@@ -387,114 +138,15 @@
 @utility bg-tertiary {
   background-color: var(--tertiary-color);
 }
-@utility bg-tertiary-25 {
-  background-color: var(--tertiary-25);
-}
-@utility bg-tertiary-50 {
-  background-color: var(--tertiary-50);
-}
-@utility bg-tertiary-100 {
-  background-color: var(--tertiary-100);
-}
-@utility bg-tertiary-200 {
-  background-color: var(--tertiary-200);
-}
-@utility bg-tertiary-300 {
-  background-color: var(--tertiary-300);
-}
-@utility bg-tertiary-400 {
-  background-color: var(--tertiary-400);
-}
-@utility bg-tertiary-500 {
-  background-color: var(--tertiary-500);
-}
-@utility bg-tertiary-600 {
-  background-color: var(--tertiary-600);
-}
-@utility bg-tertiary-700 {
-  background-color: var(--tertiary-700);
-}
-@utility bg-tertiary-800 {
-  background-color: var(--tertiary-800);
-}
-@utility bg-tertiary-900 {
-  background-color: var(--tertiary-900);
-}
 
 /* Text Utility */
 @utility text-tertiary {
   color: var(--tertiary-color);
 }
-@utility text-tertiary-25 {
-  color: var(--tertiary-25);
-}
-@utility text-tertiary-50 {
-  color: var(--tertiary-50);
-}
-@utility text-tertiary-100 {
-  color: var(--tertiary-100);
-}
-@utility text-tertiary-200 {
-  color: var(--tertiary-200);
-}
-@utility text-tertiary-300 {
-  color: var(--tertiary-300);
-}
-@utility text-tertiary-400 {
-  color: var(--tertiary-400);
-}
-@utility text-tertiary-500 {
-  color: var(--tertiary-500);
-}
-@utility text-tertiary-600 {
-  color: var(--tertiary-600);
-}
-@utility text-tertiary-700 {
-  color: var(--tertiary-700);
-}
-@utility text-tertiary-800 {
-  color: var(--tertiary-800);
-}
-@utility text-tertiary-900 {
-  color: var(--tertiary-900);
-}
 
 /* Border Utility */
 @utility border-tertiary {
   border-color: var(--tertiary-color);
-}
-@utility border-tertiary-25 {
-  border-color: var(--tertiary-25);
-}
-@utility border-tertiary-50 {
-  border-color: var(--tertiary-50);
-}
-@utility border-tertiary-100 {
-  border-color: var(--tertiary-100);
-}
-@utility border-tertiary-200 {
-  border-color: var(--tertiary-200);
-}
-@utility border-tertiary-300 {
-  border-color: var(--tertiary-300);
-}
-@utility border-tertiary-400 {
-  border-color: var(--tertiary-400);
-}
-@utility border-tertiary-500 {
-  border-color: var(--tertiary-500);
-}
-@utility border-tertiary-600 {
-  border-color: var(--tertiary-600);
-}
-@utility border-tertiary-700 {
-  border-color: var(--tertiary-700);
-}
-@utility border-tertiary-800 {
-  border-color: var(--tertiary-800);
-}
-@utility border-tertiary-900 {
-  border-color: var(--tertiary-900);
 }
 
 /* Gradient Background Utility */

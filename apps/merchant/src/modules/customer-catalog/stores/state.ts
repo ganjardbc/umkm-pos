@@ -18,10 +18,9 @@ export interface CatalogCartItem {
   customer_note: string;
 }
 
-export interface CatalogShiftStatus {
+export interface CatalogCashierStatus {
   is_open: boolean;
-  shift_required?: boolean;
-  shift_id: string | null;
+  cash_session_required?: boolean;
   status: string;
 }
 
@@ -31,7 +30,7 @@ export function state() {
     session: null as any,
     latestOrder: null as any,
     sessionStatus: 'active',
-    shiftStatus: null as CatalogShiftStatus | null,
-    shiftStatusLoading: false,
+    cashierStatus: null as CatalogCashierStatus | null,
+    cashierStatusLoading: false,
   };
 }

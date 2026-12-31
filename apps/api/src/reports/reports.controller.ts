@@ -81,6 +81,20 @@ export class ReportsController {
     return this.reportsService.getOutletComparison(merchantId, dto);
   }
 
+  @Get('cashiers-today')
+  @RequirePermission('report.read', 'dashboard.read')
+  @ApiOperation({
+    summary: 'Cashiers who took payments today at one outlet (WIB)',
+  })
+  @ApiResponse({ status: 200, description: 'Cashiers, most recent first' })
+  @ApiResponse({ status: 403, description: 'Permission denied' })
+  getCashiersToday(
+    @CurrentUser('merchant_id') merchantId: string,
+    @Query() dto: QueryReportDto,
+  ) {
+    return this.reportsService.getCashiersToday(merchantId, dto.outlet_id);
+  }
+
   @Get('dashboard')
   @RequirePermission('dashboard.read')
   @ApiOperation({

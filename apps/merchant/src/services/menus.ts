@@ -17,6 +17,9 @@ import { PERMISSIONS as PRODUCT_PERMISSIONS } from '@/modules/product-lists/serv
 import { PREFIX_ROUTE_PATH as PRP_STOCK } from '@/modules/stock/services/constants';
 import { PERMISSIONS as STOCK_PERMISSIONS } from '@/modules/stock/services/rbac.ts';
 
+// Purchase
+import { PATH_REPORT as PRP_REPORT_PURCHASE, PREFIX_ROUTE_PATH as PRP_PURCHASE } from '@/modules/purchase/services/constants';
+import { PERMISSIONS as PURCHASE_PERMISSIONS } from '@/modules/purchase/services/rbac.ts';
 
 // Transaction
 import { PREFIX_ROUTE_PATH as PRP_TRANSACTION } from '@/modules/transaction/services/constants';
@@ -34,11 +37,14 @@ import { PERMISSIONS as USER_PERMISSIONS } from '@/modules/user/services/rbac.ts
 import { PREFIX_ROUTE_PATH as PRP_CUSTOMERS } from '@/modules/customers/services/constants';
 import { PERMISSIONS as CUSTOMER_PERMISSIONS } from '@/modules/customers/services/rbac.ts';
 
-// Reports & Shift
-import { PATH_EXPORTS as PRP_REPORT_EXPORTS, PATH_SHIFTS as PRP_REPORT_SHIFTS, PATH_SALES as PRP_REPORT_SALES, PATH_OUTLETS as PRP_REPORT_OUTLETS } from '@/modules/reports/services/constants';
+// Reports & cash sessions
+import { PATH_EXPORTS as PRP_REPORT_EXPORTS, PATH_CASH_SESSIONS as PRP_REPORT_CASH, PATH_SALES as PRP_REPORT_SALES, PATH_OUTLETS as PRP_REPORT_OUTLETS } from '@/modules/reports/services/constants';
 import { PERMISSIONS as REPORTS_PERMISSIONS, EXPORT_PERMISSIONS as REPORTS_EXPORT_PERMISSIONS } from '@/modules/reports/services/rbac.ts';
-import { PREFIX_ROUTE_PATH as PRP_SHIFT } from '@/modules/shift/services/constants';
-import { PERMISSIONS as SHIFT_PERMISSIONS } from '@/modules/shift/services/rbac.ts';
+import { PERMISSIONS as CASH_SESSION_PERMISSIONS } from '@/modules/cash-session/services/rbac.ts';
+
+// Money
+import { PREFIX_ROUTE_PATH as PRP_WALLET } from '@/modules/wallet/services/constants';
+import { PERMISSIONS as WALLET_PERMISSIONS } from '@/modules/wallet/services/rbac.ts';
 
 export default [
   {
@@ -55,16 +61,9 @@ export default [
     icon: 'pi pi-desktop',
     label: 'Kasir',
     featureFlag: DEFAULT_FEATURE_FLAG,
-    permissions: CASHIER_PERMISSIONS,
+    // Whoever only manages the drawer finds its status there.
+    permissions: [...CASHIER_PERMISSIONS, ...CASH_SESSION_PERMISSIONS],
     route: PRP_CASHIER,
-  },
-  {
-    group: 'Penjualan',
-    icon: 'pi pi-clock',
-    label: 'Shift',
-    featureFlag: DEFAULT_FEATURE_FLAG,
-    permissions: SHIFT_PERMISSIONS,
-    route: PRP_SHIFT,
   },
   {
     group: 'Penjualan',
@@ -83,6 +82,16 @@ export default [
     route: PRP_CUSTOMERS,
   },
 
+  // Keuangan
+  {
+    group: 'Keuangan',
+    icon: 'pi pi-money-bill',
+    label: 'Kas & Rekening',
+    featureFlag: DEFAULT_FEATURE_FLAG,
+    permissions: WALLET_PERMISSIONS,
+    route: PRP_WALLET,
+  },
+
   // Inventori
   {
     group: 'Inventori',
@@ -99,6 +108,14 @@ export default [
     featureFlag: DEFAULT_FEATURE_FLAG,
     permissions: STOCK_PERMISSIONS,
     route: PRP_STOCK,
+  },
+  {
+    group: 'Inventori',
+    icon: 'pi pi-shopping-bag',
+    label: 'Pembelian',
+    featureFlag: DEFAULT_FEATURE_FLAG,
+    permissions: PURCHASE_PERMISSIONS,
+    route: PRP_PURCHASE,
   },
 
   // Manajemen
@@ -141,8 +158,24 @@ export default [
     icon: 'pi pi-wallet',
     label: 'Laporan Kasir',
     featureFlag: DEFAULT_FEATURE_FLAG,
-    permissions: SHIFT_PERMISSIONS,
-    route: PRP_REPORT_SHIFTS,
+    permissions: CASH_SESSION_PERMISSIONS,
+    route: PRP_REPORT_CASH,
+  },
+  {
+    group: 'Laporan',
+    icon: 'pi pi-arrow-right-arrow-left',
+    label: 'Arus Kas',
+    featureFlag: DEFAULT_FEATURE_FLAG,
+    permissions: WALLET_PERMISSIONS,
+    route: '/cash-flow',
+  },
+  {
+    group: 'Laporan',
+    icon: 'pi pi-shopping-bag',
+    label: 'Laporan Pembelian',
+    featureFlag: DEFAULT_FEATURE_FLAG,
+    permissions: PURCHASE_PERMISSIONS,
+    route: PRP_REPORT_PURCHASE,
   },
   {
     group: 'Laporan',

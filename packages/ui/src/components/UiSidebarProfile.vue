@@ -36,12 +36,6 @@
               {{ personalInfo?.user?.email || '-' }}
             </div>
           </div>
-          <Tag
-            v-if="statusTag"
-            :severity="statusTag.severity"
-            :value="statusTag.value"
-            class="text-xs! font-medium!"
-          />
         </div>
         <Divider />
         <div class="space-y-1">
@@ -133,13 +127,11 @@ const props = withDefaults(
     profilePath: string;
     isCollapsed?: boolean;
     /** Optional status pill next to the user's name. */
-    statusTag?: { severity: string; value: string } | null;
     /** Extra links rendered after "Profil". */
     links?: ProfileLink[];
   }>(),
   {
     isCollapsed: false,
-    statusTag: null,
     links: () => [],
   },
 );

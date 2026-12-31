@@ -24,7 +24,7 @@ import { PrismaService } from '../../database/prisma.service';
  * `@CurrentUser('outlet_id')` reads become live.
  *
  * Registered per-controller only (NotificationsController) — never as a global
- * guard, and never on transactions/stock/shifts, which resolve outlets via
+ * guard, and never on transactions/stock/cash sessions, which resolve outlets via
  * their own `getAllowedOutletIds` logic.
  */
 @Injectable()

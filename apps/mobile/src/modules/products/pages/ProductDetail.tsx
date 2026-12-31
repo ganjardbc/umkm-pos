@@ -23,6 +23,8 @@ import { useImageEditor } from '../../../helpers/useImageEditor';
 import { common } from '../../../styles/common';
 import { colors, font, radius, stats, tags } from '../../../styles/theme';
 import { stockTag, type Product } from '../../cashier/helpers/cart';
+import { PriceHistoryCard } from '../../purchase/components/PriceHistoryCard';
+import { READ as PURCHASE_READ } from '../../purchase/services/rbac';
 import { UPLOAD_CREATE } from '../../settings/services/rbac';
 import { AdjustSheet } from '../../stock/components/AdjustSheet';
 import { ADJUST } from '../../stock/services/rbac';
@@ -178,6 +180,8 @@ export default function ProductDetail() {
                 {minimum > 0 && <View style={[styles.marker, { left: `${(minimum / scale) * 100}%` }]} />}
               </View>
             </Card>
+
+            {permissions.includes(PURCHASE_READ) && <PriceHistoryCard productId={id} />}
 
             {/* Option Groups */}
             {!!product.product_option_groups?.length && (

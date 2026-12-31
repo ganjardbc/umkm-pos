@@ -110,13 +110,12 @@ export class CustomerCatalogService {
     }
 
     const outlet = await this.resolveOutlet(outletId);
-    const shift = await this.findOpenShift(outletId);
+    const session = await this.findOpenSession(outletId);
 
     return {
-      shift_required: outlet.shift_required,
-      is_open: Boolean(shift),
-      shift_id: shift?.id ?? null,
-      status: shift?.status ?? 'closed',
+      cash_session_required: outlet.cash_session_required,
+      is_open: Boolean(session),
+      status: session ? 'open' : 'closed',
     };
   }
 
@@ -217,13 +216,13 @@ export class CustomerCatalogService {
       throw new UnauthorizedException('Session does not match outlet');
     }
 
-    // resolveOutlet rejects inactive outlets and supplies shift_required
+    // resolveOutlet rejects inactive outlets and supplies cash_session_required
     const outlet = await this.resolveOutlet(dto.outlet_id);
-    const shift = outlet.shift_required
-      ? await this.findOpenShift(dto.outlet_id)
+    const shift = outlet.cash_session_required
+      ? await this.findOpenSession(dto.outlet_id)
       : null;
-    if (outlet.shift_required && !shift) {
-      throw new BadRequestException('Shift outlet belum dibuka');
+    if (outlet.cash_session_required && !shift) {
+      throw new BadRequestException('Kasir outlet belum dibuka');
     }
 
     const activeOrder = await this.prisma.transactions.findFirst({
@@ -262,7 +261,6 @@ export class CustomerCatalogService {
     const newOrder = await this.transactionsService.createCatalogOrder(
       {
         ...dto,
-        shift_id: shift?.id,
         customer_session_id: session.id,
         customer_name_snapshot: session.customer_name,
         customer_phone_snapshot: session.customer_phone ?? undefined,
@@ -324,13 +322,9 @@ export class CustomerCatalogService {
     return outlet;
   }
 
-  private async findOpenShift(outletId: string) {
-    return this.prisma.shifts.findFirst({
-      where: {
-        outlet_id: outletId,
-        status: 'open',
-      },
-      orderBy: { start_time: 'desc' },
+  private async findOpenSession(outletId: string) {
+    return this.prisma.cash_sessions.findFirst({
+      where: { outlet_id: outletId, open_wallet_id: { not: null } },
     });
   }
 

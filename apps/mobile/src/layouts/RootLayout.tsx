@@ -93,14 +93,25 @@ function Screens() {
         <Stack.Screen name="categories/index" options={{ title: 'Kategori' }} />
         <Stack.Screen name="stock/index" options={{ title: 'Stok' }} />
         <Stack.Screen name="stock/opname" options={{ title: 'Opname' }} />
+        <Stack.Screen name="wallets/index" options={{ title: 'Kas' }} />
+        <Stack.Screen name="wallets/[id]" options={{ title: 'Detail' }} />
+        <Stack.Screen name="wallets/manage" options={{ title: 'Kelola' }} />
+        <Stack.Screen name="wallets/categories" options={{ title: 'Kategori' }} />
+        <Stack.Screen name="purchases/index" options={{ title: 'Pembelian' }} />
+        <Stack.Screen name="purchases/new" options={{ title: 'Catat' }} />
+        <Stack.Screen name="purchases/[id]" options={{ title: 'Detail' }} />
+        <Stack.Screen name="purchases/suppliers" options={{ title: 'Supplier' }} />
+        <Stack.Screen name="reports/cash-flow" options={{ title: 'Arus Kas' }} />
+        <Stack.Screen name="reports/purchases" options={{ title: 'Pembelian' }} />
         <Stack.Screen name="dashboard" options={{ title: 'Dashboard' }} />
         <Stack.Screen name="reports/sales" options={{ title: 'Penjualan' }} />
         <Stack.Screen name="reports/outlets" options={{ title: 'Outlet' }} />
-        <Stack.Screen name="reports/shift-daily" options={{ title: 'Shift Harian' }} />
+        <Stack.Screen name="reports/cash-daily" options={{ title: 'Kasir Harian' }} />
         <Stack.Screen name="reports/exports" options={{ title: 'Export' }} />
-        <Stack.Screen name="shift/cash" options={{ title: 'Kas Laci' }} />
-        <Stack.Screen name="shift/history" options={{ title: 'Riwayat' }} />
-        <Stack.Screen name="shift/[id]" options={{ title: 'Detail' }} />
+        <Stack.Screen name="cash-session/index" options={{ title: 'Kasir' }} />
+        <Stack.Screen name="cash-session/cash" options={{ title: 'Kas Laci' }} />
+        <Stack.Screen name="cash-session/history" options={{ title: 'Riwayat' }} />
+        <Stack.Screen name="cash-session/[id]" options={{ title: 'Detail' }} />
         <Stack.Screen name="profile/edit" options={{ title: 'Ubah' }} />
         <Stack.Screen name="profile/password" options={{ title: 'Kata Sandi' }} />
         <Stack.Screen name="profile/pin" options={{ title: 'PIN' }} />

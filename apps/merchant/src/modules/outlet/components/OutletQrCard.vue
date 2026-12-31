@@ -30,9 +30,8 @@
         Kode rahasia belum diatur. Pelanggan belum bisa masuk sebelum kode diatur.
       </Message>
 
-      <!-- Printable / downloadable QR poster -->
+      <!-- QR poster preview -->
       <div
-        ref="qrCardRef"
         class="rounded-2xl bg-linear-to-b from-primary-50 via-white to-stone-50 p-4 text-center ring-1 ring-primary-100 cursor-pointer transition-all duration-150 hover:shadow-lg hover:-translate-y-0.5 active:scale-[0.99]"
         title="Klik untuk memperbesar"
         @click="emit('expand')"
@@ -123,8 +122,8 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue';
-import html2canvas from 'html2canvas';
 import QRCode from 'qrcode';
+import { downloadQrPoster } from '@/modules/outlet/utils/qrPoster.ts';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 import { showToast } from '@umkm-pos/ui/helpers/toast';
 
@@ -136,7 +135,6 @@ const emit = defineEmits<{
   expand: [];
 }>();
 
-const qrCardRef = ref<HTMLElement | null>(null);
 const qrCodeDataUrl = ref('');
 const copied = ref(false);
 
@@ -178,21 +176,17 @@ const copyUrl = async () => {
 };
 
 const downloadQrCard = async () => {
-  if (!qrCardRef.value || !props.outlet) return;
+  if (!qrCodeDataUrl.value || !props.outlet) return;
   try {
-    const canvas = await html2canvas(qrCardRef.value, {
-      backgroundColor: '#ffffff',
-      scale: 2,
-      useCORS: true,
-      logging: false,
-      allowTaint: true,
-    });
-    const link = document.createElement('a');
-    link.href = canvas.toDataURL('image/png');
-    link.download = `outlet-qr-${props.outlet.slug || props.outlet.id}.png`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    await downloadQrPoster(
+      {
+        name: props.outlet.name,
+        secret: props.outlet.guest_session_secret,
+        url: customerCatalogUrl.value,
+        qr: qrCodeDataUrl.value,
+      },
+      `outlet-qr-${props.outlet.slug || props.outlet.id}.png`,
+    );
   } catch {
     showToast({ type: 'error', title: 'Gagal mengunduh', message: 'Tidak dapat menyimpan gambar QR.' });
   }

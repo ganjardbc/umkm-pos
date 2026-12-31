@@ -195,7 +195,7 @@ export class AdminUsersService {
   }
 
   /**
-   * Soft-delete (is_active = false) to preserve transaction/shift audit trails.
+   * Soft-delete (is_active = false) to preserve transaction/cash session audit trails.
    */
   async remove(id: string, currentUserId: string) {
     if (id === currentUserId) {

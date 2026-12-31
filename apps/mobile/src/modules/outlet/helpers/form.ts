@@ -3,7 +3,8 @@ export type OutletValues = {
   location: string;
   guest_session_secret: string;
   is_active: boolean;
-  shift_required: boolean;
+  cash_session_required: boolean;
+  order_tracking_enabled: boolean;
   /** null = no limit. 0 is a real limit: no cash out at all. */
   cash_out_daily_limit: number | null;
   auto_close_time: string;
@@ -20,7 +21,8 @@ export function outletBody(v: OutletValues, editing: boolean) {
     location: v.location.trim(),
     guest_session_secret: v.guest_session_secret.trim() || (editing ? '' : undefined),
     is_active: v.is_active,
-    shift_required: v.shift_required,
+    cash_session_required: v.cash_session_required,
+    order_tracking_enabled: v.order_tracking_enabled,
     cash_out_daily_limit: v.cash_out_daily_limit ?? blank,
     auto_close_time: v.auto_close_time.trim() || blank,
   };

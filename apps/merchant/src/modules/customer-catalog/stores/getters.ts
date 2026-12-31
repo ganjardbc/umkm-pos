@@ -18,10 +18,7 @@ export const getters = {
       .filter((item: any) => item.id === productId)
       .reduce((count: number, item: any) => count + item.quantity, 0);
   },
-  isShiftOpen: (state: any) => {
-    return state.shiftStatus?.shift_required === false || state.shiftStatus?.is_open === true;
-  },
-  currentShiftId: (state: any) => {
-    return state.shiftStatus?.shift_id || null;
+  isCashierOpen: (state: any) => {
+    return state.cashierStatus?.cash_session_required === false || state.cashierStatus?.is_open === true;
   },
 };

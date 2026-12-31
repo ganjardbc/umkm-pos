@@ -123,12 +123,13 @@ export const uuid = () =>
 
 export function checkoutPayload(input: {
   outletId: string;
-  shiftId?: string;
+  /** This device's drawer; only a paid order names it. */
+  walletId?: string;
   deviceId: string;
   clientRef: string;
   lines: Line[];
   discount: Discount;
-  /** 'pending' creates an unpaid order ("Buat Pesanan"): no discount, no cash. */
+  /** 'pending' creates an unpaid order ("Buat Pesanan"): no cash and no drawer. */
   method: PaymentMethod | 'pending';
   cashReceived: number;
   isOffline: boolean;
@@ -136,16 +137,16 @@ export function checkoutPayload(input: {
   customerId?: string;
 }) {
   const held = input.method === 'pending';
-  const { total, discount: off } = totals(input.lines, held ? null : input.discount);
+  const { total, discount: off } = totals(input.lines, input.discount);
   const cash = input.method === 'cash';
   return {
     outlet_id: input.outletId,
-    shift_id: input.shiftId,
     payment_method: input.method,
     is_offline: input.isOffline,
     device_id: input.deviceId,
     client_ref: input.clientRef,
     ...(held && { pay_now: false }),
+    ...(!held && input.walletId && { cash_wallet_id: input.walletId }),
     table_id: input.tableId,
     customer_id: input.customerId,
     cash_received: cash ? input.cashReceived : undefined,

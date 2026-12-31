@@ -16,7 +16,7 @@ import { useCart } from '../stores/cart-context';
 
 export default function Payment() {
   const { outlet } = useAuth();
-  const { lines, discount, pending, shift, setDiscount } = useCart();
+  const { lines, discount, pending, drawer, setDiscount } = useCart();
   const { busy, error, pay } = useCheckout();
   const [method, setMethod] = useState<cart.PaymentMethod>('cash');
   const [cash, setCash] = useState('');
@@ -43,11 +43,11 @@ export default function Payment() {
         title="Pembayaran"
         footer={
           <>
-            {!shift.canSell && <ErrorText>Kasir belum siap. Kembali ke layar sebelumnya.</ErrorText>}
+            {!drawer.canSell && <ErrorText>Kasir belum siap. Kembali ke layar sebelumnya.</ErrorText>}
             {!!error && <ErrorText assertive>{error}</ErrorText>}
             <Button
               title={busy ? 'Memproses...' : `Bayar Sekarang · ${rupiah(sums.total)}`}
-              disabled={busy || !lines.length || !shift.canSell || short}
+              disabled={busy || !lines.length || !drawer.canSell || short}
               onPress={() => pay(method, received, isOffline)}
             />
           </>

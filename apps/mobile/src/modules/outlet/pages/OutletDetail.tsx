@@ -34,7 +34,8 @@ type Detail = {
   logo?: string | null;
   guest_session_secret?: string | null;
   is_active: boolean;
-  shift_required?: boolean;
+  cash_session_required?: boolean;
+  order_tracking_enabled?: boolean;
   cash_out_daily_limit?: string | number | null;
   auto_close_time?: string | null;
 };
@@ -42,7 +43,7 @@ type Detail = {
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export default function OutletDetail() {
-  const { id, qr } = useLocalSearchParams<{ id: string; qr?: string }>();
+  const { id } = useLocalSearchParams<{ id: string }>();
   const { session, outlet, request, refreshOutlets } = useAuth();
   const [detail, setDetail] = useState<Detail | null>(null);
   const [tables, setTables] = useState<Table[] | null>(null);
@@ -50,7 +51,7 @@ export default function OutletDetail() {
   const [tableError, setTableError] = useState('');
   // null = closed, {} = adding.
   const [editing, setEditing] = useState<{ table?: Table } | null>(null);
-  const [qrOpen, setQrOpen] = useState(qr === '1');
+  const [qrOpen, setQrOpen] = useState(false);
   const permissions = outlet?.permissions ?? [];
   const canUpdate = permissions.includes(UPDATE);
   const isCurrent = id === outlet?.id;
@@ -93,7 +94,14 @@ export default function OutletDetail() {
           color: stats.blue,
           bg: '#eff6ff',
           label: 'Buka/Tutup Kasir',
-          value: detail.shift_required !== false ? 'Wajib' : 'Tidak dipakai',
+          value: detail.cash_session_required !== false ? 'Wajib' : 'Tidak dipakai',
+        },
+        {
+          icon: 'list',
+          color: stats.orange,
+          bg: '#fff7ed',
+          label: 'Lacak Pesanan',
+          value: detail.order_tracking_enabled !== false ? 'Aktif' : 'Nonaktif',
         },
         {
           icon: 'wallet',

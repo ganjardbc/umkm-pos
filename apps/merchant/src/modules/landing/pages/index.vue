@@ -37,7 +37,7 @@
             Selamat datang, {{ firstName }}
           </h1>
           <p class="text-sm sm:text-base text-gray-500 dark:text-gray-400 leading-relaxed max-w-md">
-            Kelola transaksi kasir, pantau stok otomatis, dan rapikan shift outlet dalam satu tempat.
+            Kelola transaksi kasir, pantau stok otomatis, dan rapikan kas outlet dalam satu tempat.
           </p>
         </div>
 
@@ -75,8 +75,16 @@
           @click="router.push(step.to)"
         >
           <div class="flex items-center gap-4">
-            <div class="w-10 h-10 shrink-0 rounded-full bg-primary-50 dark:bg-primary-900/50 text-primary dark:text-primary-400 font-bold flex items-center justify-center">
-              {{ index + 1 }}
+            <div
+              class="w-10 h-10 shrink-0 rounded-full font-bold flex items-center justify-center"
+              :class="
+                step.done
+                  ? 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400'
+                  : 'bg-primary-50 text-primary dark:bg-primary-900/50 dark:text-primary-400'
+              "
+            >
+              <i v-if="step.done" class="pi pi-check" role="img" aria-label="Selesai" />
+              <span v-else>{{ index + 1 }}</span>
             </div>
             <div class="flex-1 min-w-0">
               <div class="font-semibold text-gray-900 dark:text-gray-50">
@@ -107,13 +115,8 @@ import { computed } from 'vue';
 import { useRouter } from 'vue-router';
 import defaultLogo from '@/assets/insell-logo.png';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
-import { getMerchant, getOutlet, getUser, isHasPermission } from '@/helpers/auth.ts';
-import { CREATE as PRODUCT_CREATE } from '@/modules/product-lists/services/rbac.ts';
-import { CREATE as USER_CREATE } from '@/modules/user/services/rbac.ts';
-import { CREATE as TRANSACTION_CREATE } from '@/modules/cashier/services/rbac.ts';
-import { PREFIX_ROUTE_PATH as PRP_PRODUCT } from '@/modules/product-lists/services/constants.ts';
-import { PREFIX_ROUTE_PATH as PRP_USER } from '@/modules/user/services/constants.ts';
-import { PREFIX_ROUTE_PATH as PRP_CASHIER } from '@/modules/cashier/services/constants.ts';
+import { getMerchant, getOutlet, getUser } from '@/helpers/auth.ts';
+import { useOnboardingSteps } from '@/modules/landing/composables/useOnboardingSteps.ts';
 
 const router = useRouter();
 const user = getUser();
@@ -128,33 +131,10 @@ const firstName = computed(() => {
 const highlights = [
   { icon: 'pi pi-desktop', label: 'Kasir Cepat' },
   { icon: 'pi pi-box', label: 'Stok Otomatis' },
-  { icon: 'pi pi-clock', label: 'Kontrol Shift' },
+  { icon: 'pi pi-clock', label: 'Kontrol Kas' },
 ];
 
-// Only steps the signed-in role can actually perform are listed.
-const steps = computed(() => [
-  {
-    permission: PRODUCT_CREATE,
-    title: 'Tambah produk pertama',
-    description: 'Isi nama, harga, dan stok awal.',
-    action: 'Tambah Produk',
-    to: `${PRP_PRODUCT}/create`,
-  },
-  {
-    permission: USER_CREATE,
-    title: 'Tambah staf',
-    description: 'Buat akun kasir dan atur perannya per outlet.',
-    action: 'Tambah Staf',
-    to: `${PRP_USER}/create`,
-  },
-  {
-    permission: TRANSACTION_CREATE,
-    title: 'Buat transaksi pertama',
-    description: 'Buka kasir, pilih produk, lalu bayar.',
-    action: 'Buka Kasir',
-    to: PRP_CASHIER,
-  },
-].filter((step) => isHasPermission(step.permission)));
+const { steps } = useOnboardingSteps();
 </script>
 
 <style scoped></style>

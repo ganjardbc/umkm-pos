@@ -172,7 +172,7 @@
                   {{ log.products?.name || '-' }}
                 </div>
                 <div class="text-xs text-gray-500 dark:text-gray-400 truncate">
-                  {{ log.reason || 'Penyesuaian stok' }} · {{ formatDateTime(log.created_at) }}
+                  {{ movementReason(log.reason) }} · {{ formatDateTime(log.created_at) }}
                 </div>
               </div>
             </div>
@@ -219,6 +219,7 @@ import UiSearch from '@umkm-pos/ui/components/UiSearch.vue';
 import UiPagination from '@umkm-pos/ui/components/UiPagination.vue';
 import UiLoading from '@umkm-pos/ui/components/UiLoading.vue';
 import UiEmptyState from '@umkm-pos/ui/components/UiEmptyState.vue';
+import { movementReason } from '@/modules/product-lists/helpers/stock';
 import AdjustStockModal from '@/modules/product-lists/components/AdjustStockModal.vue';
 
 const route = useRoute();

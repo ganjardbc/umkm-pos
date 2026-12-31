@@ -1,5 +1,6 @@
 <template>
-  <Toast />
+  <!-- The default 25rem is wider than a phone and would cut the message off. -->
+  <Toast :breakpoints="{ '480px': { width: 'auto', left: '1rem', right: '1rem' } }" />
 </template>
 
 <script setup lang="ts">

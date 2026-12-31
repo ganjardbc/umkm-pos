@@ -1,7 +1,7 @@
 import type { CatalogCartItem, CatalogCartOption } from './state';
 import { clearCustomerSession, getCustomerSession } from '@/helpers/customer-session.ts';
 import {
-  getCatalogShiftStatus,
+  getCatalogCashierStatus,
   getCustomerSessionMe,
   getCustomerSessionStatus,
   postCatalogOrder,
@@ -28,23 +28,22 @@ export const actions = {
     return data;
   },
 
-  async refreshShiftStatus(outletId: string) {
+  async refreshCashierStatus(outletId: string) {
     if (!outletId) return null;
 
     try {
-      (this as any).shiftStatusLoading = true;
-      const response = await getCatalogShiftStatus(outletId);
+      (this as any).cashierStatusLoading = true;
+      const response = await getCatalogCashierStatus(outletId);
       const data = response.data?.data || {};
-      (this as any).shiftStatus = {
-        // Outlets that do not use shifts accept orders without one; only an explicit false opts out.
-        shift_required: data.shift_required !== false,
+      (this as any).cashierStatus = {
+        // Outlets without open/close cashier accept orders without one; only an explicit false opts out.
+        cash_session_required: data.cash_session_required !== false,
         is_open: data.is_open === true,
-        shift_id: data.shift_id || null,
         status: data.status || 'closed',
       };
-      return (this as any).shiftStatus;
+      return (this as any).cashierStatus;
     } finally {
-      (this as any).shiftStatusLoading = false;
+      (this as any).cashierStatusLoading = false;
     }
   },
 
@@ -66,8 +65,8 @@ export const actions = {
     (this as any).session = null;
     (this as any).latestOrder = null;
     (this as any).sessionStatus = 'active';
-    (this as any).shiftStatus = null;
-    (this as any).shiftStatusLoading = false;
+    (this as any).cashierStatus = null;
+    (this as any).cashierStatusLoading = false;
     (this as any).clearCart();
   },
 

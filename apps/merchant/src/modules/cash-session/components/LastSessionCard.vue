@@ -1,0 +1,138 @@
+<template>
+  <div class="space-y-2">
+    <div class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+      Sesi Terakhir
+    </div>
+
+    <UiCard
+      interactive
+      @click="openDetail"
+    >
+      <div class="space-y-4">
+        <!-- Identity + Difference Tag -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 shrink-0 rounded-full bg-primary-50 dark:bg-dark flex items-center justify-center text-primary dark:text-primary-400 font-bold">
+            {{ ownerInitial }}
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="text-sm font-bold text-gray-900 dark:text-gray-50 truncate">
+              {{ ownerName }}
+            </div>
+            <div class="text-xs text-gray-500 dark:text-gray-400 truncate">
+              {{ session.closed_by_system ? 'Ditutup otomatis' : 'Ditutup' }} {{ closedTime }}
+            </div>
+          </div>
+          <Tag
+            v-if="diffSeverity"
+            :value="diffTagValue"
+            :severity="diffSeverity"
+            class="text-xs! shrink-0"
+          />
+        </div>
+
+        <!-- 2-Column Summary Tiles -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="rounded-xl bg-primary-50/70 dark:bg-dark p-3 space-y-0.5">
+            <div class="text-xs text-gray-500 dark:text-gray-400">Kas Akhir</div>
+            <div class="text-lg font-extrabold text-gray-900 dark:text-gray-50 truncate">
+              {{ rows['Kas Akhir'] }}
+            </div>
+          </div>
+          <div class="rounded-xl bg-gray-50 dark:bg-dark p-3 space-y-0.5">
+            <div class="text-xs text-gray-500 dark:text-gray-400">Transaksi</div>
+            <div class="text-lg font-extrabold text-gray-900 dark:text-gray-50">
+              {{ session.total_transactions ?? 0 }}
+            </div>
+          </div>
+        </div>
+
+        <!-- Cash Breakdown -->
+        <div class="pt-3 border-t border-gray-200 dark:border-gray-700 space-y-2 text-sm">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-gray-500 dark:text-gray-400">Kas Awal</span>
+            <span class="font-semibold text-gray-900 dark:text-gray-50">{{ rows['Kas Awal'] }}</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-gray-500 dark:text-gray-400">Penjualan Tunai</span>
+            <span class="font-semibold text-gray-900 dark:text-gray-50">{{ rows['Penjualan Tunai'] }}</span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-gray-500 dark:text-gray-400">Kas Masuk</span>
+            <span
+              class="font-semibold"
+              :class="totalIn > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-gray-900 dark:text-gray-50'"
+            >
+              {{ totalIn > 0 ? `+${rows['Kas Masuk']}` : rows['Kas Masuk'] }}
+            </span>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-gray-500 dark:text-gray-400">Kas Keluar</span>
+            <span
+              class="font-semibold"
+              :class="totalOut > 0 ? 'text-red-600 dark:text-red-400' : 'text-gray-900 dark:text-gray-50'"
+            >
+              {{ totalOut > 0 ? `−${rows['Kas Keluar']}` : rows['Kas Keluar'] }}
+            </span>
+          </div>
+
+          <div class="border-b border-dashed border-gray-300 dark:border-gray-600 my-1" />
+
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-semibold text-gray-900 dark:text-gray-50">Kas Seharusnya</span>
+            <span class="font-bold text-gray-900 dark:text-gray-50">{{ rows['Kas Seharusnya'] }}</span>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-center gap-1.5 pt-1 text-xs font-bold text-primary dark:text-primary-400">
+          <span>Lihat detail sesi</span>
+          <i class="pi pi-chevron-right text-[10px]!" />
+        </div>
+      </div>
+    </UiCard>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue';
+import { useRouter } from 'vue-router';
+import UiCard from '@umkm-pos/ui/components/UiCard.vue';
+import { formatDateTime } from '@umkm-pos/ui/helpers/utils';
+import { PREFIX_ROUTE_NAME } from '@/modules/cash-session/services/constants.ts';
+import {
+  closeSummary,
+  differenceDisplay,
+  differenceSeverity,
+  type ClosedSessionSummary,
+} from '@/modules/cash-session/helpers/summary.ts';
+
+export interface LastSessionData extends ClosedSessionSummary {
+  id: string;
+  closed_at?: string | null;
+  closed_by_system?: boolean;
+  wallet: { id: string };
+  opened_by?: { name?: string } | null;
+  total_transactions?: number;
+}
+
+const props = defineProps<{
+  session: LastSessionData;
+}>();
+
+const router = useRouter();
+
+const rows = computed(() => Object.fromEntries(closeSummary(props.session)));
+const ownerName = computed(() => props.session.opened_by?.name || '-');
+const ownerInitial = computed(() => ownerName.value.trim().charAt(0).toUpperCase() || '?');
+const closedTime = computed(() => (props.session.closed_at ? formatDateTime(props.session.closed_at) : '-'));
+const totalIn = computed(() => Number(props.session.total_cash_in ?? 0));
+const totalOut = computed(() => Number(props.session.total_cash_out ?? 0));
+const diffSeverity = computed(() => differenceSeverity(props.session.cash_difference));
+const diffTagValue = computed(() => {
+  const diff = Number(props.session.cash_difference ?? 0);
+  return diff === 0 ? 'Kas pas' : differenceDisplay(diff);
+});
+
+const openDetail = () => {
+  router.push({ name: `${PREFIX_ROUTE_NAME}-detail`, params: { id: props.session.id } });
+};
+</script>

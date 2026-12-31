@@ -5,6 +5,8 @@ export type Notification = {
   title: string;
   message: string;
   is_read: boolean;
+  type?: string | null;
+  outlet_id?: string | null;
   ref_type?: string | null;
   ref_id?: string | null;
   created_at: string;

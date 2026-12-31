@@ -11,6 +11,7 @@ import { useAuth } from '../../../helpers/auth';
 import { toNumber } from '../../../helpers/number';
 import { lostAnswer } from '../../../services/api';
 import { common } from '../../../styles/common';
+import { CREATE as PURCHASE_CREATE } from '../../purchase/services/rbac';
 import type { Product } from '../../cashier/helpers/cart';
 import { canAdjust, changeQty, REASONS, type Direction } from '../helpers/adjust';
 
@@ -93,6 +94,11 @@ export function AdjustSheet(props: {
       <View style={{ gap: 8 }}>
         <Text style={common.label}>Alasan</Text>
         <FilterChips items={REASONS[direction]} selected={reason} onSelect={setReason} />
+        {reason === 'restock' && outlet?.permissions.includes(PURCHASE_CREATE) && (
+          <Text style={common.muted}>
+            Barang yang dibeli sebaiknya dicatat di menu Pembelian, supaya harga modal dan uangnya ikut tercatat.
+          </Text>
+        )}
       </View>
       <Field label="Catatan (opsional)" maxLength={255} value={note} onChangeText={setNote} />
       {qty > 0 && (

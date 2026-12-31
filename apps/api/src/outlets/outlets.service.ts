@@ -10,6 +10,8 @@ import { CreateOutletDto } from './dto/create-outlet.dto';
 import { UpdateOutletDto } from './dto/update-outlet.dto';
 import { OutletsQueryDto } from './dto/outlets-query.dto';
 import { PaginationDto } from '../common/dto/pagination.dto';
+import { createDefaultWallets } from '../wallets/default-wallets';
+import { assignOwnersToOutlet } from './assign-owners';
 
 @Injectable()
 export class OutletsService {
@@ -104,14 +106,27 @@ export class OutletsService {
       );
     }
 
-    return this.prisma.outlets.create({
-      data: {
-        ...dto,
-        merchant_id: merchantId,
-        is_active: dto.is_active ?? true,
-        created_by: userId,
-        updated_by: userId,
-      },
+    return this.prisma.$transaction(async (tx) => {
+      const outlet = await tx.outlets.create({
+        data: {
+          ...dto,
+          merchant_id: merchantId,
+          is_active: dto.is_active ?? true,
+          created_by: userId,
+          updated_by: userId,
+        },
+      });
+      await createDefaultWallets(tx, {
+        merchantId,
+        outletId: outlet.id,
+        userId,
+      });
+      await assignOwnersToOutlet(tx, {
+        merchantId,
+        outletId: outlet.id,
+        userId,
+      });
+      return outlet;
     });
   }
 
@@ -147,17 +162,17 @@ export class OutletsService {
         },
       });
 
-    if (dto.shift_required !== false) return run(this.prisma);
+    if (dto.cash_session_required !== false) return run(this.prisma);
 
-    // Turning shifts off: update + open-shift check in one tx so a throw rolls back
+    // Turning the drawer off: update + open-session check in one tx so a throw rolls back
     return this.prisma.$transaction(async (tx) => {
       const updated = await run(tx);
-      const openShifts = await tx.shifts.count({
-        where: { outlet_id: id, status: 'open' },
+      const openSessions = await tx.cash_sessions.count({
+        where: { outlet_id: id, open_wallet_id: { not: null } },
       });
-      if (openShifts > 0) {
+      if (openSessions > 0) {
         throw new BadRequestException(
-          'Tutup shift yang masih terbuka sebelum mematikan buka/tutup kasir',
+          'Tutup kasir yang masih terbuka sebelum mematikan buka/tutup kasir',
         );
       }
       return updated;

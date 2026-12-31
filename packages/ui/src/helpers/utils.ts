@@ -114,7 +114,7 @@ export const getCurrency = (value: any) => {
   if (typeof value !== 'number') {
     value = Number(value);
   }
-  return `Rp ${value.toLocaleString('id-ID')},00`;
+  return `Rp ${value.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 };
 
 export const getErrorMessage = (error: any) => {

@@ -1,6 +1,6 @@
 <template>
   <div class="w-full space-y-4">
-    <!-- Tabs Shift Management -->
+    <!-- Tabs -->
     <Tabs v-model:value="activeTab">
       <TabList class="bg-transparent!">
         <Tab value="products">Produk</Tab>

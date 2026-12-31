@@ -10,11 +10,11 @@ import { OutletsModule } from './outlets/outlets.module';
 import { ProductsModule } from './products/products.module';
 import { TransactionsModule } from './transactions/transactions.module';
 import { TransactionItemsModule } from './transaction_items/transaction-items.module';
-import { ShiftsModule } from './shifts/shifts.module';
-import { AuditLogsModule } from './audit-logs/audit-logs.module';
-import { MetricsModule } from './metrics/metrics.module';
+import { WalletsModule } from './wallets/wallets.module';
+import { CashSessionsModule } from './cash-sessions/cash-sessions.module';
 import { StockModule } from './stock/stock.module';
 import { CustomersModule } from './customers/customers.module';
+import { PurchasesModule } from './purchases/purchases.module';
 import { UsersModule } from './users/users.module';
 import { RbacModule } from './rbac/rbac.module';
 import { ReportsModule } from './reports/reports.module';
@@ -39,11 +39,11 @@ import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
     ProductsModule,
     TransactionsModule,
     TransactionItemsModule,
-    ShiftsModule,
-    AuditLogsModule,
-    MetricsModule,
+    WalletsModule,
+    CashSessionsModule,
     StockModule,
     CustomersModule,
+    PurchasesModule,
     UsersModule,
     RbacModule,
     ReportsModule,

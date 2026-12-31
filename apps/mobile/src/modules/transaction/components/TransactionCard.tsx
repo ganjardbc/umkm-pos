@@ -9,7 +9,8 @@ import { Tag } from '../../../components/Tag';
 import { useAuth } from '../../../helpers/auth';
 import { dateTime, rupiah } from '../../../helpers/format';
 import { colors, font, radius, tags } from '../../../styles/theme';
-import { nextStatus, orderStatusSeverity } from '../helpers/order';
+import { canPay, nextStatus, orderStatusSeverity } from '../helpers/order';
+import { SELL } from '../../cashier/services/rbac';
 import { PRINT, UPDATE_STATUS } from '../services/rbac';
 import { STATUS } from '../services/status-labels';
 import { PAYMENT_LABELS, type Sale } from '../utils/receipt';
@@ -19,17 +20,19 @@ export type TransactionRow = Sale & {
   is_cancelled?: boolean;
   is_offline?: boolean;
   order_status?: string;
+  outlets?: { order_tracking_enabled?: boolean } | null;
   order_source?: string;
   customer_name_snapshot?: string | null;
   users?: { name?: string } | null;
   cashier?: { name?: string } | null;
 };
 
-export function TransactionCard({ item, busy, onAdvance }: {
+export function TransactionCard({ item, busy, onAdvance, onPay }: {
   item: TransactionRow;
   number: number;
   busy: boolean;
   onAdvance: (id: string, status: string) => void;
+  onPay: (item: TransactionRow) => void;
 }) {
   const { session, outlet } = useAuth();
   const can = (code: string) => !!outlet?.permissions.includes(code);
@@ -42,6 +45,7 @@ export function TransactionCard({ item, busy, onAdvance }: {
   const paymentLabel = PAYMENT_LABELS[item.payment_method] ?? item.payment_method ?? 'Belum dibayar';
 
   const showAdvance = !!next && can(UPDATE_STATUS);
+  const showPay = canPay(item) && can(SELL);
   const showPrint = !!outlet && can(PRINT) && !item.is_cancelled && item.payment_method !== 'pending';
 
   const triggerAdvance = () => {
@@ -101,13 +105,23 @@ export function TransactionCard({ item, busy, onAdvance }: {
       </Pressable>
 
       {/* Only show relevant active actions — no disabled buttons on completed/cancelled orders */}
-      {(showAdvance || showPrint) && (
+      {(showAdvance || showPay || showPrint) && (
         <View style={styles.actionRow}>
           {showAdvance && (
             <Button
               title={next.label}
               disabled={busy}
               onPress={triggerAdvance}
+              style={styles.flexBtn}
+            />
+          )}
+          {showPay && (
+            <Button
+              title="Bayar"
+              icon="wallet"
+              variant={showAdvance ? 'outline' : undefined}
+              disabled={busy}
+              onPress={() => onPay(item)}
               style={styles.flexBtn}
             />
           )}

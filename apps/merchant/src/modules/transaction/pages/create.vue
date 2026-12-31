@@ -20,20 +20,18 @@
         </h1>
       </div>
 
-      <!-- Warning Shift -->
-      <ShiftStatus />
+      <DrawerSelect class="w-full sm:w-64" />
+
+      <!-- Cashier closed warning -->
+      <CashierClosedNotice />
 
       <!-- Products Tab -->
-      <CashierProduct
-        :is-user-in-shift="isShiftUserCanManage"
-      />
+      <CashierProduct />
     </div>
 
     <!-- POS Cart -->
     <CashierCart
-      :is-user-in-shift="isShiftUserCanManage"
-      :shift-id="currentShift?.id"
-      :outlet-id="currentShift?.outlet_id"
+      :outlet-id="outlet?.id"
       class="transaction-create__cart"
       @checkout-success="clearForm"
     />
@@ -46,10 +44,10 @@ import { useRouter } from 'vue-router';
 import { storeToRefs } from 'pinia';
 import { getOutlet } from '@/helpers/auth.ts';
 import { useAuthStore } from '@/modules/auth/stores/index.ts';
-import { useShift } from '@/modules/shift/composables/useShift.ts';
-import { getOutletShift } from '@/modules/shift/services/api.ts';
+import { useCashSession } from '@/modules/cash-session/composables/useCashSession.ts';
 import { useCashierStore } from '@/modules/cashier/stores';
-import ShiftStatus from '@/modules/transaction/components/ShiftStatus.vue';
+import DrawerSelect from '@/modules/cash-session/components/DrawerSelect.vue';
+import CashierClosedNotice from '@/modules/transaction/components/CashierClosedNotice.vue';
 import CashierCart from '@/modules/cashier/components/Cart.vue';
 import CashierProduct from '@/modules/cashier/components/Product.vue';
 
@@ -63,28 +61,11 @@ const { deviceType } = storeToRefs(authStore);
 
 const isWeb = computed(() => deviceType.value === 'web');
 
-// Computed for Shift
-const {
-  isShiftUserCanManage,
-  currentShift,
-  fetchShift,
-} = useShift();
+const { load } = useCashSession();
 
 // Task 26: Clear form - reset all state to defaults
 const clearForm = () => {
   posStore.clearCart();
-};
-
-const fetchOutletShift = async () => {
-  try {
-    const response = await getOutletShift(outlet.id);
-    const shiftData = response?.data?.data || {};
-    if (shiftData?.id) {
-      await fetchShift({ shiftId: shiftData.id });
-    }
-  } catch (error) {
-    console.error('Failed to fetch outlet shift:', error);
-  }
 };
 
 const onBack = () => {
@@ -92,7 +73,7 @@ const onBack = () => {
 };
 
 onMounted(() => {
-  fetchOutletShift();
+  load(outlet.id);
 });
 </script>
 

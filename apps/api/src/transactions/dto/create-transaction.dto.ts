@@ -63,14 +63,6 @@ export class CreateTransactionDto {
   @IsUUID()
   outlet_id: string;
 
-  @ApiPropertyOptional({
-    example: '550e8400-e29b-41d4-a716-446655440041',
-    description: 'Shift ID (nullable)',
-  })
-  @IsOptional()
-  @IsUUID()
-  shift_id?: string;
-
   @ApiProperty({
     example: 'cash',
     description: 'Payment method (e.g. cash, qris, transfer)',
@@ -198,7 +190,7 @@ export class CreateTransactionDto {
     example: 'percent',
     enum: ['amount', 'percent'],
     description:
-      'Discount kind. Only honoured for POS orders paid immediately, and needs the transaction.discount permission',
+      'Discount kind. Only honoured for POS orders (paid now or later), and needs the transaction.discount permission',
   })
   @IsOptional()
   @IsIn(['amount', 'percent'])
@@ -223,4 +215,12 @@ export class CreateTransactionDto {
   @IsOptional()
   @IsBoolean()
   pay_now?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      'Cash drawer this device sells from, for every payment method. Required when the outlet has more than one active drawer',
+  })
+  @IsOptional()
+  @IsUUID()
+  cash_wallet_id?: string;
 }

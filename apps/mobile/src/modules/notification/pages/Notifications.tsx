@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '../../../components/Button';
@@ -18,6 +18,7 @@ import { useFocusEffect } from '../../../helpers/useFocusEffect';
 import { usePaginatedList } from '../../../helpers/usePaginatedList';
 import { common } from '../../../styles/common';
 import { colors, font, radius } from '../../../styles/theme';
+import { notificationTarget, notificationType, relativeTime, TONES } from '../helpers/types';
 import { getNotifications, markAllRead, markRead, type Notification } from '../services/api';
 import { UPDATE } from '../services/rbac';
 import { useNotifications } from '../stores/notification-context';
@@ -27,7 +28,7 @@ const PAGE_SIZE = 20;
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export default function Notifications() {
-  const { outlet, request } = useAuth();
+  const { session, outlet, request } = useAuth();
   const { unread, refresh } = useNotifications();
   const insets = useSafeAreaInsets();
   const [filter, setFilter] = useState<'all' | 'unread'>('all');
@@ -62,10 +63,12 @@ export default function Notifications() {
   const open = (item: Notification) => {
     if (!item.is_read && canUpdate) {
       setRows((list) => list?.map((row) => (row.id === item.id ? { ...row, is_read: true } : row)) ?? null);
-      // Not awaited: a failed read receipt must not block opening the order.
+      // Not awaited: a failed read receipt must not block opening the page.
       markRead(request, item.id).then(refresh).catch(() => {});
     }
-    if (item.ref_type === 'transaction' && item.ref_id) router.push(`/transaction/${item.ref_id}`);
+    const target = notificationTarget(item);
+    // `navigate` switches to the tab instead of stacking a second copy of it.
+    if (target) router.navigate(target.path as never);
   };
 
   const readAll = async () => {
@@ -126,35 +129,55 @@ export default function Notifications() {
           )
         }
         renderItem={({ item }) => {
-          const isOrder = item.ref_type === 'transaction' && !!item.ref_id;
+          const type = notificationType(item.type);
+          const tone = TONES[type.tone];
+          const target = notificationTarget(item);
           const isUnread = !item.is_read;
+          const outletName = session?.outlets.find((o) => o.id === item.outlet_id)?.name;
           return (
-            <Card onPress={() => open(item)} style={[styles.card, isUnread && styles.unreadCard]}>
-              <View style={styles.row}>
-                <View style={[styles.iconBox, isUnread ? styles.iconUnread : styles.iconRead]}>
-                  <Icon
-                    name={isOrder ? 'cart' : 'bell'}
-                    size={17}
-                    color={isUnread ? colors.primary600 : colors.muted}
-                  />
+            <Card style={styles.card}>
+              <Pressable
+                accessibilityRole={target ? 'button' : undefined}
+                disabled={!target}
+                onPress={() => open(item)}
+                style={styles.row}
+              >
+                <View style={[styles.iconBox, { backgroundColor: tone.bg }]}>
+                  <Icon name={type.icon} size={17} color={tone.fg} />
                 </View>
-                <View style={{ flex: 1, gap: 4 }}>
+                <View style={{ flex: 1, gap: 6 }}>
                   <View style={styles.titleRow}>
-                    <Text
-                      numberOfLines={1}
-                      style={[isUnread ? common.productName : styles.readTitle, { flex: 1 }]}
-                    >
-                      {item.title}
-                    </Text>
-                    {isUnread && <View style={styles.unreadDot} />}
+                    <Text style={[isUnread ? common.productName : styles.readTitle, { flex: 1 }]}>{item.title}</Text>
+                    {isUnread && <View accessibilityLabel="Belum dibaca" style={styles.unreadDot} />}
                   </View>
-                  <Text style={isUnread ? common.message : common.muted} numberOfLines={3}>
-                    {item.message}
-                  </Text>
-                  <Text style={styles.time}>{dateTime(item.created_at)}</Text>
+                  <View style={styles.meta}>
+                    {/* The chip would only repeat a title that already says the type. */}
+                    {type.label.toLowerCase() !== item.title.trim().toLowerCase() && (
+                      <Text style={[styles.chip, { backgroundColor: tone.bg, color: tone.fg }]}>{type.label}</Text>
+                    )}
+                    {!!outletName && (
+                      <View style={styles.metaItem}>
+                        <Icon name="shop" size={10} color={colors.faint} />
+                        <Text style={styles.metaText}>{outletName}</Text>
+                      </View>
+                    )}
+                    <View style={styles.metaItem}>
+                      <Icon name="clock" size={10} color={colors.faint} />
+                      <Text style={styles.metaText}>{relativeTime(item.created_at)}</Text>
+                    </View>
+                  </View>
+                  <Text style={common.message}>{item.message}</Text>
                 </View>
-                {isOrder && <Icon name="chevronRight" size={12} color={colors.faint} />}
-              </View>
+              </Pressable>
+              {!!target && (
+                <View style={[common.between, common.divided]}>
+                  <Text style={styles.metaText}>{dateTime(item.created_at)}</Text>
+                  <Pressable accessibilityRole="button" hitSlop={10} onPress={() => open(item)} style={styles.metaItem}>
+                    <Text style={styles.action}>{target.isDetail ? 'Lihat Detail' : 'Lihat'}</Text>
+                    <Icon name="arrowRight" size={11} color={colors.primary} />
+                  </Pressable>
+                </View>
+              )}
             </Card>
           );
         }}
@@ -169,16 +192,17 @@ export default function Notifications() {
 }
 
 const styles = StyleSheet.create({
-  card: { paddingVertical: 13, paddingHorizontal: 14, borderWidth: 1, borderColor: 'transparent' },
-  unreadCard: { borderColor: colors.primary50, backgroundColor: colors.primary25 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  iconBox: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  iconUnread: { backgroundColor: colors.primary50 },
-  iconRead: { backgroundColor: colors.imageBg },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  card: { paddingVertical: 14, paddingHorizontal: 14 },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  iconBox: { width: 40, height: 40, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
+  titleRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   readTitle: { fontSize: font.body, fontWeight: '500', color: colors.text },
-  unreadDot: { width: 8, height: 8, borderRadius: radius.full, backgroundColor: colors.primary },
-  time: { fontSize: 11, color: colors.faint, marginTop: 2 },
+  unreadDot: { width: 8, height: 8, marginTop: 6, borderRadius: radius.full, backgroundColor: colors.primary },
+  meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, rowGap: 4 },
+  chip: { fontSize: 11, fontWeight: '600', paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.full, overflow: 'hidden' },
+  metaItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  metaText: { fontSize: 11, color: colors.faint },
+  action: { fontSize: font.label, fontWeight: '600', color: colors.primary },
   footer: {
     padding: 16,
     backgroundColor: colors.white,

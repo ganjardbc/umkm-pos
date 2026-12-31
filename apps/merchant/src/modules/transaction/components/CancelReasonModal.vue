@@ -7,7 +7,7 @@
   >
     <p class="text-sm text-gray-500 mb-4">
       Stok produk akan dikembalikan. Transaksi yang sudah dibatalkan tidak bisa dipulihkan.
-      Untuk penjualan tunai dari kasir yang sudah ditutup, uangnya dicatat sebagai kas keluar pada kasir yang sedang buka.
+      Untuk pesanan yang sudah dibayar, pengembalian uang tunai dicatat keluar dari laci kasir yang sedang buka.
     </p>
 
     <div class="space-y-4">
@@ -18,6 +18,16 @@
           rows="3"
           maxlength="255"
           placeholder="Contoh: salah input, pelanggan batal"
+        />
+      </UiFormGroup>
+
+      <UiFormGroup v-if="paymentMethod !== 'pending' && wallets.length" label="Uang dikembalikan dari" variant="vertical">
+        <Select
+          v-model="refundWalletId"
+          :options="refundOptions"
+          option-label="name"
+          option-value="id"
+          fluid
         />
       </UiFormGroup>
 
@@ -67,15 +77,29 @@ import { computed, ref, watch } from 'vue';
 import UiFormGroup from '@umkm-pos/ui/components/UiFormGroup.vue';
 import { isHasPermission } from '@/helpers/auth.ts';
 import { CANCEL_APPROVE } from '@/modules/transaction/services/rbac.ts';
+import { getWallets } from '@/modules/cash-session/services/api.ts';
 
 const visibility = defineModel<boolean>('visibility', { required: true });
 
+const props = defineProps<{
+  outletId?: string;
+  // 'pending' = nothing was paid, so there is nothing to refund.
+  paymentMethod?: string;
+}>();
+
 const emit = defineEmits<{
-  confirm: [payload: { reason: string; approver_pin?: string }];
+  confirm: [payload: { reason: string; approver_pin?: string; refund_wallet_id?: string }];
 }>();
 
 const reason = ref('');
 const pin = ref('');
+const wallets = ref<{ id: string; name: string }[]>([]);
+// Empty = the wallet that received the payment (the API's default).
+const refundWalletId = ref('');
+const refundOptions = computed(() => [
+  { id: '', name: props.paymentMethod === 'cash' ? 'Asal pembayaran (laci kasir)' : 'Asal pembayaran (non-tunai)' },
+  ...wallets.value,
+]);
 
 // Approvers cancel on their own authority; everyone else needs a manager's PIN.
 const needsPin = computed(() => !isHasPermission(CANCEL_APPROVE));
@@ -84,10 +108,17 @@ const canSubmit = computed(
 );
 
 // Start empty every time the dialog opens
-watch(visibility, (open) => {
-  if (open) {
-    reason.value = '';
-    pin.value = '';
+watch(visibility, async (open) => {
+  if (!open) return;
+  reason.value = '';
+  pin.value = '';
+  refundWalletId.value = '';
+  if (!props.outletId || props.paymentMethod === 'pending') return;
+  try {
+    wallets.value = (await getWallets(props.outletId))?.data?.data || [];
+  } catch {
+    // Without the list the refund still goes back where the money came from.
+    wallets.value = [];
   }
 });
 
@@ -96,6 +127,7 @@ const onConfirm = () => {
   emit('confirm', {
     reason: reason.value.trim(),
     ...(needsPin.value && { approver_pin: pin.value }),
+    ...(refundWalletId.value && { refund_wallet_id: refundWalletId.value }),
   });
   visibility.value = false;
 };

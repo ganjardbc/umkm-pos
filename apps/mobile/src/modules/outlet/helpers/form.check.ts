@@ -2,10 +2,11 @@ import assert from 'node:assert';
 
 import { outletBody, outletError, type OutletValues } from './form.ts';
 
-const values: OutletValues = { name: ' Cabang ', location: ' Jalan ', guest_session_secret: '', is_active: true, shift_required: true, cash_out_daily_limit: null, auto_close_time: '' };
+const values: OutletValues = { name: ' Cabang ', location: ' Jalan ', guest_session_secret: '', is_active: true, cash_session_required: true, order_tracking_enabled: true, cash_out_daily_limit: null, auto_close_time: '' };
 
 const created = outletBody(values, false);
 assert.equal(created.name, 'Cabang');
+assert.equal(outletBody({ ...values, order_tracking_enabled: false }, true).order_tracking_enabled, false);
 assert.equal(created.cash_out_daily_limit, undefined);
 assert.equal(created.auto_close_time, undefined);
 

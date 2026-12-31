@@ -30,7 +30,7 @@
     </div>
 
     <!-- Order status chips (active tab only) -->
-    <div v-if="activeTab === 'active'" class="flex flex-wrap gap-2">
+    <div v-if="activeTab === 'active' && isTracked" class="flex flex-wrap gap-2">
       <Chip
         v-for="item in orderStatusFilters"
         :key="String(item.value)"
@@ -284,11 +284,13 @@
     v-model:isOffline="paymentPayload.is_offline"
     v-model:cashAmount="paymentPayload.cash_received"
     :totalAmount="paymentPayload.total_amount"
+    pick-drawer
     @confirm="confirmPayment"
   />
 </template>
 
 <script setup lang="ts">
+import { withCashierHint } from '@/modules/cash-session/services/constants.ts';
 import { type ReceiptData } from '../utils/receiptGenerator';
 import { onMounted, ref, computed } from 'vue';
 import { useRouter } from 'vue-router';
@@ -303,7 +305,6 @@ import {
 import { showConfirm, showToast } from '@umkm-pos/ui/helpers/toast';
 import { showLoading, hideLoading } from '@umkm-pos/ui/helpers/loading';
 import { getOutlet, isHasPermission } from '@/helpers/auth.ts';
-import { useShift } from '@/modules/shift/composables/useShift.ts';
 import UiCard from '@umkm-pos/ui/components/UiCard.vue';
 import UiSearch from '@umkm-pos/ui/components/UiSearch.vue';
 import UiPagination from '@umkm-pos/ui/components/UiPagination.vue';
@@ -311,6 +312,7 @@ import UiLoading from '@umkm-pos/ui/components/UiLoading.vue';
 import UiEmptyState from '@umkm-pos/ui/components/UiEmptyState.vue';
 import UiFormGroup from '@umkm-pos/ui/components/UiFormGroup.vue';
 import ReceiptModal from '@/modules/transaction/components/ReceiptModal.vue';
+import { useCashSession } from '@/modules/cash-session/composables/useCashSession.ts';
 import PaymentModal from '@/modules/transaction/components/PaymentModal.vue';
 import { READ, PRINT, CREATE, UPDATE_STATUS } from '@/modules/transaction/services/rbac.ts';
 import { getOrderStatusLabel } from '@/modules/transaction/services/status-labels.ts';
@@ -319,11 +321,11 @@ import {
   formatTransactionCode,
   getOrderSourceLabel,
   getPaymentMethodLabel,
+  isOrderTracked,
   nextOrderStatus,
   orderStatusSeverity,
 } from '@/modules/transaction/helpers/order.ts';
 
-const { currentShift } = useShift();
 const router = useRouter();
 const outlet = getOutlet();
 
@@ -354,6 +356,9 @@ const orderSourceOptions = [
   { label: 'POS', value: 'pos' },
   { label: 'QR Menu', value: 'customer_catalog' },
 ];
+
+// The stored outlet may predate the setting; the list response corrects it.
+const isTracked = ref(isOrderTracked({ outlets: outlet }));
 
 const tables = ref<any[]>([]);
 const loading = ref(false);
@@ -498,6 +503,7 @@ const fetchTransaction = async () => {
     const { data, meta } = response?.data?.data || {};
 
     transactions.value = data || [];
+    if (transactions.value.length) isTracked.value = isOrderTracked(transactions.value[0]);
     pagination.value.totalRecords = meta?.total;
     pagination.value.pageCount = meta?.totalPages;
   } catch (error) {
@@ -545,6 +551,7 @@ const openPrintReceipt = (transaction: any) => {
 };
 
 // Payment Modal
+const { drawerId } = useCashSession();
 const showPaymentModal = ref(false);
 const paymentTarget = ref<any>(null);
 const paymentPayload = ref({
@@ -571,12 +578,12 @@ const confirmPayment = async () => {
     const payload: any = {
       payment_method: paymentPayload.value.payment_method,
       is_offline: paymentPayload.value.is_offline,
+      cash_wallet_id: drawerId.value || undefined,
     };
     if (payload.payment_method === 'cash') {
       payload.cash_received = Number(paymentPayload.value.cash_received);
       payload.change_amount = Math.max(0, payload.cash_received - paymentPayload.value.total_amount);
     }
-    payload.shift_id = currentShift.id || undefined;
     await patchTransactionPay(paymentTarget.value.id, payload);
     showPaymentModal.value = false;
     showToast({
@@ -589,7 +596,7 @@ const confirmPayment = async () => {
     showToast({
       type: 'error',
       title: 'Gagal',
-      message: getErrorMessage(error) || 'Gagal memproses pembayaran.',
+      message: withCashierHint(getErrorMessage(error) || 'Gagal memproses pembayaran.'),
     });
   } finally {
     hideLoading();

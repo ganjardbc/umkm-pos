@@ -16,6 +16,11 @@ export function lastDays(days: number, now = new Date()): { from: Date; to: Date
   return { from, to };
 }
 
+/** The first of this month up to today. */
+export function thisMonth(now = new Date()): { from: Date; to: Date } {
+  return { from: new Date(now.getFullYear(), now.getMonth(), 1), to: startOfDay(now) };
+}
+
 /** The days of a month as a Sunday-first grid; null pads the first week. */
 export function monthCells(year: number, month: number): (Date | null)[] {
   const lead = new Date(year, month, 1).getDay();

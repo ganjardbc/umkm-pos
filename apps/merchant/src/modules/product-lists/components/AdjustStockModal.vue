@@ -97,6 +97,11 @@
           placeholder="Pilih alasan"
           fluid
         />
+        <small v-if="canPurchase && $form.reason?.value === 'restock'" class="text-xs text-gray-400">
+          Barang yang dibeli sebaiknya dicatat di
+          <RouterLink :to="{ name: 'purchase-create' }" class="font-semibold underline">Pembelian</RouterLink>, supaya
+          harga modal dan uangnya ikut tercatat.
+        </small>
       </UiFormGroup>
 
       <div class="grid grid-cols-2 gap-2.5 w-full pt-2">
@@ -123,8 +128,10 @@ import { computed, ref, watch } from 'vue';
 import { z } from 'zod';
 import { zodResolver } from '@primevue/forms/resolvers/zod';
 import { showConfirm } from '@umkm-pos/ui/helpers/toast';
-import { getOutlet } from '@/helpers/auth.ts';
+import { getOutlet, isHasPermission } from '@/helpers/auth.ts';
+import { CREATE as PURCHASE_CREATE } from '@/modules/purchase/services/rbac.ts';
 import UiFormGroup from '@umkm-pos/ui/components/UiFormGroup.vue';
+import { ADJUST_REASONS } from '@/modules/product-lists/helpers/stock';
 
 const emits = defineEmits(['submit', 'cancel']);
 
@@ -136,18 +143,11 @@ const visibility = defineModel<boolean>('visibility', {
   required: true,
 });
 
+const canPurchase = isHasPermission(PURCHASE_CREATE);
 const formKey = ref(0);
 const currentStock = computed(() => Number(props.product?.stock_qty ?? 0));
 
-const allReasonOptions = [
-  { label: 'Restock', value: 'restock' },
-  { label: 'Koreksi (+)', value: 'correction_plus' },
-  { label: 'Penyesuaian Stok Opname', value: 'opname_adjustment' },
-  { label: 'Rusak', value: 'damage' },
-  { label: 'Kedaluwarsa', value: 'expired' },
-  { label: 'Hilang / Penyusutan', value: 'shrinkage' },
-  { label: 'Koreksi (-)', value: 'correction_minus' },
-];
+const allReasonOptions = Object.entries(ADJUST_REASONS).map(([value, label]) => ({ label, value }));
 
 const adjustmentTypeOptions: { label: string; value: 'increase' | 'decrease'; icon: string }[] = [
   { label: 'Tambah Stok', value: 'increase', icon: 'pi-plus-circle' },

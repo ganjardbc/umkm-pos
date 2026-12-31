@@ -1,30 +1,13 @@
 <template>
   <UiLoading
-    v-if="!isShiftLoaded || !isSettingLoaded"
+    v-if="canTransact && loadedOutletId !== outlet?.id"
     message="Memuat kasir..."
   />
 
-  <!-- Shift failed to load: don't show the open-shift screen as if no shift exists -->
-  <div
-    v-else-if="shiftLoadError"
-    class="flex flex-col items-center gap-3 py-12"
-  >
-    <span>Data kasir gagal dimuat. Periksa koneksi lalu coba lagi.</span>
-    <Button
-      label="Coba Lagi"
-      icon="pi pi-refresh"
-      @click="retryFetchShift"
-    />
-  </div>
-
-  <!-- Locked Screen: shift not open, or held by someone else -->
-  <OpenShift
-    v-else-if="shiftRequired && (!isShiftOpen || !isShiftUserCanManage)"
-    :mode="isShiftOpen ? 'taken' : 'open'"
-    :shift-owner-name="currentShift?.shift_owner?.name || ''"
-    :shift-start-time="currentShift?.start_time || ''"
-    @shift-opened="fetchOutletShift"
-    @reload="retryFetchShift"
+  <!-- Drawer closed, status unknown, or a role that manages the drawer but does not sell -->
+  <CashierSessionPanel
+    v-else-if="!canTransact || !canSell"
+    :outlet-id="outlet?.id"
   />
 
   <div
@@ -37,20 +20,16 @@
   >
     <!-- POS Product -->
     <div class="pos__content">
-      <!-- Unified header: title + compact shift status pill & quick actions -->
-      <CashierShiftBar :show-status="shiftRequired && isShiftOpen" />
+      <!-- Unified header: title + compact drawer status pill & quick actions -->
+      <CashierSessionBar />
 
       <!-- Products Tab -->
-      <CashierProduct
-        :is-user-in-shift="!shiftRequired || isShiftUserCanManage"
-      />
+      <CashierProduct />
     </div>
 
     <!-- POS Cart -->
     <CashierCart
-      :is-user-in-shift="!shiftRequired || isShiftUserCanManage"
-      :shift-id="isShiftOpen ? currentShift?.id : ''"
-      :outlet-id="outlet?.id || currentShift?.outlet_id"
+      :outlet-id="outlet?.id"
       :target-transaction-id="targetTransactionId"
       :target-order-label="targetOrderLabel"
       class="pos__cart"
@@ -62,21 +41,22 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { computed, onMounted } from 'vue';
 import { storeToRefs } from 'pinia';
 import { useRoute, useRouter } from 'vue-router';
-import { getOutlet } from '@/helpers/auth.ts';
+import { getOutlet, isHasPermission } from '@/helpers/auth.ts';
 import { useAuthStore } from '@/modules/auth/stores/index.ts';
-import { useShift } from '@/modules/shift/composables/useShift.ts';
-import { getOutletShift } from '@/modules/shift/services/api.ts';
+import { useCashSession } from '@/modules/cash-session/composables/useCashSession.ts';
 import { useCashierStore } from '@/modules/cashier/stores';
-import CashierShiftBar from '@/modules/cashier/components/ShiftBar.vue';
+import CashierSessionBar from '@/modules/cashier/components/SessionBar.vue';
 import CashierCart from '@/modules/cashier/components/Cart.vue';
 import CashierProduct from '@/modules/cashier/components/Product.vue';
-import OpenShift from '@/modules/cashier/components/OpenShift.vue';
+import CashierSessionPanel from '@/modules/cashier/components/SessionPanel.vue';
+import { CREATE } from '@/modules/cashier/services/rbac.ts';
 import UiLoading from '@umkm-pos/ui/components/UiLoading.vue';
 
 const outlet = getOutlet();
+const canTransact = isHasPermission(CREATE);
 const posStore = useCashierStore();
 const route = useRoute();
 const router = useRouter();
@@ -102,68 +82,18 @@ const { deviceType } = storeToRefs(authStore);
 
 const isWeb = computed(() => deviceType.value === 'web');
 
-// Computed for Shift
-const {
-  isShiftUserCanManage,
-  shiftRequired,
-  fetchShiftSetting,
-  currentShift,
-  fetchShift,
-  fetchShiftParticipants,
-} = useShift();
+const { loadedOutletId, canSell, load, refresh } = useCashSession();
 
-const isShiftLoaded = ref(false);
-const isSettingLoaded = ref(false);
-const isShiftOpen = computed(() => currentShift.status === 'open');
-
-// Task 26: Clear form - reset all state to defaults
-const clearForm = () => {
-  posStore.clearCart();
-};
-
-// Keep the bar's transaction count current.
 const onCheckoutSuccess = () => {
-  clearForm();
-  if (currentShift.id) fetchShift({ shiftId: currentShift.id }).catch(() => {});
-};
-
-const shiftLoadError = ref(false);
-
-const fetchOutletShift = async () => {
-  shiftLoadError.value = false;
-  try {
-    let shiftData: any = {};
-    try {
-      const response = await getOutletShift(outlet.id);
-      shiftData = response?.data?.data || {};
-    } catch (error: any) {
-      if (error?.response?.status === 404) {
-        // Outlet has never had a shift: treat 404 as "no active shift".
-        return;
-      }
-      throw error;
-    }
-    if (shiftData?.id) {
-      await fetchShift({ shiftId: shiftData.id });
-      await fetchShiftParticipants({ shiftId: shiftData.id });
-    }
-  } catch (error) {
-    console.error('Failed to fetch outlet shift:', error);
-    shiftLoadError.value = true;
-  } finally {
-    isShiftLoaded.value = true;
-  }
-};
-
-const retryFetchShift = () => {
-  isShiftLoaded.value = false;
-  fetchOutletShift();
+  posStore.clearCart();
+  refresh();
 };
 
 onMounted(() => {
+  // The panel loads the status itself.
+  if (!canTransact) return;
   posStore.hydrate();
-  fetchShiftSetting(outlet.id).finally(() => { isSettingLoaded.value = true; });
-  fetchOutletShift();
+  load(outlet.id);
 });
 </script>
 

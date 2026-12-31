@@ -21,12 +21,12 @@ import { useCart } from '../stores/cart-context';
 
 export default function Cart() {
   const { outlet } = useAuth();
-  const { lines, discount, pending, addTo, shift, changeQty, setNote, setDiscount, setAddTo, clear } = useCart();
+  const { lines, discount, pending, addTo, drawer, changeQty, setNote, setDiscount, setAddTo, clear } = useCart();
   const { busy, error, pay, add } = useCheckout();
 
   const sums = cart.totals(lines, outlet?.permissions.includes(DISCOUNT) && !addTo ? discount : null);
   const count = lines.reduce((sum, l) => sum + l.qty, 0);
-  const blocked = busy || !lines.length || !shift.canSell;
+  const blocked = busy || !lines.length || !drawer.canSell;
 
   const emptyCart = () =>
     showConfirm({
@@ -81,7 +81,7 @@ export default function Cart() {
           // Nothing to total or send while empty.
           !lines.length ? undefined : (
             <View style={styles.footer}>
-              {!shift.canSell && <ErrorText>Kasir belum siap. Kembali ke layar sebelumnya.</ErrorText>}
+              {!drawer.canSell && <ErrorText>Kasir belum siap. Kembali ke layar sebelumnya.</ErrorText>}
               {!!error && <ErrorText assertive>{error}</ErrorText>}
 
               <View style={styles.totalRow}>
@@ -102,24 +102,20 @@ export default function Cart() {
                 />
               ) : (
                 <View style={styles.actionRow}>
-                  {/* The API takes no discount on an unpaid order. */}
                   <Button
                     title="Bayar Nanti"
                     variant="outline"
-                    disabled={blocked || sums.discount > 0}
+                    disabled={blocked}
                     onPress={order}
-                    style={styles.secondaryBtn}
+                    style={styles.actionBtn}
                   />
                   <Button
                     title={busy ? 'Memproses...' : 'Lanjut Bayar'}
                     disabled={blocked}
                     onPress={() => router.push('/payment')}
-                    style={styles.primaryBtn}
+                    style={styles.actionBtn}
                   />
                 </View>
-              )}
-              {!addTo && sums.discount > 0 && (
-                <Text style={styles.discountHint}>Bayar Nanti tidak bisa dipakai untuk pesanan berdiskon.</Text>
               )}
             </View>
           )
@@ -166,7 +162,7 @@ export default function Cart() {
             <View style={styles.discountLeft}>
               <Icon name="tags" size={15} color={tags.warn.fg} />
               <Text style={styles.discountText}>
-                Diskon −{rupiah(sums.discount)} aktif (Bayar Nanti tidak tersedia).
+                Diskon −{rupiah(sums.discount)} aktif.
               </Text>
             </View>
             <Pressable hitSlop={8} onPress={() => setDiscount(null)}>
@@ -215,6 +211,5 @@ const styles = StyleSheet.create({
   discountHint: { fontSize: font.caption, color: tags.success.fg, marginTop: 1 },
   totalValue: { fontSize: font.title, fontWeight: '800', color: colors.text },
   actionRow: { flexDirection: 'row', gap: 10 },
-  secondaryBtn: { flex: 1 },
-  primaryBtn: { flex: 1.35 },
+  actionBtn: { flex: 1 },
 });

@@ -30,6 +30,7 @@ import { getErrorMessage } from '@umkm-pos/ui/helpers/utils';
 import { showToast } from '@umkm-pos/ui/helpers/toast';
 import { postOutlet } from '@/modules/outlet/services/api.ts';
 import { setOutletImage } from '@/services/uploads';
+import { addOwnedOutlet } from '@/helpers/auth.ts';
 import OutletForm, {
   type OutletFormSubmit,
   type OutletFormValues,
@@ -42,7 +43,8 @@ const initialValues: OutletFormValues = {
   location: '',
   guest_session_secret: '',
   is_active: true,
-  shift_required: true,
+  order_tracking_enabled: true,
+  cash_session_required: true,
   cash_out_daily_limit: null,
   auto_close_time: '',
 };
@@ -59,7 +61,8 @@ const onSubmit = async ({ values, slug, uploadId }: OutletFormSubmit) => {
       location: values.location,
       guest_session_secret: values.guest_session_secret || undefined,
       is_active: values.is_active,
-      shift_required: values.shift_required,
+      order_tracking_enabled: values.order_tracking_enabled,
+      cash_session_required: values.cash_session_required,
       cash_out_daily_limit: values.cash_out_daily_limit ?? undefined,
       auto_close_time: values.auto_close_time || undefined,
     });
@@ -69,6 +72,7 @@ const onSubmit = async ({ values, slug, uploadId }: OutletFormSubmit) => {
       await setOutletImage(data?.id, uploadId);
     }
     if (success) {
+      addOwnedOutlet({ ...data, logo_upload_id: uploadId || data?.logo_upload_id });
       showToast({ type: 'success', title: 'Outlet ditambahkan', message: `${values.name} siap dipakai.` });
       router.back();
     }

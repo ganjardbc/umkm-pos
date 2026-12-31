@@ -3,11 +3,13 @@ import {
   BadRequestException,
   NotFoundException,
 } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../database/prisma.service';
 import { randomUUID } from 'crypto';
 import { CreateStockAdjustmentDto } from './dto/create-stock-adjustment.dto';
 import { CreateStockOpnameDto } from './dto/create-stock-opname.dto';
 import { PaginationDto } from '../common/dto/pagination.dto';
+import { lockProducts } from '../common/utils/lock-products';
 
 const INCREASE_REASONS = new Set([
   'restock',
@@ -195,60 +197,43 @@ export class StockService {
       throw new NotFoundException(`Outlet with ID ${dto.outlet_id} not found`);
     }
 
-    const inventory = await this.prisma.outlet_product_inventory.findFirst({
-      where: {
-        merchant_id: merchantId,
-        outlet_id: dto.outlet_id,
-        product_id: dto.product_id,
-      },
-    });
-
-    // If inventory row does not exist yet, allow creating it only for positive adjustments.
-    if (!inventory && dto.change_qty < 0) {
-      throw new NotFoundException(
-        `Inventory row for outlet ${dto.outlet_id} and product ${dto.product_id} not found`,
-      );
+    if (dto.change_qty > 0) {
+      await this.ensureInventory(merchantId, dto.outlet_id, [product], userId);
     }
 
-    const currentStock = inventory?.stock_qty ?? 0;
-    const newStock = currentStock + dto.change_qty;
-    if (newStock < 0) {
-      throw new BadRequestException(
-        `Insufficient stock. Current: ${currentStock}, Change: ${dto.change_qty}. Stock cannot go below 0.`,
+    return this.prisma.$transaction(async (tx) => {
+      await lockProducts(tx, [dto.product_id]);
+      const currentStock = await this.lockStock(
+        tx,
+        dto.outlet_id,
+        dto.product_id,
       );
-    }
+      if (currentStock === null) {
+        throw new NotFoundException(
+          `Inventory row for outlet ${dto.outlet_id} and product ${dto.product_id} not found`,
+        );
+      }
+      const newStock = currentStock + dto.change_qty;
+      if (newStock < 0) {
+        throw new BadRequestException(
+          `Insufficient stock. Current: ${currentStock}, Change: ${dto.change_qty}. Stock cannot go below 0.`,
+        );
+      }
 
-    const upsertedInventory = inventory
-      ? this.prisma.outlet_product_inventory.update({
-          where: {
-            outlet_id_product_id: {
-              outlet_id: dto.outlet_id,
-              product_id: dto.product_id,
-            },
-          },
-          data: {
-            stock_qty: newStock,
-            updated_by: userId,
-            updated_at: new Date(),
-          },
-        })
-      : this.prisma.outlet_product_inventory.create({
-          data: {
-            merchant_id: merchantId,
+      const updatedInventory = await tx.outlet_product_inventory.update({
+        where: {
+          outlet_id_product_id: {
             outlet_id: dto.outlet_id,
             product_id: dto.product_id,
-            stock_qty: newStock,
-            min_stock: product.min_stock ?? 0,
-            is_active: true,
-            created_by: userId,
-            updated_by: userId,
           },
-        });
-
-    // Atomic update: adjust outlet stock + write movement
-    const [updatedInventory, movement] = await this.prisma.$transaction([
-      upsertedInventory,
-      this.prisma.inventory_movements.create({
+        },
+        data: {
+          stock_qty: newStock,
+          updated_by: userId,
+          updated_at: new Date(),
+        },
+      });
+      const movement = await tx.inventory_movements.create({
         data: {
           merchant_id: merchantId,
           outlet_id: dto.outlet_id,
@@ -270,17 +255,66 @@ export class StockService {
             select: { id: true, name: true, slug: true },
           },
         },
-      }),
-    ]);
+      });
 
-    return {
-      outlet_inventory: {
-        outlet_id: updatedInventory.outlet_id,
-        product_id: updatedInventory.product_id,
-        stock_qty: updatedInventory.stock_qty,
+      return {
+        outlet_inventory: {
+          outlet_id: updatedInventory.outlet_id,
+          product_id: updatedInventory.product_id,
+          stock_qty: updatedInventory.stock_qty,
+        },
+        movement,
+      };
+    });
+  }
+
+  /** Current stock, locked until the database transaction ends. Null = no row. */
+  private async lockStock(
+    tx: Prisma.TransactionClient,
+    outletId: string,
+    productId: string,
+  ) {
+    const rows = await tx.$queryRaw<{ stock_qty: number }[]>`
+      SELECT stock_qty FROM outlet_product_inventory
+      WHERE outlet_id = ${outletId} AND product_id = ${productId} FOR UPDATE`;
+    return rows.length ? Number(rows[0].stock_qty) : null;
+  }
+
+  /**
+   * Adds missing inventory rows at zero, so there is a row to lock. Runs before
+   * the transaction: inserting inside it would deadlock with a concurrent one.
+   */
+  async ensureInventory(
+    merchantId: string,
+    outletId: string,
+    products: { id: string; min_stock: number | null }[],
+    userId: string,
+  ) {
+    const existing = await this.prisma.outlet_product_inventory.findMany({
+      where: {
+        outlet_id: outletId,
+        product_id: { in: products.map((product) => product.id) },
       },
-      movement,
-    };
+      select: { product_id: true },
+    });
+    const known = new Set(existing.map((row) => row.product_id));
+    // One statement per row: a single insert would hold the locks of earlier
+    // rows while waiting for later ones, and deadlock with other stock changes.
+    for (const product of products.filter((p) => !known.has(p.id))) {
+      await this.prisma.outlet_product_inventory.createMany({
+        data: {
+          merchant_id: merchantId,
+          outlet_id: outletId,
+          product_id: product.id,
+          stock_qty: 0,
+          min_stock: product.min_stock ?? 0,
+          is_active: true,
+          created_by: userId,
+          updated_by: userId,
+        },
+        skipDuplicates: true,
+      });
+    }
   }
 
   /**
@@ -315,11 +349,28 @@ export class StockService {
       );
     }
 
+    await this.ensureInventory(
+      merchantId,
+      dto.outlet_id,
+      dto.counts
+        .filter((c) => c.counted_qty > 0)
+        .map((c) => productById.get(c.product_id)!),
+      userId,
+    );
+
     const opnameId = randomUUID();
+    // Same lock order as sales, so the two cannot deadlock.
+    const counts = [...dto.counts].sort((a, b) =>
+      a.product_id < b.product_id ? -1 : 1,
+    );
     // shortcut: one query pair per counted product inside a single transaction
     // (<= 500 rows); batch the writes if opname sessions ever get much larger.
     const items = await this.prisma.$transaction(
       async (tx) => {
+        await lockProducts(
+          tx,
+          counts.map((c) => c.product_id),
+        );
         const result: Array<{
           product_id: string;
           name: string;
@@ -327,16 +378,10 @@ export class StockService {
           counted: number;
           diff: number;
         }> = [];
-        for (const count of dto.counts) {
+        for (const count of counts) {
           const product = productById.get(count.product_id)!;
-          const inventory = await tx.outlet_product_inventory.findFirst({
-            where: {
-              merchant_id: merchantId,
-              outlet_id: dto.outlet_id,
-              product_id: count.product_id,
-            },
-          });
-          const before = inventory?.stock_qty ?? 0;
+          const before =
+            (await this.lockStock(tx, dto.outlet_id, count.product_id)) ?? 0;
           const diff = count.counted_qty - before;
           result.push({
             product_id: count.product_id,
@@ -347,34 +392,19 @@ export class StockService {
           });
           if (diff === 0) continue;
 
-          if (inventory) {
-            await tx.outlet_product_inventory.update({
-              where: {
-                outlet_id_product_id: {
-                  outlet_id: dto.outlet_id,
-                  product_id: count.product_id,
-                },
-              },
-              data: {
-                stock_qty: count.counted_qty,
-                updated_by: userId,
-                updated_at: new Date(),
-              },
-            });
-          } else {
-            await tx.outlet_product_inventory.create({
-              data: {
-                merchant_id: merchantId,
+          await tx.outlet_product_inventory.update({
+            where: {
+              outlet_id_product_id: {
                 outlet_id: dto.outlet_id,
                 product_id: count.product_id,
-                stock_qty: count.counted_qty,
-                min_stock: product.min_stock ?? 0,
-                is_active: true,
-                created_by: userId,
-                updated_by: userId,
               },
-            });
-          }
+            },
+            data: {
+              stock_qty: count.counted_qty,
+              updated_by: userId,
+              updated_at: new Date(),
+            },
+          });
           await tx.inventory_movements.create({
             data: {
               merchant_id: merchantId,
@@ -391,7 +421,9 @@ export class StockService {
             },
           });
         }
-        return result;
+        return result.sort(
+          (a, b) => ids.indexOf(a.product_id) - ids.indexOf(b.product_id),
+        );
       },
       { timeout: 30000 },
     );

@@ -3,6 +3,8 @@
 Status: DISETUJUI (4 keputusan di bagian 6 sudah dijawab). Tanggal: 2026-11-23.
 Tanda: **[kode]** terbukti dari kode yang dibaca hari ini. **[riset]** dari halaman publik kompetitor. **[belum dicek]** dugaan.
 
+> **Pembaruan 2026-12-31:** struktur shift, peserta, dan serah terima di dokumen ini akan digantikan oleh [cash-wallet-plan.md](cash-wallet-plan.md). Dokumen ini tetap menggambarkan kode yang berjalan sampai Tahap 2 rencana itu selesai.
+
 ## 1. Latar belakang
 Shift sekarang sudah memuat kas awal, kas akhir, selisih, kas masuk/keluar, refund tunai, dan setelan aktif/mati per outlet. Namanya dan tampilannya masih peninggalan versi awal yang berfokus pada peserta dan handoff, bukan pada uang.
 
@@ -74,6 +76,7 @@ Pekerjaan lanjutan, tidak masuk batch pertama: tutup kasir otomatis pada jam ter
 2. Pesanan belum dibayar saat tutup kasir: peringatan yang bisa dilewati, tidak memblokir.
 3. Setelan aktif/mati: bawaan tetap hidup.
 4. Nama menu: "Buka/Tutup Kasir" (sempat dipilih "Kasir & Kas", diganti 2026-11-23 karena terlalu mirip dengan menu "Kasir"; kompetitor memakai "Buka/Tutup Kasir" untuk aksinya dan menaruh kas masuk/keluar di dalamnya). Sama dengan judul di rancangan UI.
+   - **Diganti 2026-12-31:** menu ini digabung ke menu "Kasir" (`/cashier`). Saat kasir tutup, layar Kasir menampilkan status, sesi terakhir, dan tombol Buka Kasir; setelah dibuka, layar jualan. Peran yang tidak berjualan (manager, viewer) selalu melihat status kasir. Riwayat dan Kas Laci ada di `/cashier/history` dan `/cashier/cash`; alamat lama `/cash-session/*` dialihkan.
 
 ## 7. Urutan pengerjaan dan statusnya
 Status per 2026-11-23, dari git log dan pembacaan kode. Build lengkap dan uji manual di layar belum dijalankan.

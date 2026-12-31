@@ -4,8 +4,9 @@ import {
 } from '@/modules/cashier/services/constants.ts';
 
 import {
-  CREATE,
+  PERMISSIONS,
 } from '@/modules/cashier/services/rbac.ts';
+import { PERMISSIONS as CASH_SESSION_PERMISSIONS } from '@/modules/cash-session/services/rbac.ts';
 
 export default [
   {
@@ -15,7 +16,7 @@ export default [
     meta: {
       title: 'Kasir',
       layout: 'default',
-      permission: [CREATE],
+      permission: [...PERMISSIONS, ...CASH_SESSION_PERMISSIONS],
       breadcrumbs: [
         {
           label: 'Beranda',

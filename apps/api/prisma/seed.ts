@@ -3,6 +3,7 @@ import { PrismaMariaDb } from '@prisma/adapter-mariadb';
 import * as bcrypt from 'bcrypt';
 import * as dotenv from 'dotenv';
 import { URL } from 'url';
+import { createDefaultWallets } from '../src/wallets/default-wallets';
 
 dotenv.config();
 
@@ -538,60 +539,21 @@ async function main() {
   });
   console.log('✅ Product created: Es Kopi Susu (es-kopi-susu)\n');
 
-  // 6. Create Shifts (cashier shifts)
-  console.log('⏰ Creating shifts...');
-
-  const SHIFT_1_ID = '550e8400-e29b-41d4-a716-446655440041'; // closed shift (main-branch, cashier)
-  const SHIFT_2_ID = '550e8400-e29b-41d4-a716-446655440042'; // open shift (main-branch, cashier)
-
-  const shift1Exists = await prisma.shifts.findFirst({
-    where: { id: SHIFT_1_ID },
-  });
-  if (!shift1Exists) {
-    const shift1StartTime = new Date();
-    shift1StartTime.setHours(shift1StartTime.getHours() - 10);
-    const shift1EndTime = new Date();
-    shift1EndTime.setHours(shift1EndTime.getHours() - 2);
-
-    await prisma.shifts.create({
-      data: {
-        id: SHIFT_1_ID,
-        outlet_id: mainOutlet.id,
-        shift_owner_id: cashierUser.id,
-        start_time: shift1StartTime,
-        end_time: shift1EndTime,
-        status: 'closed',
-        created_by: cashierUser.id,
-        updated_by: cashierUser.id,
-      },
+  // Wallets: outlets above are created directly, not through the service.
+  console.log('👛 Creating wallets...');
+  for (const outlet of [adminOutlet, mainOutlet, secondOutlet]) {
+    const mapped = await prisma.outlet_payment_wallets.count({
+      where: { outlet_id: outlet.id },
     });
-    console.log('✅ Shift 1 created: Main Branch — cashier (closed)');
-  } else {
-    console.log('⏭️  Shift 1 already exists, skipping.');
+    if (mapped) continue;
+    await prisma.$transaction((tx) =>
+      createDefaultWallets(tx, {
+        merchantId: outlet.merchant_id,
+        outletId: outlet.id,
+      }),
+    );
   }
-
-  const shift2Exists = await prisma.shifts.findFirst({
-    where: { id: SHIFT_2_ID },
-  });
-  if (!shift2Exists) {
-    const shift2StartTime = new Date();
-    shift2StartTime.setHours(shift2StartTime.getHours() - 1);
-
-    await prisma.shifts.create({
-      data: {
-        id: SHIFT_2_ID,
-        outlet_id: mainOutlet.id,
-        shift_owner_id: storeManagerUser.id,
-        start_time: shift2StartTime,
-        status: 'open',
-        created_by: storeManagerUser.id,
-        updated_by: storeManagerUser.id,
-      },
-    });
-    console.log('✅ Shift 2 created: Main Branch — store-manager (open)\n');
-  } else {
-    console.log('⏭️  Shift 2 already exists, skipping.\n');
-  }
+  console.log('✅ Wallets ready\n');
 
   // 6. Create Transactions & Transaction Items
   console.log('💳 Creating transactions...');
@@ -599,7 +561,7 @@ async function main() {
   const TX_1_ID = '550e8400-e29b-41d4-a716-446655440051';
   const TX_2_ID = '550e8400-e29b-41d4-a716-446655440052';
 
-  // Transaction 1: Main Branch — store-manager buys Kopi Hitam x2 + Teh Manis x1 (linked to closed shift)
+  // Transaction 1: Main Branch — store-manager buys Kopi Hitam x2 + Teh Manis x1
   const tx1Exists = await prisma.transactions.findFirst({
     where: { id: TX_1_ID },
   });
@@ -609,7 +571,6 @@ async function main() {
         id: TX_1_ID,
         outlet_id: mainOutlet.id,
         user_id: storeManagerUser.id,
-        shift_id: SHIFT_1_ID,
         payment_method: 'cash',
         total_amount: 40000, // 15000*2 + 10000*1
         cash_received: 50000,
@@ -852,13 +813,16 @@ async function main() {
     { code: 'outlet.read', description: 'Read outlets' },
     { code: 'outlet.update', description: 'Update outlet details' },
     { code: 'outlet.delete', description: 'Delete outlets' },
-    // Shift management
-    { code: 'shift.create', description: 'Open cashier shifts' },
-    { code: 'shift.read', description: 'Read cashier shifts' },
-    { code: 'shift.update', description: 'Close cashier shifts' },
+    // Cash session management
+    { code: 'cash_session.create', description: 'Open the cash drawer' },
+    { code: 'cash_session.read', description: 'Read cash sessions' },
     {
-      code: 'shift.view_expected',
-      description: 'See expected cash of an open shift',
+      code: 'cash_session.update',
+      description: 'Close the drawer and record drawer cash',
+    },
+    {
+      code: 'cash_session.view_expected',
+      description: 'See expected cash of an open drawer',
     },
     // Role management
     { code: 'role.create', description: 'Create roles' },
@@ -903,11 +867,29 @@ async function main() {
     { code: 'customer.create', description: 'Create customers' },
     { code: 'customer.update', description: 'Update customers' },
     { code: 'customer.delete', description: 'Delete customers' },
-    { code: 'transaction.update_status', description: 'Update customer catalog order status' },
+    {
+      code: 'transaction.update_status',
+      description: 'Update customer catalog order status',
+    },
     // Notifications
     { code: 'notification.read', description: 'Read notifications' },
-    { code: 'notification.update', description: 'Mark notifications as read/unread' },
+    {
+      code: 'notification.update',
+      description: 'Mark notifications as read/unread',
+    },
     // Reports & Stock
+    { code: 'wallet.read', description: 'Read wallet balances and history' },
+    { code: 'wallet.create', description: 'Record money in wallets' },
+    {
+      code: 'wallet.manage',
+      description: 'Manage wallets and correct entries',
+    },
+    {
+      code: 'purchase.read',
+      description: 'Read purchases, suppliers and debts',
+    },
+    { code: 'purchase.create', description: 'Record purchases and suppliers' },
+    { code: 'purchase.manage', description: 'Cancel and correct purchases' },
     { code: 'dashboard.read', description: 'Read the dashboard' },
     { code: 'report.read', description: 'Read reports' },
     { code: 'report.export', description: 'Export reports' },
@@ -919,11 +901,20 @@ async function main() {
     { code: 'upload.delete', description: 'Delete uploaded files' },
     // Settings
     { code: 'settings.profile.read', description: 'Read own profile settings' },
-    { code: 'settings.profile.update', description: 'Update own profile settings' },
+    {
+      code: 'settings.profile.update',
+      description: 'Update own profile settings',
+    },
     { code: 'settings.password.update', description: 'Change own password' },
     { code: 'settings.email.update', description: 'Change own email' },
-    { code: 'settings.account.deactivate', description: 'Deactivate own account' },
-    { code: 'settings.site.update', description: 'Update merchant site settings' },
+    {
+      code: 'settings.account.deactivate',
+      description: 'Deactivate own account',
+    },
+    {
+      code: 'settings.site.update',
+      description: 'Update merchant site settings',
+    },
   ];
 
   for (const perm of permissionsData) {
@@ -959,10 +950,16 @@ async function main() {
     'outlet.read',
     'outlet.update',
     'outlet.delete',
-    'shift.create',
-    'shift.read',
-    'shift.update',
-    'shift.view_expected',
+    'cash_session.create',
+    'cash_session.read',
+    'cash_session.update',
+    'cash_session.view_expected',
+    'wallet.read',
+    'wallet.create',
+    'wallet.manage',
+    'purchase.read',
+    'purchase.create',
+    'purchase.manage',
     'role.read',
     'role.assign',
     'permission.read',
@@ -1014,10 +1011,16 @@ async function main() {
     'outlet.create',
     'outlet.read',
     'outlet.update',
-    'shift.create',
-    'shift.read',
-    'shift.update',
-    'shift.view_expected',
+    'cash_session.create',
+    'cash_session.read',
+    'cash_session.update',
+    'cash_session.view_expected',
+    'wallet.read',
+    'wallet.create',
+    'wallet.manage',
+    'purchase.read',
+    'purchase.create',
+    'purchase.manage',
     'role.read',
     'permission.read',
     'user.create',
@@ -1058,9 +1061,9 @@ async function main() {
 
   const cashierPermIds = [
     'outlet.read',
-    'shift.create',
-    'shift.read',
-    'shift.update',
+    'cash_session.create',
+    'cash_session.read',
+    'cash_session.update',
     'product.read',
     'product.view',
     'category.read',
@@ -1083,7 +1086,7 @@ async function main() {
   const viewerPermIds = [
     'merchants.read',
     'outlet.read',
-    'shift.read',
+    'cash_session.read',
     'role.read',
     'permission.read',
     'user.read',
@@ -1101,7 +1104,16 @@ async function main() {
 
   const rolePermMap: { roleId: string; permIds: string[] }[] = [
     { roleId: ROLE_OWNER_ID, permIds: ownerPermIds }, // Owner has most permissions (except merchants.create/delete)
-    { roleId: ROLE_ADMIN_ID, permIds: allPermIds }, // Admin has all permissions
+    // Admin has everything except wallets and purchases, which are for owner and manager.
+    {
+      roleId: ROLE_ADMIN_ID,
+      permIds: allPermIds.filter(
+        (id) =>
+          !dbPerms.some(
+            (p) => p.id === id && /^(wallet|purchase)\./.test(p.code),
+          ),
+      ),
+    },
     { roleId: ROLE_MANAGER_ID, permIds: managerPermIds }, // Manager has operational permissions
     { roleId: ROLE_CASHIER_ID, permIds: cashierPermIds }, // Cashier has POS permissions
     { roleId: ROLE_VIEWER_ID, permIds: viewerPermIds }, // Viewer has read-only permissions
@@ -1238,9 +1250,9 @@ async function main() {
       user_id: storeManagerUser.id,
       merchant_id: merchant.id,
       outlet_id: mainOutlet.id,
-      title: 'Shift reminder',
-      message: 'Please review and close yesterday shift report.',
-      type: 'shift',
+      title: 'Pengingat kasir',
+      message: 'Periksa dan tutup kasir kemarin.',
+      type: 'cash_session',
       is_read: true,
     },
     {

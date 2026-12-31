@@ -21,7 +21,7 @@ describe('OutletsService', () => {
     outlet_product_inventory: {
       groupBy: jest.fn(),
     },
-    shifts: {
+    cash_sessions: {
       count: jest.fn(),
     },
     $transaction: jest.fn(),
@@ -104,21 +104,21 @@ describe('OutletsService', () => {
       expect(mockPrisma.$transaction).toHaveBeenCalled();
     });
   });
-  describe('shift_required', () => {
+  describe('cash_session_required', () => {
     beforeEach(() => {
       mockPrisma.$transaction.mockImplementation((cb) => cb(mockPrisma));
     });
 
-    it('returns shift_required true for an untouched outlet (AC-1)', async () => {
+    it('returns cash_session_required true for an untouched outlet (AC-1)', async () => {
       mockPrisma.outlets.findFirst.mockResolvedValue({
         id: 'outlet-1',
-        shift_required: true,
+        cash_session_required: true,
         logo_upload_id: null,
       });
 
       const result = await service.findOne('outlet-1', 'merchant-1');
 
-      expect(result.shift_required).toBe(true);
+      expect(result.cash_session_required).toBe(true);
     });
 
     it('stores the new value and findOne reads it back (AC-2)', async () => {
@@ -128,30 +128,30 @@ describe('OutletsService', () => {
       });
       mockPrisma.outlets.update.mockResolvedValue({
         id: 'outlet-1',
-        shift_required: false,
+        cash_session_required: false,
       });
-      mockPrisma.shifts.count.mockResolvedValue(0);
+      mockPrisma.cash_sessions.count.mockResolvedValue(0);
 
       await service.update(
         'outlet-1',
-        { shift_required: false },
+        { cash_session_required: false },
         'merchant-1',
         'user-1',
       );
 
       expect(mockPrisma.outlets.update).toHaveBeenCalledWith(
         expect.objectContaining({
-          data: expect.objectContaining({ shift_required: false }),
+          data: expect.objectContaining({ cash_session_required: false }),
         }),
       );
 
       mockPrisma.outlets.findFirst.mockResolvedValue({
         id: 'outlet-1',
-        shift_required: false,
+        cash_session_required: false,
         logo_upload_id: null,
       });
       const result = await service.findOne('outlet-1', 'merchant-1');
-      expect(result.shift_required).toBe(false);
+      expect(result.cash_session_required).toBe(false);
     });
 
     it('rejects turning off while an open shift exists (AC-4)', async () => {
@@ -160,19 +160,19 @@ describe('OutletsService', () => {
         logo_upload_id: null,
       });
       mockPrisma.outlets.update.mockResolvedValue({ id: 'outlet-1' });
-      mockPrisma.shifts.count.mockResolvedValue(1);
+      mockPrisma.cash_sessions.count.mockResolvedValue(1);
 
       const promise = service.update(
         'outlet-1',
-        { shift_required: false },
+        { cash_session_required: false },
         'merchant-1',
         'user-1',
       );
 
       await expect(promise).rejects.toThrow(BadRequestException);
       await expect(promise).rejects.toThrow(/tutup/i);
-      expect(mockPrisma.shifts.count).toHaveBeenCalledWith({
-        where: { outlet_id: 'outlet-1', status: 'open' },
+      expect(mockPrisma.cash_sessions.count).toHaveBeenCalledWith({
+        where: { outlet_id: 'outlet-1', open_wallet_id: { not: null } },
       });
     });
 
@@ -185,12 +185,12 @@ describe('OutletsService', () => {
 
       await service.update(
         'outlet-1',
-        { shift_required: true },
+        { cash_session_required: true },
         'merchant-1',
         'user-1',
       );
 
-      expect(mockPrisma.shifts.count).not.toHaveBeenCalled();
+      expect(mockPrisma.cash_sessions.count).not.toHaveBeenCalled();
     });
   });
 });

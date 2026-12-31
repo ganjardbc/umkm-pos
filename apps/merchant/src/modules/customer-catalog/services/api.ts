@@ -12,7 +12,8 @@ export const getCustomerSessionStatus = async () => {
   return customerApi.get('/api/v1/catalog/session/status');
 };
 
-export const getCatalogShiftStatus = async (outletId: string) => {
+// The API keeps the old path name.
+export const getCatalogCashierStatus = async (outletId: string) => {
   return customerApi.get('/api/v1/catalog/shift-status', {
     params: { outlet_id: outletId },
   });

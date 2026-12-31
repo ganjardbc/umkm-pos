@@ -16,6 +16,7 @@ import {
   newRefreshToken,
   ROTATION_GRACE_MS,
 } from './refresh-tokens';
+import { createDefaultWallets } from '../wallets/default-wallets';
 
 /**
  * Auth Service
@@ -216,6 +217,13 @@ export class AuthService {
           }),
         ),
       );
+
+      for (const outlet of outlets) {
+        await createDefaultWallets(tx, {
+          merchantId: merchant.id,
+          outletId: outlet.id,
+        });
+      }
 
       // 3. Create user
       const user = await tx.users.create({

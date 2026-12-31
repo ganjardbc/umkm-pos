@@ -39,6 +39,11 @@
         </div>
       </div>
 
+      <UiFormGroup v-if="pickDrawer && drawers.length > 1" label="Laci Kasir" variant="vertical">
+        <DrawerSelect fluid />
+        <small v-if="drawerMissing" class="text-xs text-amber-600 dark:text-amber-400">Pilih laci dulu sebelum menerima pembayaran.</small>
+      </UiFormGroup>
+
       <!-- Metode Pembayaran: icon tiles -->
       <div class="space-y-2">
         <div class="text-xs font-bold uppercase tracking-wider text-gray-500 dark:text-gray-400">
@@ -73,7 +78,7 @@
       </div>
 
       <!-- Cash Payment Section (with web numeric keypad) -->
-      <div v-if="isPaymentMethodCash" class="w-full grid md:grid-cols-[1fr_240px] gap-4">
+      <div v-if="isPaymentMethodCash" class="w-full grid gap-4" :class="{ 'md:grid-cols-[1fr_240px]': showKeypad }">
         <div class="flex-1 space-y-3">
           <div class="space-y-2">
             <div class="flex items-center justify-between">
@@ -116,6 +121,15 @@
                 @click="addBill(bill.amount)"
               />
             </div>
+            <Button
+              size="small"
+              severity="secondary"
+              variant="text"
+              icon="pi pi-calculator"
+              :label="showKeypad ? 'Tutup keypad' : 'Nominal lain'"
+              :aria-expanded="showKeypad"
+              @click="showKeypad = !showKeypad"
+            />
           </div>
 
           <!-- Live Change / Shortage Banner -->
@@ -138,7 +152,7 @@
           </p>
         </div>
 
-        <div class="flex-1 h-full grid grid-cols-3 gap-2">
+        <div v-if="showKeypad" class="flex-1 h-full grid grid-cols-3 gap-2">
           <Button
             v-for="key in calculatorKeys"
             :key="key"
@@ -177,7 +191,7 @@
       <!-- Optional: Pelanggan & Diskon -->
       <Divider v-if="allowCustomer || allowDiscount" class="my-1!" />
 
-      <div v-if="allowCustomer || allowDiscount" class="grid gap-4 md:grid-cols-2">
+      <div v-if="allowCustomer || allowDiscount" class="mt-3 grid gap-4 md:grid-cols-2">
         <UiFormGroup v-if="allowCustomer" label="Pelanggan (Opsional)" variant="vertical">
           <div
             v-if="customer"
@@ -232,14 +246,16 @@
         <UiFormGroup v-if="allowDiscount" label="Diskon (Opsional)" variant="vertical">
           <div class="flex gap-2">
             <Button
-              size="small"
+              class="w-12 shrink-0"
               label="Rp"
+              :severity="discountType === 'amount' ? 'contrast' : 'secondary'"
               :variant="discountType === 'amount' ? undefined : 'outlined'"
               @click="toggleDiscountType('amount')"
             />
             <Button
-              size="small"
+              class="w-12 shrink-0"
               label="%"
+              :severity="discountType === 'percent' ? 'contrast' : 'secondary'"
               :variant="discountType === 'percent' ? undefined : 'outlined'"
               @click="toggleDiscountType('percent')"
             />
@@ -288,7 +304,7 @@
         <Button
           label="Bayar"
           fluid
-          :disabled="isCashInsufficient"
+          :disabled="isCashInsufficient || drawerMissing"
           @click="onConfirm"
         />
       </div>
@@ -305,6 +321,8 @@
 import { computed, ref, watch } from 'vue';
 import { getCurrency } from '@umkm-pos/ui/helpers/utils';
 import UiFormGroup from '@umkm-pos/ui/components/UiFormGroup.vue';
+import { useCashSession } from '@/modules/cash-session/composables/useCashSession.ts';
+import DrawerSelect from '@/modules/cash-session/components/DrawerSelect.vue';
 import CustomerFormDialog from '@/modules/customers/components/CustomerFormDialog.vue';
 import { getListCustomers } from '@/modules/customers/services/api.ts';
 import { calcDiscountAmount, type DiscountType } from '@/modules/transaction/utils/discount.ts';
@@ -324,7 +342,12 @@ const props = defineProps<{
   allowDiscount?: boolean;
   allowCustomer?: boolean;
   canCreateCustomer?: boolean;
+  // Off on the cashier screen, which already shows the drawer.
+  pickDrawer?: boolean;
 }>();
+
+const { drawers, needsDrawer } = useCashSession();
+const drawerMissing = computed(() => Boolean(props.pickDrawer) && needsDrawer.value);
 
 const emit = defineEmits<{
   confirm: [];
@@ -352,6 +375,10 @@ const cashBills = [
 ];
 const calculatorKeys = ['7', '8', '9', '4', '5', '6', '1', '2', '3', '000', '0', '00'];
 const calculatorBuffer = ref('0');
+const showKeypad = ref(false);
+watch(visibility, () => {
+  showKeypad.value = false;
+});
 const discountAmount = computed(() =>
   props.allowDiscount ? calcDiscountAmount(props.totalAmount, discountType.value, discountValue.value) : 0,
 );
@@ -409,7 +436,7 @@ const toggleDiscountType = (type: DiscountType) => {
 
 // "Bayar" is already the explicit confirmation; no second dialog.
 const onConfirm = () => {
-  if (isCashInsufficient.value) return;
+  if (isCashInsufficient.value || drawerMissing.value) return;
   emit('confirm');
 };
 

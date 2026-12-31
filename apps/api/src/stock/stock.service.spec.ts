@@ -3,6 +3,8 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { StockService } from './stock.service';
 import { PrismaService } from '../database/prisma.service';
 
+jest.mock('../common/utils/lock-products');
+
 describe('StockService', () => {
   let service: StockService;
 
@@ -18,7 +20,8 @@ describe('StockService', () => {
       findFirst: jest.fn(),
       update: jest.fn(),
       create: jest.fn(),
-      findMany: jest.fn(),
+      createMany: jest.fn(),
+      findMany: jest.fn().mockResolvedValue([]),
       count: jest.fn(),
     },
     inventory_movements: {
@@ -154,15 +157,11 @@ describe('StockService', () => {
         })),
       );
       const tx = {
-        outlet_product_inventory: {
-          findFirst: jest.fn(async ({ where }: any) =>
-            stock[where.product_id] === undefined
-              ? null
-              : { stock_qty: stock[where.product_id] },
-          ),
-          update: jest.fn(),
-          create: jest.fn(),
-        },
+        // Tagged template: (strings, outletId, productId)
+        $queryRaw: jest.fn(async (_sql: any, _outlet: string, id: string) =>
+          stock[id] === undefined ? [] : [{ stock_qty: stock[id] }],
+        ),
+        outlet_product_inventory: { update: jest.fn() },
         inventory_movements: { create: jest.fn() },
       };
       mockPrisma.$transaction.mockImplementation(async (cb: any) => cb(tx));
@@ -187,14 +186,13 @@ describe('StockService', () => {
 
       expect(result).toMatchObject({ counted: 3, adjusted: 2 });
       expect(result.items.map((i) => i.diff)).toEqual([-3, 0, 4]);
-      expect(tx.outlet_product_inventory.update).toHaveBeenCalledTimes(1);
-      expect(tx.outlet_product_inventory.create).toHaveBeenCalledWith({
-        data: expect.objectContaining({
-          product_id: C,
-          stock_qty: 4,
-          min_stock: 2,
-        }),
-      });
+      expect(tx.outlet_product_inventory.update).toHaveBeenCalledTimes(2);
+      // Rows are made before the transaction, only for products counted above 0.
+      expect(
+        mockPrisma.outlet_product_inventory.createMany.mock.calls.map(
+          ([arg]: any) => arg.data.product_id,
+        ),
+      ).toEqual([A, B, C]);
       const movements = tx.inventory_movements.create.mock.calls.map(
         (c: any) => c[0].data,
       );
@@ -209,6 +207,23 @@ describe('StockService', () => {
       });
       expect(movements[0].ref_id).toBe(result.opname_id);
       expect(movements[1].ref_id).toBe(result.opname_id);
+    });
+
+    it('locks products in one fixed order but answers in the order counted', async () => {
+      const tx = setup({ [A]: 1, [B]: 1 });
+      const result = await service.opname(
+        {
+          outlet_id,
+          counts: [
+            { product_id: B, counted_qty: 0 },
+            { product_id: A, counted_qty: 0 },
+          ],
+        },
+        merchantId,
+        userId,
+      );
+      expect(tx.$queryRaw.mock.calls.map((call) => call[2])).toEqual([A, B]);
+      expect(result.items.map((i) => i.product_id)).toEqual([B, A]);
     });
 
     it('rejects a product listed twice', async () => {
@@ -258,144 +273,68 @@ describe('StockService', () => {
     const merchantId = 'merchant-1';
     const userId = 'user-1';
 
-    it('should reject adjustment when inventory row does not exist for outlet-product', async () => {
+    const setup = (stock: number | null) => {
       mockPrisma.products.findFirst.mockResolvedValue({
         id: 'product-1',
-        merchant_id: merchantId,
-        stock_qty: 10,
-      });
-      mockPrisma.outlets.findFirst.mockResolvedValue({
-        id: 'outlet-1',
-        merchant_id: merchantId,
-      });
-      mockPrisma.outlet_product_inventory.findFirst.mockResolvedValue(null);
-
-      await expect(
-        service.adjust(
-          {
-            outlet_id: 'outlet-1',
-            product_id: 'product-1',
-            change_qty: -1,
-            reason: 'damage',
-          },
-          merchantId,
-          userId,
-        ),
-      ).rejects.toThrow(NotFoundException);
-    });
-
-    it('should create inventory row when missing and change_qty is positive', async () => {
-      mockPrisma.products.findFirst.mockResolvedValue({
-        id: 'product-1',
-        merchant_id: merchantId,
-        stock_qty: 100,
         min_stock: 2,
       });
-      mockPrisma.outlets.findFirst.mockResolvedValue({
-        id: 'outlet-1',
-        merchant_id: merchantId,
-      });
-      mockPrisma.outlet_product_inventory.findFirst.mockResolvedValue(null);
-
-      const updatedInventory = {
-        outlet_id: 'outlet-1',
-        product_id: 'product-1',
-        stock_qty: 10,
-      };
-      const movement = { id: 'movement-1' };
-
-      mockPrisma.$transaction.mockResolvedValue([updatedInventory, movement]);
-
-      const result = await service.adjust(
-        {
-          outlet_id: 'outlet-1',
-          product_id: 'product-1',
-          change_qty: 10,
-          reason: 'restock',
+      mockPrisma.outlets.findFirst.mockResolvedValue({ id: 'outlet-1' });
+      const tx = {
+        $queryRaw: jest
+          .fn()
+          .mockResolvedValue(stock === null ? [] : [{ stock_qty: stock }]),
+        outlet_product_inventory: {
+          update: jest.fn(async ({ data }: any) => data),
         },
+        inventory_movements: { create: jest.fn(async ({ data }: any) => data) },
+      };
+      mockPrisma.$transaction.mockImplementation(async (cb: any) => cb(tx));
+      return tx;
+    };
+
+    const adjust = (change_qty: number, reason: 'restock' | 'damage') =>
+      service.adjust(
+        { outlet_id: 'outlet-1', product_id: 'product-1', change_qty, reason },
         merchantId,
         userId,
       );
 
-      expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
-      expect(result.outlet_inventory.stock_qty).toBe(10);
-      expect(result.movement).toEqual(movement);
+    it('should reject a reduction when the outlet has no inventory row', async () => {
+      setup(null);
+      await expect(adjust(-1, 'damage')).rejects.toThrow(NotFoundException);
+      expect(
+        mockPrisma.outlet_product_inventory.createMany,
+      ).not.toHaveBeenCalled();
     });
 
-    it('should update outlet inventory and movement log on successful adjustment', async () => {
-      mockPrisma.products.findFirst.mockResolvedValue({
-        id: 'product-1',
-        merchant_id: merchantId,
-        stock_qty: 100,
-      });
-      mockPrisma.outlets.findFirst.mockResolvedValue({
-        id: 'outlet-1',
-        merchant_id: merchantId,
-      });
-      mockPrisma.outlet_product_inventory.findFirst.mockResolvedValue({
-        id: 'inv-1',
-        merchant_id: merchantId,
-        outlet_id: 'outlet-1',
-        product_id: 'product-1',
-        stock_qty: 5,
-      });
-
-      const updatedInventory = {
-        outlet_id: 'outlet-1',
-        product_id: 'product-1',
-        stock_qty: 8,
-      };
-      const movement = { id: 'movement-1' };
-
-      mockPrisma.$transaction.mockResolvedValue([updatedInventory, movement]);
-
-      const result = await service.adjust(
-        {
-          outlet_id: 'outlet-1',
+    it('should make sure a row exists before adding stock', async () => {
+      setup(0);
+      const result = await adjust(10, 'restock');
+      expect(
+        mockPrisma.outlet_product_inventory.createMany,
+      ).toHaveBeenCalledWith({
+        data: expect.objectContaining({
           product_id: 'product-1',
-          change_qty: 3,
-          reason: 'restock',
-          note: 'supplier arrival',
-        },
-        merchantId,
-        userId,
-      );
+          stock_qty: 0,
+          min_stock: 2,
+        }),
+        skipDuplicates: true,
+      });
+      expect(result.outlet_inventory.stock_qty).toBe(10);
+    });
 
-      expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
+    it('should add to the locked stock and log the result', async () => {
+      const tx = setup(5);
+      const result = await adjust(3, 'restock');
+      expect(tx.$queryRaw.mock.calls[0][0].join('?')).toContain('FOR UPDATE');
       expect(result.outlet_inventory.stock_qty).toBe(8);
-      expect(result.movement).toEqual(movement);
+      expect(result.movement).toMatchObject({ change_qty: 3, stock_after: 8 });
     });
 
     it('should reject when outlet stock would go below zero', async () => {
-      mockPrisma.products.findFirst.mockResolvedValue({
-        id: 'product-1',
-        merchant_id: merchantId,
-        stock_qty: 100,
-      });
-      mockPrisma.outlets.findFirst.mockResolvedValue({
-        id: 'outlet-1',
-        merchant_id: merchantId,
-      });
-      mockPrisma.outlet_product_inventory.findFirst.mockResolvedValue({
-        id: 'inv-1',
-        merchant_id: merchantId,
-        outlet_id: 'outlet-1',
-        product_id: 'product-1',
-        stock_qty: 1,
-      });
-
-      await expect(
-        service.adjust(
-          {
-            outlet_id: 'outlet-1',
-            product_id: 'product-1',
-            change_qty: -5,
-            reason: 'damage',
-          },
-          merchantId,
-          userId,
-        ),
-      ).rejects.toThrow(BadRequestException);
+      const tx = setup(1);
+      await expect(adjust(-5, 'damage')).rejects.toThrow(BadRequestException);
+      expect(tx.outlet_product_inventory.update).not.toHaveBeenCalled();
     });
 
     it('should reject invalid reason for positive change_qty', async () => {

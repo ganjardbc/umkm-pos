@@ -12,7 +12,7 @@ berasal dari `apps/merchant`.
 | Fitur | Module | Endpoint | Route frontend | Status |
 | --- | --- | --- | --- | --- |
 | Autentikasi | `auth` | `POST /auth/login`, `POST /auth/register`, `GET /auth/profile` | `/` (login), `/register`, `/profile`; `apps/landing` — `CustomerRegisterSection.vue` memanggil `POST /auth/register` (app tanpa router) | TODO |
-| Dashboard | `reports` | `GET /reports/summary`, `GET /reports/daily`, `GET /reports/top-products`, `GET /reports/outlet-comparison`, `GET /reports/dashboard` | `/dashboard` | TODO |
+| Dashboard | `reports` | `GET /reports/summary`, `GET /reports/daily`, `GET /reports/top-products`, `GET /reports/outlet-comparison`, `GET /reports/dashboard`, `GET /reports/cashiers-today` | `/dashboard` | TODO |
 | Laporan & export | `reports` | `GET /reports/export/summary`, `GET /reports/export/daily`, `GET /reports/export/top-products`, `GET /reports/export/outlet-comparison`, `GET /reports/export/transactions` | `/reports` | TODO |
 | Produk | `products` | `POST /products`, `GET /products`, `GET /products/:id`, `PATCH /products/:id`, `DELETE /products/:id`, `PATCH /products/:id/image`, `DELETE /products/:id/image` | `/product`, `/product/product-lists`, `/product/product-lists/create`, `/product/product-lists/edit/:id`, `/product/product-lists/detail/:id` | TODO |
 | Kategori produk | `products/categories` | `POST /products/categories`, `GET /products/categories`, `GET /products/categories/active/list`, `GET /products/categories/:id`, `PATCH /products/categories/:id`, `DELETE /products/categories/:id` | `/product/product-categories`, `/product/product-categories/create`, `/product/product-categories/edit/:id`, `/product/product-categories/detail/:id` | TODO |

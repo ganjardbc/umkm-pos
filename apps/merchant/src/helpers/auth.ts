@@ -59,6 +59,18 @@ export const isOutletOwner = () => {
   return Array.isArray(list) && list.some((entry: any) => entry.role?.name === 'owner');
 };
 
+/**
+ * The API gives owners their role at every new outlet; mirror that in the stored
+ * list so it is selectable without signing in again.
+ */
+export const addOwnedOutlet = (outlet: any) => {
+  const list = getListOutlet();
+  const owner = Array.isArray(list) && list.find((entry: any) => entry.role?.name === 'owner');
+  if (!owner || !outlet?.id) return;
+  const { id, name, slug, logo, logo_upload_id } = outlet;
+  writeJson(AUTH_KEYS.listOutlet, [...list, { ...owner, outlet: { id, name, slug, logo, logo_upload_id } }]);
+};
+
 /** Switch the active outlet context to one of the entries from getListOutlet(). */
 export const setOutlet = (outlet: any) => {
   writeJson(AUTH_KEYS.permissions, outlet?.permissions);

@@ -10,7 +10,6 @@ import { colors } from '../styles/theme';
 import { common } from '../styles/common';
 import { READ as NOTIFICATION_READ } from '../modules/notification/services/rbac';
 import { useNotifications } from '../modules/notification/stores/notification-context';
-import { SHIFT_READ } from '../modules/shift/services/rbac';
 import { READ } from '../modules/transaction/services/rbac';
 
 export default function TabsLayout() {
@@ -93,14 +92,6 @@ export default function TabsLayout() {
           title: 'Transaksi',
           tabBarIcon: tabIcon('transactions'),
           href: outlet.permissions.includes(READ) ? undefined : null,
-        }}
-      />
-      <Tabs.Screen
-        name="shift"
-        options={{
-          title: 'Shift',
-          tabBarIcon: tabIcon('shift'),
-          href: outlet.permissions.includes(SHIFT_READ) ? undefined : null,
         }}
       />
       <Tabs.Screen name="menu" options={{ title: 'Akun', tabBarIcon: tabIcon('account') }} />

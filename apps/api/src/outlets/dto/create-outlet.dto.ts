@@ -66,12 +66,22 @@ export class CreateOutletDto {
 
   @ApiPropertyOptional({
     example: true,
-    description: 'Whether cashiers must open a shift before selling',
+    description: 'Whether cashiers must open the drawer before selling',
     default: true,
   })
   @IsOptional()
   @IsBoolean()
-  shift_required?: boolean;
+  cash_session_required?: boolean;
+
+  @ApiPropertyOptional({
+    example: true,
+    description:
+      'Whether orders are tracked step by step. false = a paid order is completed at once',
+    default: true,
+  })
+  @IsOptional()
+  @IsBoolean()
+  order_tracking_enabled?: boolean;
 
   @ApiPropertyOptional({
     example: 500000,
@@ -88,7 +98,7 @@ export class CreateOutletDto {
   @ApiPropertyOptional({
     example: '23:00',
     description:
-      'HH:mm (server time). Open shifts close automatically. null = off',
+      'HH:mm (server time). An open drawer closes automatically. null = off',
     nullable: true,
   })
   @IsOptional()

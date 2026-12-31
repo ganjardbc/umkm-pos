@@ -34,6 +34,7 @@
             size="small"
             icon="pi pi-download"
             aria-label="Ekspor produk terlaris"
+            class="h-[39px]! w-[39px]! shrink-0"
             :loading="isExporting"
             :disabled="isExporting"
             @click="handleExport"

@@ -9,11 +9,11 @@ export default [
     name: PREFIX_ROUTE_NAME,
     component: () => import('@/modules/landing/pages/index.vue'),
     meta: {
-      title: 'Home',
+      title: 'Beranda',
       layout: 'default',
       breadcrumbs: [
         {
-          label: 'Home',
+          label: 'Beranda',
           route: '/landing',
           isActive: true,
         },

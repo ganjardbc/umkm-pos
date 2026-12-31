@@ -123,7 +123,7 @@
         :key="product.id"
         :product="product"
         :cart-qty="catalogStore.productQtyInCart(product.id)"
-        :disabled="!catalogStore.isShiftOpen"
+        :disabled="!catalogStore.isCashierOpen"
         @add="handleAddToCart"
       />
     </div>
@@ -188,7 +188,7 @@ const loadProducts = async () => {
 };
 
 const handleAddToCart = (product: any) => {
-  if (!catalogStore.isShiftOpen) {
+  if (!catalogStore.isCashierOpen) {
     showToast({
       type: 'warn',
       title: 'Kasir belum dibuka',

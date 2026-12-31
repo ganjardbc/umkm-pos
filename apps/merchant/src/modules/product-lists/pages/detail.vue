@@ -131,6 +131,8 @@
         </div>
       </UiCard>
 
+      <PriceHistoryCard v-if="canReadPurchases" :product-id="productID" />
+
       <!-- Riwayat Stok -->
       <UiCard>
         <div class="space-y-4">
@@ -187,7 +189,7 @@
                 </div>
                 <div class="min-w-0">
                   <div class="text-sm font-medium text-gray-900 dark:text-gray-50 truncate">
-                    {{ log.reason || 'Penyesuaian stok' }}
+                    {{ movementReason(log.reason) }}
                   </div>
                   <div class="text-xs text-gray-500 dark:text-gray-400">
                     {{ formatDateTime(log.created_at) }}
@@ -236,7 +238,9 @@ import UiLoading from '@umkm-pos/ui/components/UiLoading.vue';
 import UiSearch from '@umkm-pos/ui/components/UiSearch.vue';
 import UiPagination from '@umkm-pos/ui/components/UiPagination.vue';
 import AdjustStockModal from '@/modules/product-lists/components/AdjustStockModal.vue';
-import { isLowStock } from '@/modules/product-lists/helpers/stock';
+import PriceHistoryCard from '@/modules/purchase/components/PriceHistoryCard.vue';
+import { READ as PURCHASE_READ } from '@/modules/purchase/services/rbac.ts';
+import { isLowStock, movementReason } from '@/modules/product-lists/helpers/stock';
 
 const route = useRoute();
 const router = useRouter();
@@ -245,6 +249,7 @@ const productID = computed(() => route.params.id as string);
 // RBAC
 const isCanUpdate = computed(() => isHasPermission(UPDATE));
 const isCanAdjust = computed(() => isHasPermission(ADJUST));
+const canReadPurchases = isHasPermission(PURCHASE_READ);
 
 // Fetch Detail
 const loading = ref(true);
