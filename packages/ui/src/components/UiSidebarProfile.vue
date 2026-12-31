@@ -4,17 +4,7 @@
       class="ui-sidebar-profile__toggle ui-sidebar-profile__toggle--dark"
       @click="openProfileMenu"
     >
-      <OverlayBadge v-if="badgeSeverity" :severity="badgeSeverity">
-        <Avatar
-          :image="avatarUrl || undefined"
-          :label="avatarUrl ? undefined : personalInfo?.user?.name?.charAt(0)"
-          size="small"
-          shape="circle"
-          class="ui-sidebar-profile__avatar"
-        />
-      </OverlayBadge>
       <Avatar
-        v-else
         :image="avatarUrl || undefined"
         :label="avatarUrl ? undefined : personalInfo?.user?.name?.charAt(0)"
         size="small"
