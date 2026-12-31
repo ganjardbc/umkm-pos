@@ -12,6 +12,8 @@ import { ValidationPipe } from '../common/pipes/validation.pipe';
 import { PayTransactionDto } from './dto/pay-transaction.dto';
 import { WalletsService } from '../wallets/wallets.service';
 
+jest.mock('../common/utils/lock-products');
+
 describe('TransactionsService', () => {
   let service: TransactionsService;
 

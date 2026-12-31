@@ -302,15 +302,7 @@ export class WalletsService {
         ? [await this.getScopedWallet(dto.to_wallet_id, merchantId, scope)]
         : []),
     ];
-    const occurredAt = dto.occurred_at ? new Date(dto.occurred_at) : undefined;
-    if (occurredAt) {
-      if (wallets.some((w) => w.type === 'cash')) {
-        throw new BadRequestException('A cash drawer cannot be backdated');
-      }
-      if (occurredAt.getTime() > Date.now()) {
-        throw new BadRequestException('occurred_at cannot be in the future');
-      }
-    }
+    const occurredAt = this.parseBackdate(wallets, dto.occurred_at);
 
     return this.prisma.$transaction(async (tx) => {
       await this.lockWallets(tx, wallets);
@@ -319,21 +311,7 @@ export class WalletsService {
             where: { merchant_id: merchantId, client_ref: dto.client_ref },
           })
         : null;
-      if (!replay && occurredAt) {
-        // A counted balance already includes anything older than the count.
-        const countedSince = await tx.wallet_entries.findFirst({
-          where: {
-            wallet_id: { in: wallets.map((w) => w.id) },
-            ...REAL_COUNT,
-            occurred_at: { gt: occurredAt },
-          },
-        });
-        if (countedSince) {
-          throw new BadRequestException(
-            'Tanggal tidak boleh sebelum penyesuaian saldo terakhir',
-          );
-        }
-      }
+      if (!replay) await this.assertNotBeforeCount(tx, wallets, occurredAt);
 
       const shared = {
         merchantId,
@@ -364,6 +342,40 @@ export class WalletsService {
       }
       return this.movementResult(tx, walletId, entry);
     });
+  }
+
+  /** The date typed for a money entry; drawers only take entries as they happen. */
+  parseBackdate(wallets: { type: string }[], occurredAt?: string) {
+    if (!occurredAt) return undefined;
+    if (wallets.some((w) => w.type === 'cash')) {
+      throw new BadRequestException('A cash drawer cannot be backdated');
+    }
+    const date = new Date(occurredAt);
+    if (date.getTime() > Date.now()) {
+      throw new BadRequestException('occurred_at cannot be in the future');
+    }
+    return date;
+  }
+
+  /** A counted balance already includes anything older than the count. */
+  async assertNotBeforeCount(
+    tx: Prisma.TransactionClient,
+    wallets: { id: string }[],
+    occurredAt?: Date,
+  ) {
+    if (!occurredAt) return;
+    const countedSince = await tx.wallet_entries.findFirst({
+      where: {
+        wallet_id: { in: wallets.map((w) => w.id) },
+        ...REAL_COUNT,
+        occurred_at: { gt: occurredAt },
+      },
+    });
+    if (countedSince) {
+      throw new BadRequestException(
+        'Tanggal tidak boleh sebelum penyesuaian saldo terakhir',
+      );
+    }
   }
 
   /** Sets a wallet to the balance that was really counted. */

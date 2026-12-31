@@ -1,0 +1,459 @@
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { Prisma } from '@prisma/client';
+import { PrismaService } from '../database/prisma.service';
+import { PaginationDto } from '../common/dto/pagination.dto';
+import { businessDayKey } from '../common/utils/business-day';
+import { lockProducts } from '../common/utils/lock-products';
+import { StockService } from '../stock/stock.service';
+import { WalletsService } from '../wallets/wallets.service';
+import {
+  CreatePurchaseDto,
+  PurchasePaymentDto,
+  PurchasesQueryDto,
+} from './dto/purchase.dto';
+
+const MAX_TOTAL = 999999999999;
+const round2 = (n: number) => Math.round(n * 100) / 100;
+const dayOf = (d: Date | null) => d && d.toISOString().slice(0, 10);
+
+/** Weighted average cost; without earlier stock or cost, the purchase price. */
+export const averageCost = (
+  stock: number,
+  cost: number,
+  qty: number,
+  subtotal: number,
+) =>
+  stock > 0 && cost > 0
+    ? round2((stock * cost + subtotal) / (stock + qty))
+    : round2(subtotal / qty);
+
+/** Status of a purchase; `overdue` only while something is still owed. */
+export const purchaseState = (
+  p: { total: unknown; due_on: Date | null; cancelled_at: Date | null },
+  paid: number,
+) => {
+  const debt = p.cancelled_at ? 0 : round2(Number(p.total) - paid);
+  const due = dayOf(p.due_on);
+  return {
+    total: Number(p.total),
+    paid,
+    debt,
+    status: p.cancelled_at
+      ? 'cancelled'
+      : debt <= 0
+        ? 'paid'
+        : paid > 0
+          ? 'partial'
+          : 'unpaid',
+    is_overdue: debt > 0 && due !== null && due < businessDayKey(new Date()),
+  };
+};
+
+@Injectable()
+export class PurchasesService {
+  constructor(
+    private prisma: PrismaService,
+    private wallets: WalletsService,
+    private stock: StockService,
+  ) {}
+
+  async findAll(merchantId: string, userId: string, query: PurchasesQueryDto) {
+    const { page = 1, limit = 10, outlet_id, supplier_id, status } = query;
+    // PermissionGuard cannot scope a list without an outlet, so it is done here.
+    const scope = await this.wallets.outletsWith(
+      'purchase.read',
+      merchantId,
+      userId,
+    );
+    if (outlet_id && scope !== 'all' && !scope.includes(outlet_id)) {
+      throw new ForbiddenException('You do not have access to this outlet');
+    }
+    const outlets = outlet_id ? [outlet_id] : scope;
+    if (outlets !== 'all' && !outlets.length) {
+      return { data: [], meta: PaginationDto.calculateMeta(0, page, limit) };
+    }
+
+    const and = [Prisma.sql`p.merchant_id = ${merchantId}`];
+    if (outlets !== 'all') {
+      and.push(Prisma.sql`p.outlet_id IN (${Prisma.join(outlets)})`);
+    }
+    if (supplier_id) and.push(Prisma.sql`p.supplier_id = ${supplier_id}`);
+    if (query.date_from) {
+      and.push(Prisma.sql`p.purchased_on >= ${query.date_from}`);
+    }
+    if (query.date_to) {
+      and.push(Prisma.sql`p.purchased_on <= ${query.date_to}`);
+    }
+    if (status) {
+      and.push(
+        status === 'cancelled'
+          ? Prisma.sql`p.cancelled_at IS NOT NULL`
+          : Prisma.sql`p.cancelled_at IS NULL`,
+      );
+    }
+    if (status === 'overdue') {
+      and.push(Prisma.sql`p.due_on < ${businessDayKey(new Date())}`);
+    }
+    const having =
+      status === 'open' || status === 'overdue'
+        ? Prisma.sql`HAVING paid < p.total`
+        : status === 'paid'
+          ? Prisma.sql`HAVING paid >= p.total`
+          : Prisma.empty;
+    const matching = Prisma.sql`
+      SELECT p.id, p.total, p.purchased_on, p.created_at,
+        COALESCE(SUM(IF(r.id IS NULL, e.amount, 0)), 0) AS paid
+      FROM purchases p
+      LEFT JOIN purchase_payments pp ON pp.purchase_id = p.id
+      LEFT JOIN wallet_entries e ON e.id = pp.wallet_entry_id
+      LEFT JOIN wallet_entries r ON r.reverses_entry_id = e.id
+      WHERE ${Prisma.join(and, ' AND ')}
+      GROUP BY p.id, p.total, p.purchased_on, p.created_at ${having}`;
+    const [ids, [{ total }]] = await Promise.all([
+      this.prisma.$queryRaw<{ id: string; paid: unknown }[]>`
+        ${matching}
+        ORDER BY p.purchased_on DESC, p.created_at DESC, p.id
+        LIMIT ${limit} OFFSET ${query.skip}`,
+      this.prisma.$queryRaw<{ total: bigint }[]>`
+        SELECT COUNT(*) AS total FROM (${matching}) m`,
+    ]);
+    const found = await this.prisma.purchases.findMany({
+      where: { id: { in: ids.map((row) => row.id) } },
+      include: {
+        suppliers: { select: { id: true, name: true } },
+        outlets: { select: { id: true, name: true } },
+        _count: { select: { purchase_items: true } },
+      },
+    });
+    const byId = new Map(found.map((p) => [p.id, p]));
+    return {
+      data: ids.map((row) => {
+        const p = byId.get(row.id)!;
+        return {
+          id: p.id,
+          purchased_on: dayOf(p.purchased_on),
+          due_on: dayOf(p.due_on),
+          invoice_no: p.invoice_no,
+          supplier: p.suppliers,
+          outlet: p.outlets,
+          item_count: p._count.purchase_items,
+          ...purchaseState(p, Number(row.paid)),
+        };
+      }),
+      meta: PaginationDto.calculateMeta(Number(total), page, limit),
+    };
+  }
+
+  async findOne(id: string, merchantId: string) {
+    const p = await this.prisma.purchases.findFirst({
+      where: { id, merchant_id: merchantId },
+      include: {
+        suppliers: { select: { id: true, name: true, phone: true } },
+        outlets: { select: { id: true, name: true } },
+        purchase_items: { orderBy: { product_name_snapshot: 'asc' } },
+        purchase_payments: {
+          include: {
+            wallet_entries: {
+              include: {
+                wallets: { select: { name: true } },
+                reversed_by: { select: { id: true } },
+              },
+            },
+          },
+        },
+      },
+    });
+    if (!p) throw new NotFoundException('Purchase not found');
+    const payments = p.purchase_payments
+      .map(({ wallet_entries: entry }) => ({
+        entry_id: entry.id,
+        wallet_id: entry.wallet_id,
+        wallet_name: entry.wallets.name,
+        amount: Number(entry.amount),
+        occurred_at: entry.occurred_at,
+        is_reversed: entry.reversed_by !== null,
+      }))
+      .sort((a, b) => a.occurred_at.getTime() - b.occurred_at.getTime());
+    const paid = round2(
+      payments.reduce((a, e) => a + (e.is_reversed ? 0 : e.amount), 0),
+    );
+    return {
+      id: p.id,
+      purchased_on: dayOf(p.purchased_on),
+      due_on: dayOf(p.due_on),
+      invoice_no: p.invoice_no,
+      note: p.note,
+      supplier: p.suppliers,
+      outlet: p.outlets,
+      ...purchaseState(p, paid),
+      cancelled_at: p.cancelled_at,
+      cancel_reason: p.cancel_reason,
+      created_at: p.created_at,
+      items: p.purchase_items.map((item) => ({
+        id: item.id,
+        product_id: item.product_id,
+        product_name: item.product_name_snapshot,
+        qty: item.qty,
+        subtotal: Number(item.subtotal),
+        cost_before: Number(item.cost_before),
+        cost_after: Number(item.cost_after),
+      })),
+      payments,
+    };
+  }
+
+  /** Goods received: stock, cost and, when paid now, money change together. */
+  async create(merchantId: string, userId: string, dto: CreatePurchaseDto) {
+    const total = round2(dto.items.reduce((a, i) => a + i.subtotal, 0));
+    const replay = await this.findReplay(merchantId, dto, total);
+    if (replay) return replay;
+
+    if (total <= 0 || total > MAX_TOTAL) {
+      throw new BadRequestException('Total pembelian tidak valid');
+    }
+    if (dto.purchased_on > businessDayKey(new Date())) {
+      throw new BadRequestException('purchased_on cannot be in the future');
+    }
+    if (dto.due_on && dto.due_on < dto.purchased_on) {
+      throw new BadRequestException('due_on cannot be before purchased_on');
+    }
+    const paid = dto.payment?.amount ?? 0;
+    if (paid > total) {
+      throw new BadRequestException('Pembayaran melebihi total pembelian');
+    }
+    if (paid < total && !dto.supplier_id) {
+      throw new BadRequestException(
+        'Pilih supplier untuk pembelian yang belum lunas',
+      );
+    }
+    const outlet = await this.prisma.outlets.findFirst({
+      where: { id: dto.outlet_id, merchant_id: merchantId },
+      select: { id: true },
+    });
+    if (!outlet) throw new NotFoundException('Outlet not found');
+    if (dto.supplier_id) {
+      const supplier = await this.prisma.suppliers.findFirst({
+        where: { id: dto.supplier_id, merchant_id: merchantId },
+      });
+      if (!supplier) throw new NotFoundException('Supplier not found');
+      if (!supplier.is_active) {
+        throw new BadRequestException('Supplier sudah nonaktif');
+      }
+    }
+    const ids = dto.items.map((item) => item.product_id);
+    const products = await this.prisma.products.findMany({
+      where: { id: { in: ids }, merchant_id: merchantId },
+      select: { id: true, min_stock: true },
+    });
+    if (products.length !== ids.length) {
+      throw new NotFoundException('Product not found');
+    }
+    const payment = dto.payment
+      ? await this.preparePayment(merchantId, userId, dto.payment)
+      : null;
+
+    await this.stock.ensureInventory(
+      merchantId,
+      dto.outlet_id,
+      products,
+      userId,
+    );
+
+    try {
+      const { id, money } = await this.prisma.$transaction(
+        async (tx) => {
+          if (payment) {
+            await this.wallets.lockWallets(tx, [payment.wallet]);
+          }
+          const purchase = await tx.purchases.create({
+            data: {
+              merchant_id: merchantId,
+              outlet_id: dto.outlet_id,
+              supplier_id: dto.supplier_id ?? null,
+              purchased_on: new Date(dto.purchased_on),
+              due_on: dto.due_on && paid < total ? new Date(dto.due_on) : null,
+              invoice_no: dto.invoice_no?.trim() || null,
+              note: dto.note?.trim() || null,
+              total,
+              client_ref: dto.client_ref,
+              created_by: userId,
+              updated_by: userId,
+            },
+          });
+          const money = payment
+            ? await this.pay(tx, purchase, payment, userId)
+            : null;
+          await this.receive(tx, purchase, dto.items, userId);
+          return { id: purchase.id, money };
+        },
+        // Read committed: stock and cost are read after waiting for their lock,
+        // so they must not come from an older snapshot.
+        { timeout: 30000, isolationLevel: 'ReadCommitted' },
+      );
+      return {
+        ...(await this.findOne(id, merchantId)),
+        // The wallet after paying, so the app can warn about a negative one.
+        wallet_balance: money?.balance ?? null,
+        wallet_negative: money?.negative ?? false,
+      };
+    } catch (error) {
+      if ((error as { code?: string })?.code === 'P2002') {
+        // The same request won the race.
+        const winner = await this.findReplay(merchantId, dto, total);
+        if (winner) return winner;
+      }
+      throw error;
+    }
+  }
+
+  private async findReplay(
+    merchantId: string,
+    dto: CreatePurchaseDto,
+    total: number,
+  ) {
+    const found = await this.prisma.purchases.findFirst({
+      where: { merchant_id: merchantId, client_ref: dto.client_ref },
+    });
+    if (!found) return null;
+    if (found.outlet_id !== dto.outlet_id || Number(found.total) !== total) {
+      throw new ConflictException('client_ref has already been used');
+    }
+    return this.findOne(found.id, merchantId);
+  }
+
+  private async preparePayment(
+    merchantId: string,
+    userId: string,
+    dto: PurchasePaymentDto,
+  ) {
+    const scope = await this.wallets.outletsWith(
+      'wallet.create',
+      merchantId,
+      userId,
+    );
+    const wallet = await this.wallets.getScopedWallet(
+      dto.wallet_id,
+      merchantId,
+      scope,
+    );
+    const occurredAt = this.wallets.parseBackdate([wallet], dto.occurred_at);
+    return { wallet, amount: dto.amount, occurredAt };
+  }
+
+  /** Takes the money out of a locked wallet and links it to the purchase. */
+  private async pay(
+    tx: Prisma.TransactionClient,
+    purchase: { id: string; merchant_id: string; outlet_id: string },
+    payment: Awaited<ReturnType<PurchasesService['preparePayment']>>,
+    userId: string,
+  ) {
+    const { wallet, amount, occurredAt } = payment;
+    await this.wallets.assertNotBeforeCount(tx, [wallet], occurredAt);
+    const entry = (await this.wallets.recordEntry(tx, {
+      merchantId: purchase.merchant_id,
+      walletId: wallet.id,
+      outletId: purchase.outlet_id,
+      direction: 'out',
+      amount,
+      category: 'belanja_stok',
+      note: `Pembelian #${purchase.id.slice(0, 8).toUpperCase()}`,
+      userId,
+      occurredAt,
+    }))!;
+    await this.wallets.auditSessionEntry(tx, entry, userId);
+    await tx.purchase_payments.create({
+      data: {
+        wallet_entry_id: entry.id,
+        purchase_id: purchase.id,
+        created_by: userId,
+      },
+    });
+    return this.wallets.movementResult(tx, wallet.id, entry);
+  }
+
+  private async receive(
+    tx: Prisma.TransactionClient,
+    purchase: { id: string; merchant_id: string; outlet_id: string },
+    items: CreatePurchaseDto['items'],
+    userId: string,
+  ) {
+    const ids = items.map((item) => item.product_id);
+    // Holds back every other stock change of these products, at any outlet.
+    await lockProducts(tx, ids, 'UPDATE');
+    const products = await tx.products.findMany({
+      where: { id: { in: ids } },
+      select: { id: true, name: true, cost: true },
+    });
+    const productById = new Map(products.map((p) => [p.id, p]));
+    // One cost for the whole merchant, so all outlets' stock counts.
+    const stocks = await tx.outlet_product_inventory.groupBy({
+      by: ['product_id'],
+      where: { product_id: { in: ids } },
+      _sum: { stock_qty: true },
+    });
+    const stockById = new Map(
+      stocks.map((s) => [s.product_id, s._sum.stock_qty ?? 0]),
+    );
+    const stamp = { updated_by: userId, updated_at: new Date() };
+
+    for (const item of [...items].sort((a, b) =>
+      a.product_id < b.product_id ? -1 : 1,
+    )) {
+      const product = productById.get(item.product_id);
+      if (!product) throw new NotFoundException('Product not found');
+      const costBefore = Number(product.cost);
+      const costAfter = averageCost(
+        stockById.get(item.product_id) ?? 0,
+        costBefore,
+        item.qty,
+        item.subtotal,
+      );
+      await tx.purchase_items.create({
+        data: {
+          purchase_id: purchase.id,
+          product_id: item.product_id,
+          product_name_snapshot: product.name,
+          qty: item.qty,
+          subtotal: item.subtotal,
+          cost_before: costBefore,
+          cost_after: costAfter,
+        },
+      });
+      if (costAfter !== costBefore) {
+        await tx.products.update({
+          where: { id: item.product_id },
+          data: { cost: costAfter, ...stamp },
+        });
+      }
+      const inventory = await tx.outlet_product_inventory.update({
+        where: {
+          outlet_id_product_id: {
+            outlet_id: purchase.outlet_id,
+            product_id: item.product_id,
+          },
+        },
+        data: { stock_qty: { increment: item.qty }, ...stamp },
+      });
+      await tx.inventory_movements.create({
+        data: {
+          merchant_id: purchase.merchant_id,
+          outlet_id: purchase.outlet_id,
+          product_id: item.product_id,
+          change_qty: item.qty,
+          stock_after: inventory.stock_qty,
+          reason: 'purchase',
+          ref_type: 'purchase',
+          ref_id: purchase.id,
+          created_by: userId,
+          updated_by: userId,
+        },
+      });
+    }
+  }
+}

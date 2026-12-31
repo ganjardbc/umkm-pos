@@ -3,6 +3,8 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { StockService } from './stock.service';
 import { PrismaService } from '../database/prisma.service';
 
+jest.mock('../common/utils/lock-products');
+
 describe('StockService', () => {
   let service: StockService;
 
@@ -19,7 +21,7 @@ describe('StockService', () => {
       update: jest.fn(),
       create: jest.fn(),
       createMany: jest.fn(),
-      findMany: jest.fn(),
+      findMany: jest.fn().mockResolvedValue([]),
       count: jest.fn(),
     },
     inventory_movements: {
@@ -187,8 +189,8 @@ describe('StockService', () => {
       expect(tx.outlet_product_inventory.update).toHaveBeenCalledTimes(2);
       // Rows are made before the transaction, only for products counted above 0.
       expect(
-        mockPrisma.outlet_product_inventory.createMany.mock.calls[0][0].data.map(
-          (row: any) => row.product_id,
+        mockPrisma.outlet_product_inventory.createMany.mock.calls.map(
+          ([arg]: any) => arg.data.product_id,
         ),
       ).toEqual([A, B, C]);
       const movements = tx.inventory_movements.create.mock.calls.map(
@@ -311,13 +313,11 @@ describe('StockService', () => {
       expect(
         mockPrisma.outlet_product_inventory.createMany,
       ).toHaveBeenCalledWith({
-        data: [
-          expect.objectContaining({
-            product_id: 'product-1',
-            stock_qty: 0,
-            min_stock: 2,
-          }),
-        ],
+        data: expect.objectContaining({
+          product_id: 'product-1',
+          stock_qty: 0,
+          min_stock: 2,
+        }),
         skipDuplicates: true,
       });
       expect(result.outlet_inventory.stock_qty).toBe(10);

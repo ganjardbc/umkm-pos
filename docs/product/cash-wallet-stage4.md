@@ -1,6 +1,6 @@
 # Tahap 4: Pembelian ke supplier (API dan web merchant)
 
-Status: 4a sedang dikerjakan (tugas 1–3 selesai). Tanggal: 2026-12-31.
+Status: 4a sedang dikerjakan (tugas 1–4 selesai). Tanggal: 2026-12-31.
 Induk: [cash-wallet-plan.md](cash-wallet-plan.md). Mobile tidak termasuk.
 
 ## 1. Tujuan
@@ -55,7 +55,7 @@ purchase_payments
 
 - Semua tabel baru, jadi migrasi tidak mengubah atau menghapus data lama.
 - `purchase_payments` hanya menghubungkan. Nominal, wallet, dan tanggal tetap di `wallet_entries`, sehingga catatan uang tidak perlu diubah saat dihubungkan.
-- `client_ref` unik per merchant, supaya ketukan ganda tidak menambah stok dua kali.
+- `client_ref` wajib dan unik per merchant, supaya ketukan ganda tidak menambah stok dua kali.
 - Pergerakan stok memakai `inventory_movements` dengan alasan `purchase` dan `purchase_cancel`, serta `ref_id` ke pembelian.
 - `product_id` dikosongkan bila produknya dihapus; namanya tetap ada di baris pembelian.
 
@@ -68,7 +68,7 @@ Dalam satu transaksi database:
 3. hitung harga modal baru;
 4. bila langsung dibayar, buat catatan `belanja_stok` dan hubungkan.
 
-Bila salah satu gagal, semuanya batal. Baris wallet dikunci lebih dulu, lalu produk dan stok berurutan menurut `product_id`. Penjualan, pembatalan, dan opname memakai urutan yang sama, supaya tidak saling mengunci.
+Bila salah satu gagal, semuanya batal. Baris wallet dikunci lebih dulu, lalu produk dan stok berurutan menurut `product_id`. Penjualan, pembatalan, penyesuaian, dan opname memakai urutan yang sama (`lockProducts`), supaya tidak saling mengunci.
 
 ### Harga modal
 Memakai **rata-rata tertimbang**.
@@ -166,7 +166,7 @@ Menu baru **Inventori → Pembelian**.
 - [x] 1. API: penyesuaian stok, opname, dan penjualan bersamaan tidak lagi merusak stok.
 - [x] 2. Migrasi tabel, izin `purchase.*`, dan seeder.
 - [x] 3. API supplier dan sisa utang.
-- [ ] 4. API catat pembelian: stok, harga modal, dan pembayaran.
+- [x] 4. API catat, daftar, dan rincian pembelian: stok, harga modal, dan pembayaran.
 - [ ] 5. API bayar utang dan pembatalan.
 - [ ] 6. Web: supplier dan daftar pembelian.
 - [ ] 7. Web: catat pembelian, rincian, bayar, batalkan.

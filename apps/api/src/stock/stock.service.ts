@@ -9,6 +9,7 @@ import { randomUUID } from 'crypto';
 import { CreateStockAdjustmentDto } from './dto/create-stock-adjustment.dto';
 import { CreateStockOpnameDto } from './dto/create-stock-opname.dto';
 import { PaginationDto } from '../common/dto/pagination.dto';
+import { lockProducts } from '../common/utils/lock-products';
 
 const INCREASE_REASONS = new Set([
   'restock',
@@ -201,6 +202,7 @@ export class StockService {
     }
 
     return this.prisma.$transaction(async (tx) => {
+      await lockProducts(tx, [dto.product_id]);
       const currentStock = await this.lockStock(
         tx,
         dto.outlet_id,
@@ -282,25 +284,37 @@ export class StockService {
    * Adds missing inventory rows at zero, so there is a row to lock. Runs before
    * the transaction: inserting inside it would deadlock with a concurrent one.
    */
-  private async ensureInventory(
+  async ensureInventory(
     merchantId: string,
     outletId: string,
     products: { id: string; min_stock: number | null }[],
     userId: string,
   ) {
-    await this.prisma.outlet_product_inventory.createMany({
-      data: products.map((product) => ({
-        merchant_id: merchantId,
+    const existing = await this.prisma.outlet_product_inventory.findMany({
+      where: {
         outlet_id: outletId,
-        product_id: product.id,
-        stock_qty: 0,
-        min_stock: product.min_stock ?? 0,
-        is_active: true,
-        created_by: userId,
-        updated_by: userId,
-      })),
-      skipDuplicates: true,
+        product_id: { in: products.map((product) => product.id) },
+      },
+      select: { product_id: true },
     });
+    const known = new Set(existing.map((row) => row.product_id));
+    // One statement per row: a single insert would hold the locks of earlier
+    // rows while waiting for later ones, and deadlock with other stock changes.
+    for (const product of products.filter((p) => !known.has(p.id))) {
+      await this.prisma.outlet_product_inventory.createMany({
+        data: {
+          merchant_id: merchantId,
+          outlet_id: outletId,
+          product_id: product.id,
+          stock_qty: 0,
+          min_stock: product.min_stock ?? 0,
+          is_active: true,
+          created_by: userId,
+          updated_by: userId,
+        },
+        skipDuplicates: true,
+      });
+    }
   }
 
   /**
@@ -353,6 +367,10 @@ export class StockService {
     // (<= 500 rows); batch the writes if opname sessions ever get much larger.
     const items = await this.prisma.$transaction(
       async (tx) => {
+        await lockProducts(
+          tx,
+          counts.map((c) => c.product_id),
+        );
         const result: Array<{
           product_id: string;
           name: string;

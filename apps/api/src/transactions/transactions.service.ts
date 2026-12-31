@@ -14,6 +14,7 @@ import { PrismaService } from '../database/prisma.service';
 import { CreateTransactionDto } from './dto/create-transaction.dto';
 import { CancelTransactionDto } from './dto/cancel-transaction.dto';
 import { PaginationDto } from '../common/dto/pagination.dto';
+import { lockProducts } from '../common/utils/lock-products';
 import { WalletsService } from '../wallets/wallets.service';
 import { UpdateTransactionStatusDto } from './dto/update-transaction-status.dto';
 
@@ -270,6 +271,10 @@ export class TransactionsService {
         },
       });
 
+      await lockProducts(
+        tx,
+        prepared.itemsData.map((item) => item.product_id),
+      );
       await tx.transaction_items.createMany({
         data: prepared.itemsData.map((item) => ({
           transaction_id: transaction.id,
@@ -347,6 +352,10 @@ export class TransactionsService {
     );
 
     const result = await this.prisma.$transaction(async (tx) => {
+      await lockProducts(
+        tx,
+        prepared.itemsData.map((item) => item.product_id),
+      );
       await tx.transaction_items.createMany({
         data: prepared.itemsData.map((item) => ({
           transaction_id: transaction.id,
@@ -526,6 +535,10 @@ export class TransactionsService {
       }
 
       if (transaction.payment_method !== 'pending') {
+        await lockProducts(
+          tx,
+          transaction.transaction_items.map((item) => item.product_id),
+        );
         for (const item of this.inLockOrder(transaction.transaction_items)) {
           if (!item.product_id) continue;
 
@@ -664,6 +677,23 @@ export class TransactionsService {
         },
       });
 
+      if (walletId) {
+        await this.walletsService.recordEntry(tx, {
+          merchantId,
+          walletId,
+          outletId: dto.outlet_id,
+          transactionId: transaction.id,
+          userId,
+          direction: 'in',
+          amount: prepared.totalAmount,
+          category: 'penjualan',
+        });
+      }
+
+      await lockProducts(
+        tx,
+        prepared.itemsData.map((item) => item.product_id),
+      );
       await tx.transaction_items.createMany({
         data: prepared.itemsData.map((item) => ({
           transaction_id: transaction.id,
@@ -679,19 +709,6 @@ export class TransactionsService {
           updated_by: userId,
         })),
       });
-
-      if (walletId) {
-        await this.walletsService.recordEntry(tx, {
-          merchantId,
-          walletId,
-          outletId: dto.outlet_id,
-          transactionId: transaction.id,
-          userId,
-          direction: 'in',
-          amount: prepared.totalAmount,
-          category: 'penjualan',
-        });
-      }
 
       if (payNow) {
         await this.applyInventorySale(
@@ -817,6 +834,10 @@ export class TransactionsService {
         category: 'penjualan',
       });
 
+      await lockProducts(
+        tx,
+        prepared.itemsData.map((item) => item.product_id),
+      );
       await this.applyInventorySale(
         tx,
         prepared.itemsData,
