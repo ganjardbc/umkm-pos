@@ -161,7 +161,7 @@
               v-else
               class="flex flex-col items-center gap-2 text-gray-400"
             >
-              <i class="pi pi-image text-4xl" />
+              <i class="pi pi-image text-4xl!" />
               <span class="text-xs">Belum ada logo</span>
             </div>
           </div>
