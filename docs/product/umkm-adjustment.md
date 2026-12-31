@@ -109,6 +109,8 @@ Selisih yang bisa dijual Insell: shift dan kas opsional di paket dasar, refund t
 | 14 | Stok opname dan stok terbuang | ✅ | Jadwal atau pengingat rutin, daftar riwayat sesi opname, persetujuan selisih besar, produk tanpa baris stok di outlet tidak terdaftar. Stok terbuang sudah ada sejak awal lewat penyesuaian stok |
 | 15 | Refund yang menyentuh kas shift | ✅ | Refund sebagian per item, refund non-tunai di kas, laporan refund. Pembatalan tunai sebelum 2026-11-22 tidak punya entri kas dan tidak dikoreksi mundur |
 
+**Pembaruan 2026-12-31:** pencatatan kas (wallet, pemasukan, pengeluaran) dan pembelian ke supplier kini direncanakan di [cash-wallet-plan.md](cash-wallet-plan.md). Jurnal akuntansi, neraca, pajak, dan payroll tetap di luar cakupan.
+
 **Tidak dikerjakan sekarang:** akuntansi, pajak, payroll, loyalty, CRM, integrasi marketplace dan pesan-antar, pembelian ke supplier, multi-gudang, analitik lanjutan, offline sync.
 
 ## 8. Keputusan yang masih terbuka

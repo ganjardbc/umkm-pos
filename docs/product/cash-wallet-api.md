@@ -1,0 +1,146 @@
+# Tahap 2a: API untuk Kas dan Wallet
+
+Status: BELUM DIKERJAKAN. Tanggal: 2026-12-31.
+Aturan bisnis ada di [cash-wallet-plan.md](cash-wallet-plan.md). Dokumen ini hanya mengatur cara mengerjakannya. Lanjutannya: [web merchant (2b)](cash-wallet-web-merchant.md) dan [mobile (2c)](cash-wallet-mobile.md).
+
+## 1. Hasil yang dituju
+- Setiap pembayaran, refund, dan uang keluar-masuk laci tercatat di `wallet_entries`.
+- Sesi kasir hanya mencatat uang. Peserta dan serah terima tidak ada lagi.
+- Server menentukan sesi kasir. Aplikasi tidak lagi mengirim `shift_id`.
+
+**Tidak termasuk (Tahap 3):** membuat atau mengubah wallet, melihat saldo, laporan arus kas, sesuaikan saldo, catatan pembalik, dan memilih laci di perangkat. Pada Tahap 2 setiap outlet punya tepat satu laci.
+
+Keputusan yang masih terbuka di rencana utama tidak menghalangi tahap ini, karena saldo belum ditampilkan ke siapa pun.
+
+## 2. Kontrak API
+Semua path diawali `/api/v1`. Izin diperiksa di outlet terkait.
+
+| Endpoint | Izin | Keterangan |
+|---|---|---|
+| `GET /cash-sessions/outlet/:outlet_id/active` | `cash_session.read` | Status kasir dalam satu panggilan, lihat di bawah |
+| `GET /cash-sessions` | `cash_session.read` | Riwayat, dengan filter dan halaman seperti `GET /shifts` |
+| `GET /cash-sessions/:id` | `cash_session.read` | Detail sesi, catatan, dan total |
+| `POST /cash-sessions` | `cash_session.create` | `{ outlet_id, opening_cash, wallet_id? }` |
+| `PATCH /cash-sessions/:id/close` | `cash_session.update` | `{ closing_cash }` |
+| `GET /cash-sessions/outlet/:outlet_id/daily-report` | `cash_session.read` | Bentuk laporan tetap, sumber datanya berubah |
+| `GET /cash-sessions/:id/audit-log` | `cash_session.read` | Tetap |
+| `GET /wallets?outlet_id=` | `cash_session.read` atau `transaction.cancel` | `id`, `name`, `type` saja, **tanpa saldo** |
+| `POST /wallets/:id/entries` | `cash_session.update` | Uang keluar-masuk laci, lihat di bawah |
+
+**Status kasir** (`/active`):
+```json
+{
+  "cash_session_required": true,
+  "session": null,
+  "last_closing_cash": 250000,
+  "previous_uncounted": false
+}
+```
+`session` berisi sesi yang terbuka atau `null`. `previous_uncounted` bernilai `true` bila sesi terakhir ditutup otomatis.
+
+**Catat uang laci** (`POST /wallets/:id/entries`):
+```json
+{
+  "direction": "out",
+  "category": "pindah_dana",
+  "amount": 800000,
+  "note": "Setor ke bank",
+  "to_wallet_id": "uuid, wajib hanya untuk pindah_dana",
+  "client_ref": "uuid"
+}
+```
+- Hanya untuk wallet tunai pada tahap ini.
+- Masuk: `modal_masuk`, `pendapatan_lain`. Keluar: `belanja_stok`, `operasional`, `ambil_pribadi`, `pindah_dana`, `lainnya`.
+- Boleh dipakai saat sesi terbuka maupun setelah tutup. Server yang menautkannya ke sesi. Tanpa ini, setoran setelah tutup akan terbaca sebagai selisih saat laci dibuka lagi.
+- Jangan mengembalikan saldo atau peringatan "saldo kurang", karena itu membocorkan kas seharusnya ke kasir.
+
+**Perubahan endpoint lain**
+
+| Endpoint | Perubahan |
+|---|---|
+| Buat transaksi, bayar transaksi | `shift_id` dihapus dari permintaan. Respons memakai `cash_session_id` |
+| Batalkan transaksi | Tambah `refund_wallet_id` opsional. Bila kosong, memakai wallet penerima pembayaran |
+| Outlet | `shift_required` menjadi `cash_session_required` |
+| Status katalog pelanggan | `shift_required` menjadi `cash_session_required`, `shift_id` dihapus, `is_open` tetap |
+
+**Dihapus:** semua `/shifts/*`, termasuk peserta, serah terima, metrik peserta, shift per user, dan setelan outlet.
+
+## 3. Rancangan teknis
+- `ShiftsModule` menjadi `CashSessionsModule`. Modul baru: `WalletsModule`.
+- Satu fungsi menulis catatan: `WalletsService.recordEntry(tx, ...)`. Pembayaran, refund, kas manual, dan hasil hitung **wajib** melewatinya. Fungsi ini memeriksa kepemilikan, mengunci sesi terbuka (`SELECT ... FOR UPDATE`), menautkan sesi, lalu menulis.
+- Penguncian mencegah pembayaran masuk ke sesi yang sedang ditutup. Tutup kasir mengunci baris yang sama.
+- Pembayaran dan catatannya berada dalam satu transaksi database. Bila salah satu gagal, keduanya batal.
+- Indeks unik `(transaction_id, category)` mencegah penjualan atau refund tercatat dua kali. Indeks unik `(merchant_id, client_ref)` mencegah catatan manual ganda.
+- Kas seharusnya dihitung dari `wallet_entries` milik sesi, tidak lagi dari `transactions`.
+
+## 4. Tugas
+Kerjakan berurutan kecuali disebutkan lain.
+
+### [ ] A1. Skema dan migrasi
+- Ubah `apps/api/prisma/schema.prisma` dan tambah folder migrasi bertanggal.
+- Buat `wallets`, `outlet_payment_wallets`, `wallet_entries`, `cash_sessions`, `cash_session_audit_logs`. Tambah `transactions.cash_session_id` dan `transaction_items.cost_snapshot` (boleh kosong untuk data lama).
+- Ganti nama `outlets.shift_required` tanpa kehilangan nilainya.
+- Buat wallet bawaan dan pemetaan `cash`, `qris`, `e-wallet`, `debit` untuk semua outlet yang ada.
+- Ganti **kode** izin `shift.*` menjadi `cash_session.*` pada baris yang sama, agar izin tiap peran tidak hilang.
+- Hapus tabel dan kolom shift lama sebagai langkah terakhir.
+- **Selesai bila:** migrasi berhasil di database kosong dan di salinan berisi data demo; setiap outlet punya satu laci dan semua metode bayar terpetakan; kasir tetap punya izin yang setara.
+
+### [ ] A2. Modul wallet
+- `recordEntry`, wallet bawaan, `GET /wallets`, dan konstanta kategori beserta pengaruhnya ke laba.
+- Panggil pembuatan wallet bawaan dalam transaksi database yang sama di tiga tempat outlet dibuat: `auth/auth.service.ts`, `outlets/outlets.service.ts`, `admin/outlets/admin-outlets.service.ts`.
+- **Selesai bila:** tes membuktikan wallet merchant lain ditolak, catatan Rp0 tidak dibuat, dan `client_ref` yang sama hanya menghasilkan satu catatan.
+
+### [ ] A3. Sesi kasir
+- Bergantung pada A2. Pindahkan `src/shifts` ke `src/cash-sessions`, lalu hapus peserta dan serah terima.
+- Buka, tutup, status aktif, daftar, detail, laporan harian, tutup otomatis, dan audit log.
+- Terapkan `saldo_awal` atau `selisih_kas` saat buka, dan `selisih_kas` saat tutup.
+- Hapus `src/metrics`. Tambahkan `cash_sessions` ke decorator `OutletFrom`.
+- **Selesai bila:** tes mencakup pembukaan pertama, pembukaan berikutnya dengan selisih, dua permintaan buka bersamaan (hanya satu berhasil), dan tutup otomatis tanpa `selisih_kas`.
+
+### [ ] A4. Pembayaran
+- Bergantung pada A3. Ubah buat transaksi POS dan `payTransaction` di `transactions.service.ts`.
+- Bila sesi diwajibkan dan laci belum dibuka, tolak seperti sekarang. Pesanan bayar-nanti juga tetap membutuhkan kasir terbuka saat dibuat.
+- Hapus pemeriksaan peserta. Simpan `cost_snapshot` di setiap item.
+- **Selesai bila:** tes mencakup tunai, non-tunai, bayar-nanti lintas sesi, Rp0, permintaan ganda, outlet tanpa sesi, dan kegagalan stok yang membatalkan catatannya.
+
+### [ ] A5. Refund
+- Bergantung pada A4. Ganti `resolveRefundShift` dengan catatan `refund` lewat `recordEntry`.
+- **Selesai bila:** tes mencakup refund di sesi yang sama, dari sesi lama, QRIS dikembalikan tunai, laci tertutup (ditolak), dan pembatalan pesanan belum dibayar (tanpa catatan).
+
+### [ ] A6. Catat uang laci
+- Bergantung pada A3. `POST /wallets/:id/entries`, pindah dana dua sisi, dan batas kas keluar harian berdasarkan kategori.
+- **Selesai bila:** tes mencakup setoran setelah tutup lalu buka lagi tanpa selisih, pindah dana gagal tidak meninggalkan satu sisi, dan refund tidak memakan batas harian.
+
+### [ ] A7. Bagian yang ikut terdampak
+- Katalog pelanggan, DTO dan layanan outlet, `prisma/seed.ts`, serta `migrations/backward-compatibility.spec.ts`.
+- Perbarui `docs/api-contract.md`, `docs/api/api-contract.md`, `docs/database/erd.md`, dan bagian shift di `CLAUDE.md`.
+- **Selesai bila:** pencarian `shift` di `apps/api/src` tidak menyisakan nama lama, kecuali yang memang disengaja.
+
+### [ ] A8. Pemeriksaan akhir
+```bash
+pnpm --filter umkm-pos-api lint:ci
+pnpm --filter umkm-pos-api test
+pnpm --filter umkm-pos-api build
+```
+Skenario uji menyeluruh, laci baru dengan kas awal Rp200.000:
+
+| Langkah | Kas seharusnya |
+|---|---|
+| Buka kasir Rp200.000 | 200.000 |
+| Jual tunai Rp50.000 | 250.000 |
+| Jual QRIS Rp30.000 | 250.000 |
+| Belanja Rp20.000 | 230.000 |
+| Refund penjualan QRIS secara tunai Rp30.000 | 200.000 |
+| Tutup, uang terhitung Rp195.000 | selisih -5.000 |
+| Setor Rp100.000 ke Rekening setelah tutup | saldo laci 95.000 |
+| Buka lagi Rp95.000 | tanpa selisih |
+
+## 5. Rilis
+1. **Periksa isi database produksi.** Bila ada data nyata, berhenti dan rancang migrasi datanya lebih dulu.
+2. Cadangkan database. DDL MySQL tidak bisa dibatalkan bila migrasi gagal di tengah.
+3. Pastikan 2b dan 2c sudah siap di branch yang sama. Push ke `main` menjalankan deploy, dan skrip deploy API menjalankan migrasi.
+4. Naikkan `MOBILE_MIN_VERSION` di server agar aplikasi lama diminta memperbarui.
+5. Semua pengguna perlu login ulang, karena kode izin lama tersimpan di perangkat sejak login.
+
+## 6. Perbedaan yang akan terlihat
+Laporan penjualan menghitung pesanan yang belum dibayar dan memakai waktu pesanan **dibuat**. Catatan wallet hanya berisi pesanan yang **sudah dibayar**, pada waktu dibayar. Kedua angka bisa berbeda. Tahap ini tidak mengubah laporan penjualan.

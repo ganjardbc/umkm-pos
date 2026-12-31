@@ -3,6 +3,8 @@
 Status: DISETUJUI (4 keputusan di bagian 6 sudah dijawab). Tanggal: 2026-11-23.
 Tanda: **[kode]** terbukti dari kode yang dibaca hari ini. **[riset]** dari halaman publik kompetitor. **[belum dicek]** dugaan.
 
+> **Pembaruan 2026-12-31:** struktur shift, peserta, dan serah terima di dokumen ini akan digantikan oleh [cash-wallet-plan.md](cash-wallet-plan.md). Dokumen ini tetap menggambarkan kode yang berjalan sampai Tahap 2 rencana itu selesai.
+
 ## 1. Latar belakang
 Shift sekarang sudah memuat kas awal, kas akhir, selisih, kas masuk/keluar, refund tunai, dan setelan aktif/mati per outlet. Namanya dan tampilannya masih peninggalan versi awal yang berfokus pada peserta dan handoff, bukan pada uang.
 
