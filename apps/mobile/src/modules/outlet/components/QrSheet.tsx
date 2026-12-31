@@ -1,5 +1,4 @@
-import { File, Paths } from 'expo-file-system';
-import * as Sharing from 'expo-sharing';
+import { Directory } from 'expo-file-system';
 import { useRef, useState } from 'react';
 import { Share, StyleSheet, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
@@ -38,25 +37,28 @@ export function QrSheet({
   const qrRef = useRef<QrSvgHandle | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [saved, setSaved] = useState('');
   const url = customerCatalogUrl(outletId, process.env.EXPO_PUBLIC_WEB_URL);
 
-  const shareImage = async () => {
+  // The user picks the folder, so no gallery permission or extra native module is needed.
+  const downloadImage = async () => {
     setError('');
+    setSaved('');
     setBusy(true);
     try {
-      if (!(await Sharing.isAvailableAsync())) {
-        throw new Error('Perangkat ini tidak mendukung berbagi file.');
-      }
       const handle = qrRef.current;
       if (!handle) throw new Error('QR belum siap.');
       const base64 = await new Promise<string>((resolve) => handle.toDataURL(resolve));
-      const file = new File(Paths.cache, `outlet-qr-${outletId}.png`);
-      if (file.exists) file.delete();
-      file.create();
+      const folder = await Directory.pickDirectoryAsync();
+      const slug = outletName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      // The time keeps the name free: creating over an existing file fails.
+      const file = folder.createFile(`qr-${slug}-${Date.now()}.png`, 'image/png');
       await file.write(base64ToBytes(base64));
-      await Sharing.shareAsync(file.uri, { mimeType: 'image/png', dialogTitle: `QR ${outletName}` });
+      setSaved(`Gambar tersimpan: ${decodeURIComponent(file.name)}`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Gagal membagikan gambar QR.');
+      const message = e instanceof Error ? e.message : '';
+      // Closing the folder picker is not a failure.
+      if (!/cancell?ed/i.test(message)) setError(message || 'Gagal menyimpan gambar QR.');
     } finally {
       setBusy(false);
     }
@@ -76,8 +78,8 @@ export function QrSheet({
       onClose={onClose}
       footer={
         <View style={styles.footerRow}>
-          <Button title="Bagikan Tautan" variant="outline" disabled={busy} onPress={shareLink} style={styles.flexBtn} />
-          <Button title={busy ? 'Menyiapkan...' : 'Bagikan Gambar'} disabled={busy} onPress={shareImage} style={styles.flexBtn} />
+          <Button title="Bagikan" icon="share" variant="outline" disabled={busy} onPress={shareLink} style={styles.flexBtn} />
+          <Button title={busy ? 'Menyimpan...' : 'Download'} icon="download" disabled={busy} onPress={downloadImage} style={styles.flexBtn} />
         </View>
       }
     >
@@ -112,6 +114,7 @@ export function QrSheet({
         <Text selectable style={styles.secret}>{guestSessionSecret || 'BELUM DIATUR'}</Text>
       </View>
 
+      {!!saved && <Text style={common.message}>{saved}</Text>}
       {!!error && <ErrorText>{error}</ErrorText>}
     </Sheet>
   );

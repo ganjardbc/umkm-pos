@@ -239,7 +239,15 @@ export default function Home() {
           <Text style={styles.greetSub}>{greeting(new Date().getHours())},</Text>
           <Text style={styles.greetName} numberOfLines={1}>{firstName}</Text>
         </View>
-        <View style={styles.storeInfo}>
+        {/* As on the web: opens the outlet when the role may read it. */}
+        <Pressable
+          accessibilityRole={can(OUTLET_READ) ? 'button' : undefined}
+          accessibilityHint={can(OUTLET_READ) ? 'Buka detail outlet' : undefined}
+          disabled={!can(OUTLET_READ)}
+          hitSlop={8}
+          onPress={() => router.push(`/outlet/${outlet.id}`)}
+          style={({ pressed }) => [styles.storeInfo, pressed && { opacity: 0.7 }]}
+        >
           <View style={styles.storeText}>
             <Text style={styles.storeMerchant} numberOfLines={1}>{session.merchantName}</Text>
             <View style={styles.storeBottom}>
@@ -250,7 +258,7 @@ export default function Home() {
           <View style={styles.storeCircle}>
             <Icon name="shop" size={16} color={colors.primary600} />
           </View>
-        </View>
+        </Pressable>
       </View>
 
       {/* Hero Summary Card */}
