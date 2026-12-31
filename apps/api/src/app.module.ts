@@ -14,6 +14,7 @@ import { WalletsModule } from './wallets/wallets.module';
 import { CashSessionsModule } from './cash-sessions/cash-sessions.module';
 import { StockModule } from './stock/stock.module';
 import { CustomersModule } from './customers/customers.module';
+import { PurchasesModule } from './purchases/purchases.module';
 import { UsersModule } from './users/users.module';
 import { RbacModule } from './rbac/rbac.module';
 import { ReportsModule } from './reports/reports.module';
@@ -42,6 +43,7 @@ import { JwtAuthGuard } from './common/guards/jwt-auth.guard';
     CashSessionsModule,
     StockModule,
     CustomersModule,
+    PurchasesModule,
     UsersModule,
     RbacModule,
     ReportsModule,
